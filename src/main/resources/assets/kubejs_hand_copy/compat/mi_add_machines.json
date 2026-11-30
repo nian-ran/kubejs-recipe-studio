@@ -1,0 +1,357 @@
+[
+  {
+    "id": "coke_oven",
+    "name": "焦炉",
+    "nameEn": "Coke Oven"
+  },
+  {
+    "id": "primitive_blast_furnace",
+    "name": "土高炉",
+    "nameEn": "Primitive Blast Furnace"
+  },
+  {
+    "id": "electric_blast_furnace",
+    "name": "电力高炉",
+    "nameEn": "Electric Blast Furnace"
+  },
+  {
+    "id": "large_chemical_reactor",
+    "name": "大型化学反应釜",
+    "nameEn": "Large Chemical Reactor"
+  },
+  {
+    "id": "implosion_compressor",
+    "name": "聚爆压缩机",
+    "nameEn": "Implosion Compressor"
+  },
+  {
+    "id": "pyrolyse_oven",
+    "name": "热解炉",
+    "nameEn": "Pyrolyse Oven"
+  },
+  {
+    "id": "multi_smelter",
+    "name": "工业熔炉",
+    "nameEn": "Multi Smelter"
+  },
+  {
+    "id": "cracker",
+    "name": "裂化机",
+    "nameEn": "Cracker"
+  },
+  {
+    "id": "distillation_tower",
+    "name": "蒸馏塔",
+    "nameEn": "Distillation Tower"
+  },
+  {
+    "id": "vacuum_freezer",
+    "name": "真空冷冻机",
+    "nameEn": "Vacuum Freezer"
+  },
+  {
+    "id": "assembly_line",
+    "name": "装配线",
+    "nameEn": "Assembly Line"
+  },
+  {
+    "id": "primitive_pump",
+    "name": "原始水泵",
+    "nameEn": "Primitive Pump"
+  },
+  {
+    "id": "steam_grinder",
+    "name": "蒸汽碾磨机",
+    "nameEn": "Steam Grinder"
+  },
+  {
+    "id": "steam_oven",
+    "name": "蒸汽熔炼炉",
+    "nameEn": "Steam Oven"
+  },
+  {
+    "id": "cleanroom",
+    "name": "超净间",
+    "nameEn": "Cleanroom"
+  },
+  {
+    "id": "active_transformer",
+    "name": "有源变压器",
+    "nameEn": "Active Transformer"
+  },
+  {
+    "id": "power_substation",
+    "name": "蓄能变电站",
+    "nameEn": "Power Substation"
+  },
+  {
+    "id": "charcoal_pile_igniter",
+    "name": "木炭堆点火器",
+    "nameEn": "Charcoal Pile Igniter"
+  },
+  {
+    "id": "central_monitor",
+    "name": "中央监控器",
+    "nameEn": "Central Monitor"
+  },
+  {
+    "id": "large_maceration_tower",
+    "name": "大型研磨塔",
+    "nameEn": "Large Maceration Tower"
+  },
+  {
+    "id": "large_chemical_bath",
+    "name": "大型化学浸洗机",
+    "nameEn": "Large Chemical Bath"
+  },
+  {
+    "id": "large_centrifuge",
+    "name": "大型离心机组",
+    "nameEn": "Large Centrifuge"
+  },
+  {
+    "id": "large_mixer",
+    "name": "大型搅拌罐",
+    "nameEn": "Large Mixer"
+  },
+  {
+    "id": "large_electrolyzer",
+    "name": "大型电解槽",
+    "nameEn": "Large Electrolyzer"
+  },
+  {
+    "id": "large_electromagnet",
+    "name": "大型电磁工厂",
+    "nameEn": "Large Electromagnet"
+  },
+  {
+    "id": "large_packer",
+    "name": "大型打包机",
+    "nameEn": "Large Packer"
+  },
+  {
+    "id": "large_assembler",
+    "name": "大型组装厂",
+    "nameEn": "Large Assembler"
+  },
+  {
+    "id": "large_circuit_assembler",
+    "name": "大型电路组装设施",
+    "nameEn": "Large Circuit Assembler"
+  },
+  {
+    "id": "large_arc_smelter",
+    "name": "大型电弧炉",
+    "nameEn": "Large Arc Smelter"
+  },
+  {
+    "id": "large_engraving_laser",
+    "name": "大型激光蚀刻机",
+    "nameEn": "Large Engraving Laser"
+  },
+  {
+    "id": "large_sifting_funnel",
+    "name": "大型筛选漏斗",
+    "nameEn": "Large Sifting Funnel"
+  },
+  {
+    "id": "alloy_blast_smelter",
+    "name": "合金冶炼炉",
+    "nameEn": "Alloy Blast Smelter"
+  },
+  {
+    "id": "large_autoclave",
+    "name": "大型高压结晶室",
+    "nameEn": "Large Autoclave"
+  },
+  {
+    "id": "large_material_press",
+    "name": "大型挤压机",
+    "nameEn": "Large Material Press"
+  },
+  {
+    "id": "large_brewer",
+    "name": "大型酿造厂",
+    "nameEn": "Large Brewer"
+  },
+  {
+    "id": "large_cutter",
+    "name": "大型切割机",
+    "nameEn": "Large Cutter"
+  },
+  {
+    "id": "large_distillery",
+    "name": "大型分馏蒸馏厂",
+    "nameEn": "Large Distillery"
+  },
+  {
+    "id": "large_extractor",
+    "name": "大型提取机",
+    "nameEn": "Large Extractor"
+  },
+  {
+    "id": "large_extruder",
+    "name": "大型压模机",
+    "nameEn": "Large Extruder"
+  },
+  {
+    "id": "large_solidifier",
+    "name": "大型固化阵列",
+    "nameEn": "Large Solidifier"
+  },
+  {
+    "id": "large_wiremill",
+    "name": "大型线材工厂",
+    "nameEn": "Large Wiremill"
+  },
+  {
+    "id": "mega_blast_furnace",
+    "name": "转底炉",
+    "nameEn": "Mega Blast Furnace"
+  },
+  {
+    "id": "mega_vacuum_freezer",
+    "name": "巨型真空冷冻机",
+    "nameEn": "Mega Vacuum Freezer"
+  },
+  {
+    "id": "research_station",
+    "name": "研究站",
+    "nameEn": "Research Station"
+  },
+  {
+    "id": "data_bank",
+    "name": "数据库",
+    "nameEn": "Data Bank"
+  },
+  {
+    "id": "network_switch",
+    "name": "网络交换机",
+    "nameEn": "Network Switch"
+  },
+  {
+    "id": "high_performance_computation_array",
+    "name": "高性能计算阵列（HPCA）",
+    "nameEn": "High Performance Computation Array"
+  },
+  {
+    "id": "bronze_large_boiler",
+    "name": "大型青铜锅炉",
+    "nameEn": "Bronze Large Boiler"
+  },
+  {
+    "id": "steel_large_boiler",
+    "name": "大型钢锅炉",
+    "nameEn": "Steel Large Boiler"
+  },
+  {
+    "id": "titanium_large_boiler",
+    "name": "大型钛锅炉",
+    "nameEn": "Titanium Large Boiler"
+  },
+  {
+    "id": "tungstensteel_large_boiler",
+    "name": "大型钨钢锅炉",
+    "nameEn": "Tungstensteel Large Boiler"
+  },
+  {
+    "id": "luv_fusion_reactor",
+    "name": "核聚变反应堆控制电脑 MK-I",
+    "nameEn": "LuV Fusion Reactor"
+  },
+  {
+    "id": "zpm_fusion_reactor",
+    "name": "核聚变反应堆控制电脑 MK-II",
+    "nameEn": "ZPM Fusion Reactor"
+  },
+  {
+    "id": "uv_fusion_reactor",
+    "name": "核聚变反应堆控制电脑 MK-III",
+    "nameEn": "UV Fusion Reactor"
+  },
+  {
+    "id": "mv_fluid_drilling_rig",
+    "name": "进阶流体钻机 ",
+    "nameEn": "MV Fluid Drilling Rig"
+  },
+  {
+    "id": "hv_fluid_drilling_rig",
+    "name": "进阶流体钻机 II",
+    "nameEn": "HV Fluid Drilling Rig"
+  },
+  {
+    "id": "ev_fluid_drilling_rig",
+    "name": "进阶流体钻机 III",
+    "nameEn": "EV Fluid Drilling Rig"
+  },
+  {
+    "id": "ev_large_miner",
+    "name": "进阶大型采矿机 III",
+    "nameEn": "EV Large Miner"
+  },
+  {
+    "id": "iv_large_miner",
+    "name": "精英大型采矿机",
+    "nameEn": "IV Large Miner"
+  },
+  {
+    "id": "luv_large_miner",
+    "name": "精英大型采矿机 II",
+    "nameEn": "LuV Large Miner"
+  },
+  {
+    "id": "mv_bedrock_ore_miner",
+    "name": "进阶基岩采矿机",
+    "nameEn": "MV Bedrock Ore Miner"
+  },
+  {
+    "id": "hv_bedrock_ore_miner",
+    "name": "进阶基岩采矿机 II",
+    "nameEn": "HV Bedrock Ore Miner"
+  },
+  {
+    "id": "ev_bedrock_ore_miner",
+    "name": "进阶基岩采矿机 III",
+    "nameEn": "EV Bedrock Ore Miner"
+  },
+  {
+    "id": "large_combustion_engine",
+    "name": "大型内燃引擎",
+    "nameEn": "Large Combustion Engine"
+  },
+  {
+    "id": "extreme_combustion_engine",
+    "name": "极限内燃引擎",
+    "nameEn": "Extreme Combustion Engine"
+  },
+  {
+    "id": "steam_large_turbine",
+    "name": "大型蒸汽涡轮",
+    "nameEn": "Steam Large Turbine"
+  },
+  {
+    "id": "gas_large_turbine",
+    "name": "大型燃气涡轮",
+    "nameEn": "Gas Large Turbine"
+  },
+  {
+    "id": "plasma_large_turbine",
+    "name": "大型等离子涡轮",
+    "nameEn": "Plasma Large Turbine"
+  },
+  {
+    "id": "wooden_multiblock_tank",
+    "name": "木制多方块储罐",
+    "nameEn": "Wooden Multiblock Tank"
+  },
+  {
+    "id": "bronze_multiblock_tank",
+    "name": "青铜多方块储罐",
+    "nameEn": "Bronze Multiblock Tank"
+  },
+  {
+    "id": "steel_multiblock_tank",
+    "name": "钢制多方块储罐",
+    "nameEn": "Steel Multiblock Tank"
+  }
+]

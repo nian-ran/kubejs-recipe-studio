@@ -1,0 +1,13 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "cn.howxu.kubejshandcopy.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "cn.howxu.kubejshandcopy.mixin.OptionalKubeJSMixinPlugin",
+  "mixins": [
+    "KubeJSRecipesMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

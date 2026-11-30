@@ -1,0 +1,1383 @@
+package cn.howxu.kubejshandcopy;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.MultiLineEditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import org.lwjgl.glfw.GLFW;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Properties;
+import java.util.Collection;
+
+/** File selection and insertion controls displayed inside the recipe editor. */
+public final class RecipeScriptInsertPanel {
+    private record PreviewLine(int sourceLine, int sourceColumnStart, String text, boolean firstPart, boolean endOfFile) {
+    }
+
+    private record FindMatch(int sourceLine, int startColumn, int endColumn) {
+    }
+
+    public record JeiDeleteResult(int deletedBlocks, List<ResourceLocation> unmatchedIds, int alreadyRemovedIds) {
+        public JeiDeleteResult {
+            unmatchedIds = List.copyOf(unmatchedIds);
+        }
+    }
+
+    private static final int TEXT = Ae2UiStyle.TEXT;
+    private static final int SECONDARY = Ae2UiStyle.SECONDARY;
+    private static final int ACCENT = Ae2UiStyle.ACCENT;
+    private static final int LINE_HEIGHT = 14;
+    private static final int FILE_ROW_HEIGHT = 20;
+    private static final int SCROLLER_HEIGHT = 15;
+    private static final int SCROLLER_HIT_WIDTH = 13;
+    private static final String DEFAULT_PATH = "kubejs_hand_copy_recipes.js";
+
+    private boolean open;
+    private boolean settingsLoaded;
+    private String pathText = DEFAULT_PATH;
+    private String lineText = "1";
+    private String savedPath;
+    private int savedLine;
+    private EditBox pathBox;
+    private EditBox lineBox;
+    private EditBox searchBox;
+    private EditBox findBox;
+    private boolean findOpen;
+    private String findText = "";
+    private List<FindMatch> findMatches = List.of();
+    private Map<Integer, List<FindMatch>> findMatchesByLine = Map.of();
+    private int findMatchIndex;
+    private boolean choosingFile;
+    private boolean managingBlocks;
+    private boolean editingBlock;
+    private List<Path> scriptFiles = List.of();
+    private List<Path> visibleFiles = List.of();
+    private String searchText = "";
+    private int fileScroll;
+    private int selectedFile;
+    private boolean scrollerDragging;
+    private int scrollerDragOffset;
+    private String fileListMessage = "";
+    private RecipeScriptFiles.Document document;
+    private List<RecipeScriptBlocks.Block> recipeBlocks = List.of();
+    private int selectedBlock;
+    private MultiLineEditBox blockEditor;
+    private Font blockEditorFont;
+    private String blockEditorText = "";
+    private int scroll;
+    private int left;
+    private int top;
+    private int width;
+    private int height;
+    private String message = "读取文件后，点击一行指定插入位置。";
+    private List<PreviewLine> wrappedPreview = List.of();
+    private RecipeScriptFiles.Document wrappedDocument;
+    private Font wrappedFont;
+    private int wrappedWidth = -1;
+
+    public boolean isOpen() {
+        return open;
+    }
+
+    public void open() {
+        loadSettings();
+        ensureWidgets(Minecraft.getInstance().font);
+        open = true;
+        findOpen = false;
+        choosingFile = false;
+        managingBlocks = false;
+        editingBlock = false;
+        scrollerDragging = false;
+        clearFocus();
+        readDocument();
+    }
+
+    public void close() {
+        open = false;
+        findOpen = false;
+        choosingFile = false;
+        scrollerDragging = false;
+        clearFocus();
+        saveSettings();
+    }
+
+    public void clearFocus() {
+        if (pathBox != null) pathBox.setFocused(false);
+        if (lineBox != null) lineBox.setFocused(false);
+        if (searchBox != null) searchBox.setFocused(false);
+        if (findBox != null) findBox.setFocused(false);
+        if (blockEditor != null) blockEditor.setFocused(false);
+    }
+
+    public boolean hasTextFocus() {
+        return pathBox != null && pathBox.isFocused() || lineBox != null && lineBox.isFocused()
+                || searchBox != null && searchBox.isFocused()
+                || findBox != null && findBox.isFocused()
+                || blockEditor != null && blockEditor.isFocused();
+    }
+
+    public boolean handleEscape() {
+        if (findOpen) {
+            findOpen = false;
+            clearFocus();
+            return true;
+        }
+        if (editingBlock) {
+            editingBlock = false;
+            blockEditor = null;
+            blockEditorText = "";
+            clearFocus();
+            message = "已取消代码块编辑；脚本文件未修改。";
+            return true;
+        }
+        if (!choosingFile) return false;
+        choosingFile = false;
+        clearFocus();
+        return true;
+    }
+
+    public Path targetPath() {
+        loadSettings();
+        return RecipeScriptFiles.resolve(Minecraft.getInstance().gameDirectory.toPath(), pathText);
+    }
+
+    public void render(GuiGraphics graphics, Font font, int left, int top, int width, int height,
+                       int mouseX, int mouseY, int recipeCount, boolean includeWrapper) {
+        this.left = left;
+        this.top = top;
+        this.width = width;
+        this.height = height;
+        ensureWidgets(font);
+
+        graphics.drawString(font, "目标脚本（相对 kubejs/server_scripts，或填写完整路径）",
+                left + 14, top + 49, TEXT, false);
+        drawField(graphics, pathBox, left + 14, top + 65, width - 190, 22, mouseX, mouseY);
+        drawButton(graphics, font, left + width - 166, top + 65, 78, 22,
+                "选择文件…", mouseX, mouseY, true);
+        drawButton(graphics, font, left + width - 80, top + 65, 66, 22,
+                "读取文件", mouseX, mouseY, true);
+
+        if (choosingFile) {
+            graphics.drawString(font, "搜索", left + 14, top + 106, TEXT, false);
+            drawField(graphics, searchBox, left + 48, top + 99, width - 62, 22, mouseX, mouseY);
+        } else if (managingBlocks) {
+            String selected = recipeBlocks.isEmpty() ? "未识别到配方代码块"
+                    : "代码块 " + (selectedBlock + 1) + " / " + recipeBlocks.size() + " · "
+                    + clipped(font, recipeBlocks.get(selectedBlock).title(), Math.max(40, width - 410));
+            graphics.drawString(font, clipped(font, selected, width - 150), left + 14, top + 106, ACCENT, false);
+            drawButton(graphics, font, left + width - 126, top + 99, 112, 22,
+                    "返回插入模式", mouseX, mouseY, true);
+            int rowY = top + 123;
+            drawButton(graphics, font, left + 14, rowY, 24, 20, "‹", mouseX, mouseY,
+                    !recipeBlocks.isEmpty());
+            drawButton(graphics, font, left + 42, rowY, 24, 20, "›", mouseX, mouseY,
+                    !recipeBlocks.isEmpty());
+            drawButton(graphics, font, left + 70, rowY, 62, 20,
+                    editingBlock ? "取消编辑" : "编辑代码块", mouseX, mouseY,
+                    !recipeBlocks.isEmpty());
+            drawButton(graphics, font, left + 136, rowY, 66, 20,
+                    "删除代码块", mouseX, mouseY, !editingBlock && !recipeBlocks.isEmpty());
+            drawButton(graphics, font, left + 206, rowY, 84, 20,
+                    "JEI 删除", mouseX, mouseY, !editingBlock && document != null);
+            drawButton(graphics, font, left + 294, rowY, 96, 20,
+                    "加入暂存区", mouseX, mouseY, !editingBlock && !recipeBlocks.isEmpty());
+        } else {
+            graphics.drawString(font, "第", left + 14, top + 106, TEXT, false);
+            drawField(graphics, lineBox, left + 32, top + 99, 64, 22, mouseX, mouseY);
+            graphics.drawString(font, "行前插入", left + 104, top + 106, TEXT, false);
+            drawButton(graphics, font, left + width - 166, top + 99, 78, 22,
+                    "管理代码块", mouseX, mouseY, document != null && !recipeBlocks.isEmpty());
+            drawButton(graphics, font, left + width - 80, top + 99, 66, 22,
+                    "定位末尾", mouseX, mouseY, document != null);
+        }
+
+        String summary = choosingFile ? "选择插入文件 · " + visibleFiles.size() + " / " + scriptFiles.size() + " 个脚本"
+                : managingBlocks ? "脚本中识别到 " + recipeBlocks.size() + " 个配方代码块"
+                : "待插入 " + recipeCount + " 条 · ServerEvents 外壳：" + (includeWrapper ? "开" : "关");
+        if (findOpen && !choosingFile && !managingBlocks) {
+            int findY = top + 124;
+            drawField(graphics, findBox, left + 14, findY, width - 170, 22, mouseX, mouseY);
+            drawButton(graphics, font, left + width - 152, findY, 24, 22,
+                    "‹", mouseX, mouseY, !findMatches.isEmpty());
+            String count = findMatches.isEmpty() ? "0/0"
+                    : (findMatchIndex + 1) + "/" + findMatches.size();
+            graphics.drawString(font, count, left + width - 122, findY + 7, ACCENT, false);
+            drawButton(graphics, font, left + width - 76, findY, 24, 22,
+                    "›", mouseX, mouseY, !findMatches.isEmpty());
+            drawButton(graphics, font, left + width - 48, findY, 34, 22,
+                    "×", mouseX, mouseY, true);
+        } else if (!managingBlocks) {
+            graphics.drawString(font, clipped(font, summary, width - 28), left + 14, top + 130, ACCENT, false);
+        }
+        if (managingBlocks) {
+            graphics.drawString(font, editingBlock ? "编辑后保存到左侧暂存区；原脚本文件保持不变。"
+                    : "选择代码块后可编辑、删除，或加入暂存区作为独立模块。",
+                    left + 14, top + 151, SECONDARY, false);
+        } else if (!findOpen) {
+            graphics.drawString(font, choosingFile ? "点击文件载入预览；支持子文件夹和搜索。"
+                : "点击原文件的一行，代码会插入在该行之前。", left + 14, top + 144, SECONDARY, false);
+        }
+        if (choosingFile) drawFilePicker(graphics, font, mouseX, mouseY);
+        else if (managingBlocks && editingBlock) drawBlockEditor(graphics, font, mouseX, mouseY);
+        else drawFilePreview(graphics, font);
+
+        String hint = choosingFile ? "文件来源：kubejs/server_scripts（包含子文件夹）"
+                : managingBlocks ? "保存编辑会将代码块放入左侧暂存区；删除只移除配方语句，空事件外壳会自动清理。"
+                : includeWrapper ? "外壳开启：适合在文件顶层插入。" : "外壳关闭：请在已有的 recipes 事件内部插入。";
+        // Keep the three footer text rows above the action buttons. The preview
+        // ends at height - 87, leaving a dedicated footer band below it.
+        graphics.drawString(font, clipped(font, hint, width - 28), left + 14, top + height - 74, SECONDARY, false);
+        graphics.drawString(font, clipped(font, choosingFile ? fileListMessage : message, width - 28), left + 14, top + height - 60, ACCENT, false);
+        graphics.drawString(font, choosingFile ? "Esc 返回预览" : managingBlocks
+                ? editingBlock ? "Ctrl + Enter 放入左侧暂存区" : "点击预览行选择代码块"
+                : findOpen ? "Ctrl + F 关闭 · Enter 下一个 · Shift + Enter 上一个"
+                : "Ctrl + F 查找 · Ctrl + Enter 插入", left + 14, top + height - 44, SECONDARY, false);
+        if (!choosingFile) {
+            drawButton(graphics, font, left + width - 294, top + height - 32, 136, 23,
+                    "重载脚本与配方", mouseX, mouseY, !editingBlock);
+        }
+        drawButton(graphics, font, left + width - 150, top + height - 32, 136, 23,
+                choosingFile ? "刷新文件列表" : managingBlocks
+                        ? editingBlock ? "保存到暂存区" : "重新读取脚本"
+                        : "插入到所选位置", mouseX, mouseY,
+                choosingFile || managingBlocks ? editingBlock || document != null
+                        : document != null && recipeCount > 0);
+    }
+
+    private void ensureWidgets(Font font) {
+        if (pathBox != null) return;
+        pathBox = new EditBox(font, 0, 0, 100, 18, Component.literal("目标脚本路径"));
+        pathBox.setMaxLength(2048);
+        pathBox.setBordered(false);
+        pathBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
+        pathBox.setTextShadow(false);
+        pathBox.setValue(pathText);
+        pathBox.setResponder(value -> {
+            if (!value.equals(pathText)) {
+                pathText = value;
+                document = null;
+                scroll = 0;
+                refreshFindMatches(false);
+                message = "路径已修改，请先读取目标文件。";
+            }
+        });
+        lineBox = new EditBox(font, 0, 0, 60, 18, Component.literal("插入行号"));
+        lineBox.setMaxLength(9);
+        lineBox.setBordered(false);
+        lineBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
+        lineBox.setTextShadow(false);
+        lineBox.setFilter(value -> value.isEmpty() || value.chars().allMatch(Character::isDigit));
+        lineBox.setValue(lineText);
+        lineBox.setResponder(value -> lineText = value);
+        searchBox = new EditBox(font, 0, 0, 100, 18, Component.literal("搜索脚本文件"));
+        searchBox.setMaxLength(256);
+        searchBox.setBordered(false);
+        searchBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
+        searchBox.setTextShadow(false);
+        searchBox.setResponder(value -> {
+            searchText = value;
+            filterFiles();
+        });
+        findBox = new EditBox(font, 0, 0, 100, 18, Component.literal("查找脚本内容"));
+        findBox.setMaxLength(512);
+        findBox.setBordered(false);
+        findBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
+        findBox.setTextShadow(false);
+        findBox.setValue(findText);
+        findBox.setResponder(value -> {
+            findText = value;
+            refreshFindMatches(true);
+        });
+    }
+
+    private void openFilePicker() {
+        choosingFile = true;
+        scrollerDragging = false;
+        clearFocus();
+        searchBox.setValue("");
+        searchText = "";
+        loadFileList();
+        searchBox.setFocused(true);
+    }
+
+    private void loadFileList() {
+        try {
+            scriptFiles = RecipeScriptFiles.listScripts(Minecraft.getInstance().gameDirectory.toPath());
+            filterFiles();
+            try {
+                int current = visibleFiles.indexOf(targetPath());
+                if (current >= 0) selectFileRow(current);
+            } catch (RuntimeException ignored) {
+                // An incomplete typed path does not prevent choosing an existing file.
+            }
+        } catch (IOException | RuntimeException exception) {
+            scriptFiles = visibleFiles = List.of();
+            fileScroll = selectedFile = 0;
+            fileListMessage = "读取脚本列表失败：" + detail(exception);
+        }
+    }
+
+    private void filterFiles() {
+        String query = searchText.strip().toLowerCase(Locale.ROOT);
+        visibleFiles = scriptFiles.stream()
+                .filter(path -> fileName(path).toLowerCase(Locale.ROOT).contains(query)).toList();
+        fileScroll = selectedFile = 0;
+        fileListMessage = scriptFiles.isEmpty() ? "未找到 .js 脚本，可在上方手动填写新路径。"
+                : visibleFiles.isEmpty() ? "没有匹配项，请修改搜索条件。"
+                : "↑↓ 选择、Enter 载入；列表中仅包含 .js 文件。";
+    }
+
+    private String fileName(Path path) {
+        Path scripts = Minecraft.getInstance().gameDirectory.toPath().toAbsolutePath().normalize()
+                .resolve("kubejs").resolve("server_scripts");
+        return scripts.relativize(path).toString().replace('\\', '/');
+    }
+
+    private int visibleFileRows() {
+        return Math.max(1, (previewBottom() - previewTop() - 8) / FILE_ROW_HEIGHT);
+    }
+
+    private void selectFileRow(int index) {
+        if (visibleFiles.isEmpty()) return;
+        selectedFile = Math.clamp(index, 0, visibleFiles.size() - 1);
+        if (selectedFile < fileScroll) fileScroll = selectedFile;
+        if (selectedFile >= fileScroll + visibleFileRows()) fileScroll = selectedFile - visibleFileRows() + 1;
+    }
+
+    private void chooseFile(int index) {
+        if (index < 0 || index >= visibleFiles.size()) return;
+        String selected = visibleFiles.get(index).toString();
+        pathBox.setValue(selected);
+        clearFocus();
+        readDocument();
+    }
+
+    private void drawFilePicker(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
+        int y = previewTop();
+        int bottom = previewBottom();
+        Ae2UiStyle.drawPanelBackground(graphics, left + 13, y, width - 26, bottom - y);
+        fileScroll = Math.clamp(fileScroll, 0, Math.max(0, visibleFiles.size() - visibleFileRows()));
+        if (visibleFiles.isEmpty()) {
+            graphics.drawString(font, scriptFiles.isEmpty() ? "此目录中没有可选脚本。" : "没有匹配的脚本文件。",
+                    left + 22, y + 10, SECONDARY, false);
+            drawPreviewScroller(graphics, 0, 0);
+            return;
+        }
+        for (int row = 0; row < visibleFileRows() && fileScroll + row < visibleFiles.size(); row++) {
+            int index = fileScroll + row;
+            int rowY = y + 4 + row * FILE_ROW_HEIGHT;
+            boolean hovered = inside(mouseX, mouseY, left + 15, rowY, width - 42, FILE_ROW_HEIGHT);
+            Ae2UiStyle.drawButtonBackground(graphics, left + 15, rowY, width - 42,
+                    FILE_ROW_HEIGHT - 1, hovered || selectedFile == index);
+            graphics.drawString(font, clipped(font, fileName(visibleFiles.get(index)), width - 60),
+                    left + 23, rowY + 6, TEXT, false);
+        }
+        drawPreviewScroller(graphics, visibleFiles.size() - visibleFileRows(), fileScroll);
+        String position = (fileScroll + 1) + "–" + Math.min(visibleFiles.size(), fileScroll + visibleFileRows())
+                + " / " + visibleFiles.size() + "  滚轮或拖动滚动条";
+        graphics.drawString(font, clipped(font, position, width - 28), left + 14, bottom + 3, SECONDARY, false);
+    }
+
+    private void drawFilePreview(GuiGraphics graphics, Font font) {
+        int y = previewTop();
+        int bottom = previewBottom();
+        Ae2UiStyle.drawPanelBackground(graphics, left + 13, y, width - 26, bottom - y);
+        if (document == null) {
+            graphics.drawString(font, "请先读取目标脚本。", left + 22, y + 8, SECONDARY, false);
+            drawPreviewScroller(graphics, 0, 0);
+            return;
+        }
+        List<PreviewLine> lines = wrappedPreview(font);
+        int total = lines.size();
+        scroll = Math.clamp(scroll, 0, Math.max(0, total - visibleRows()));
+        int selected = parsedLine();
+        int gutter = previewGutter(font);
+        for (int row = 0; row < visibleRows() && scroll + row < total; row++) {
+            int index = scroll + row;
+            PreviewLine previewLine = lines.get(index);
+            int line = previewLine.sourceLine();
+            int lineY = y + 4 + row * LINE_HEIGHT;
+            boolean active = managingBlocks ? selectedLineInBlock(line) : selected == line;
+            if (active) {
+                graphics.fill(left + 15, lineY - 1, left + width - 27, lineY + LINE_HEIGHT - 1,
+                        0x669CD3FF);
+                graphics.fill(left + 15, lineY - 1, left + 17, lineY + LINE_HEIGHT - 1, ACCENT);
+            }
+            String number = previewLine.firstPart()
+                    ? (active ? "→" : " ") + line : "↳";
+            int textX = left + 20 + gutter;
+            if (findOpen) {
+                List<FindMatch> lineMatches = findMatchesByLine.getOrDefault(line, List.of());
+                FindMatch current = findMatches.isEmpty() ? null : findMatches.get(findMatchIndex);
+                int segmentStart = previewLine.sourceColumnStart();
+                int segmentEnd = segmentStart + previewLine.text().length();
+                for (FindMatch match : lineMatches) {
+                    int start = Math.max(match.startColumn(), segmentStart);
+                    int end = Math.min(match.endColumn(), segmentEnd);
+                    if (start >= end) continue;
+                    int startX = textX + font.width(previewLine.text().substring(0, start - segmentStart));
+                    int endX = textX + font.width(previewLine.text().substring(0, end - segmentStart));
+                    graphics.fill(startX, lineY - 1, Math.max(startX + 2, endX), lineY + LINE_HEIGHT - 1,
+                            match.equals(current) ? 0x99FFD66B : 0x55FFD66B);
+                }
+            }
+            graphics.drawString(font, number, left + 19, lineY,
+                    active ? ACCENT : SECONDARY, false);
+            graphics.drawString(font, previewLine.text(), textX, lineY,
+                    previewLine.endOfFile() ? ACCENT : TEXT, false);
+        }
+        drawPreviewScroller(graphics, total - visibleRows(), scroll);
+        String position = previewRange(lines, scroll, visibleRows()) + " / 共 " + document.lines().size()
+                + " 行  ·  长代码按语法边界换行 · 滚轮或拖动滚动条";
+        graphics.drawString(font, clipped(font, position, width - 28), left + 14, bottom + 3, SECONDARY, false);
+    }
+
+    private List<PreviewLine> wrappedPreview(Font font) {
+        if (document == null) return List.of();
+        if (wrappedDocument == document && wrappedFont == font && wrappedWidth == width) return wrappedPreview;
+
+        int gutter = previewGutter(font);
+        int maxWidth = Math.max(8, width - gutter - 52);
+        List<PreviewLine> lines = new ArrayList<>();
+        for (int sourceIndex = 0; sourceIndex < document.lines().size(); sourceIndex++) {
+            String remaining = document.lines().get(sourceIndex).replace("\t", "    ");
+            if (remaining.isEmpty()) {
+                lines.add(new PreviewLine(sourceIndex + 1, 0, "", true, false));
+                continue;
+            }
+            boolean firstPart = true;
+            int sourceColumn = 0;
+            while (!remaining.isEmpty()) {
+                String part = font.plainSubstrByWidth(remaining, maxWidth);
+                if (part.isEmpty()) part = remaining.substring(0, remaining.offsetByCodePoints(0, 1));
+                int consumed = preferredWrapIndex(remaining, part.length());
+                String rawPart = remaining.substring(0, consumed);
+                String visiblePart = rawPart.stripTrailing();
+                if (visiblePart.isEmpty()) visiblePart = rawPart;
+                lines.add(new PreviewLine(sourceIndex + 1, sourceColumn, visiblePart, firstPart, false));
+                remaining = remaining.substring(consumed);
+                int leadingWhitespace = remaining.length() - remaining.stripLeading().length();
+                sourceColumn += consumed + leadingWhitespace;
+                remaining = remaining.substring(leadingWhitespace);
+                firstPart = false;
+            }
+        }
+
+        int eofLine = document.lines().size() + 1;
+        String eofText = document.exists() ? "〈文件末尾：在此追加〉" : "〈新文件：插入时创建〉";
+        String remaining = eofText;
+        boolean firstPart = true;
+        while (!remaining.isEmpty()) {
+            String part = font.plainSubstrByWidth(remaining, maxWidth);
+            if (part.isEmpty()) part = remaining.substring(0, remaining.offsetByCodePoints(0, 1));
+            int consumed = preferredWrapIndex(remaining, part.length());
+            String visiblePart = remaining.substring(0, consumed).stripTrailing();
+            if (visiblePart.isEmpty()) visiblePart = remaining.substring(0, consumed);
+            lines.add(new PreviewLine(eofLine, 0, visiblePart, firstPart, true));
+            remaining = remaining.substring(consumed).stripLeading();
+            firstPart = false;
+        }
+
+        wrappedPreview = List.copyOf(lines);
+        wrappedDocument = document;
+        wrappedFont = font;
+        wrappedWidth = width;
+        return wrappedPreview;
+    }
+
+    private int previewGutter(Font font) {
+        int total = document == null ? 1 : document.lines().size() + 1;
+        return Math.max(34, font.width(Integer.toString(total)) + 18);
+    }
+
+    private String previewRange(List<PreviewLine> lines, int start, int count) {
+        if (lines.isEmpty()) return "0–0";
+        int first = -1;
+        int last = -1;
+        int end = Math.min(lines.size(), start + count);
+        for (int index = Math.max(0, start); index < end; index++) {
+            PreviewLine line = lines.get(index);
+            if (line.endOfFile()) continue;
+            if (first < 0) first = line.sourceLine();
+            last = line.sourceLine();
+        }
+        return first < 0 ? "文件末尾插入位置" : "文件第 " + first + "–" + last + " 行";
+    }
+
+    private int preferredWrapIndex(String text, int maxCharacters) {
+        if (maxCharacters >= text.length()) return text.length();
+        int searchFrom = Math.max(1, maxCharacters * 2 / 3);
+        for (int index = maxCharacters - 1; index >= searchFrom; index--) {
+            char current = text.charAt(index);
+            if (current == ' ' || current == ',') return index + 1;
+        }
+        for (int index = maxCharacters - 1; index >= searchFrom; index--) {
+            char current = text.charAt(index);
+            if (current == '_' || current == ':' || current == '.') return index + 1;
+        }
+        return maxCharacters;
+    }
+
+    private void drawBlockEditor(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
+        if (recipeBlocks.isEmpty()) {
+            drawFilePreview(graphics, font);
+            return;
+        }
+        RecipeScriptBlocks.Block block = recipeBlocks.get(selectedBlock);
+        int x = left + 14;
+        int y = previewTop();
+        int boxWidth = width - 42;
+        int boxHeight = previewBottom() - y;
+        if (blockEditor == null || blockEditorFont != font || blockEditor.getWidth() != boxWidth
+                || blockEditor.getHeight() != boxHeight) {
+            boolean focused = blockEditor != null && blockEditor.isFocused();
+            blockEditor = new MultiLineEditBox(font, x, y, boxWidth, boxHeight,
+                    Component.literal("配方代码块"), Component.literal("编辑所选配方代码"));
+            blockEditorFont = font;
+            blockEditor.setValue(blockEditorText);
+            blockEditor.setValueListener(value -> blockEditorText = value);
+            blockEditor.setCharacterLimit(32767);
+            blockEditor.setFocused(focused);
+        }
+        blockEditor.setX(x);
+        blockEditor.setY(y);
+        blockEditor.render(graphics, mouseX, mouseY, 0.0F);
+    }
+
+    private boolean selectedLineInBlock(int line) {
+        if (recipeBlocks.isEmpty() || selectedBlock < 0 || selectedBlock >= recipeBlocks.size()) return false;
+        RecipeScriptBlocks.Block block = recipeBlocks.get(selectedBlock);
+        return line >= block.startLine() && line <= block.endLine();
+    }
+
+    public void mouseClicked(double mouseX, double mouseY, int button, List<String> recipes, boolean wrapper) {
+        if (!open || button != 0) return;
+        if (findOpen && !choosingFile && !managingBlocks) {
+            int findY = top + 124;
+            if (inside(mouseX, mouseY, left + 14, findY, width - 170, 22)) {
+                clearFocus();
+                findBox.mouseClicked(mouseX, mouseY, button);
+                findBox.setFocused(true);
+                return;
+            }
+            if (inside(mouseX, mouseY, left + width - 152, findY, 24, 22)) {
+                clearFocus();
+                findNext(-1);
+                return;
+            }
+            if (inside(mouseX, mouseY, left + width - 76, findY, 24, 22)) {
+                clearFocus();
+                findNext(1);
+                return;
+            }
+            if (inside(mouseX, mouseY, left + width - 48, findY, 34, 22)) {
+                findOpen = false;
+                clearFocus();
+                return;
+            }
+        }
+        if (inside(mouseX, mouseY, left + 14, top + 65, width - 190, 22)) {
+            clearFocus();
+            pathBox.mouseClicked(mouseX, mouseY, button);
+            pathBox.setFocused(true);
+            return;
+        }
+        if (choosingFile && inside(mouseX, mouseY, left + 48, top + 99, width - 62, 22)) {
+            clearFocus();
+            searchBox.mouseClicked(mouseX, mouseY, button);
+            searchBox.setFocused(true);
+            return;
+        }
+        if (!choosingFile && !managingBlocks && inside(mouseX, mouseY, left + 32, top + 99, 64, 22)) {
+            clearFocus();
+            lineBox.mouseClicked(mouseX, mouseY, button);
+            lineBox.setFocused(true);
+            return;
+        }
+        clearFocus();
+        if (!choosingFile && inside(mouseX, mouseY, left + width - 294, top + height - 32, 136, 23)) {
+            reloadScriptsAndRecipes();
+            return;
+        }
+        if (inside(mouseX, mouseY, left + width - 166, top + 65, 78, 22)) {
+            openFilePicker();
+            return;
+        }
+        if (choosingFile) {
+            if (inside(mouseX, mouseY, left + width - 80, top + 65, 66, 22)) readDocument();
+            else if (inside(mouseX, mouseY, left + width - 150, top + height - 32, 136, 23)) loadFileList();
+            else if (handlePreviewScrollerClick(mouseX, mouseY)) return;
+            else if (inside(mouseX, mouseY, left + 14, previewTop() + 4,
+                    width - 42, visibleFileRows() * FILE_ROW_HEIGHT)) {
+                int row = (int) ((mouseY - previewTop() - 4) / FILE_ROW_HEIGHT);
+                chooseFile(fileScroll + row);
+            }
+            return;
+        }
+        if (managingBlocks && inside(mouseX, mouseY, left + width - 126, top + 99, 112, 22)) {
+            managingBlocks = false;
+            editingBlock = false;
+            blockEditor = null;
+            clearFocus();
+            return;
+        }
+        if (!managingBlocks && inside(mouseX, mouseY, left + width - 166, top + 99, 78, 22)) {
+            if (document != null && !recipeBlocks.isEmpty()) {
+                managingBlocks = true;
+                selectedBlock = Math.clamp(selectedBlock, 0, recipeBlocks.size() - 1);
+                clearFocus();
+            }
+            return;
+        }
+        if (managingBlocks) {
+            if (editingBlock && inside(mouseX, mouseY, left + 70, top + 123, 62, 20)) {
+                editingBlock = false;
+                blockEditor = null;
+                blockEditorText = "";
+                clearFocus();
+                message = "已取消代码块编辑；脚本文件未修改。";
+                return;
+            }
+            if (!editingBlock && !recipeBlocks.isEmpty()) {
+                int rowY = top + 123;
+                if (inside(mouseX, mouseY, left + 14, rowY, 24, 20)) {
+                    selectBlock(selectedBlock - 1);
+                    return;
+                }
+                if (inside(mouseX, mouseY, left + 42, rowY, 24, 20)) {
+                    selectBlock(selectedBlock + 1);
+                    return;
+                }
+                if (inside(mouseX, mouseY, left + 70, rowY, 62, 20)) {
+                    editingBlock = true;
+                    blockEditorText = recipeBlocks.get(selectedBlock).code();
+                    blockEditor = null;
+                    return;
+                }
+                if (inside(mouseX, mouseY, left + 136, rowY, 66, 20)) {
+                    deleteSelectedBlock();
+                    return;
+                }
+                if (inside(mouseX, mouseY, left + 206, rowY, 84, 20)) {
+                    RecipeCreatorOverlay.beginScriptBlockDeleteSelection();
+                    message = "JEI 选择已启动；在物品上按 R 打开配方，再点击配方卡片。";
+                    return;
+                }
+                if (inside(mouseX, mouseY, left + 294, rowY, 96, 20)) {
+                    RecipeCreatorOverlay.importScriptBlock(recipeBlocks.get(selectedBlock));
+                    message = "已将所选代码块加入暂存区；脚本原文保持不变。";
+                    return;
+                }
+            }
+            if (editingBlock && blockEditor != null
+                    && inside(mouseX, mouseY, left + 14, previewTop(), width - 42, previewBottom() - previewTop())) {
+                blockEditor.mouseClicked(mouseX, mouseY, button);
+                blockEditor.setFocused(true);
+                return;
+            }
+        }
+        if (inside(mouseX, mouseY, left + width - 80, top + 65, 66, 22)) {
+            readDocument();
+        } else if (inside(mouseX, mouseY, left + width - 80, top + 99, 66, 22)) {
+            if (managingBlocks) return;
+            if (document != null) selectLine(document.lines().size() + 1);
+            else message = "请先读取目标文件。";
+        } else if (inside(mouseX, mouseY, left + width - 150, top + height - 32, 136, 23)) {
+            if (managingBlocks) {
+                if (editingBlock) saveSelectedBlock();
+                else readDocument();
+            } else insert(recipes, wrapper);
+        } else if (handlePreviewScrollerClick(mouseX, mouseY)) {
+            return;
+        } else if (document != null && inside(mouseX, mouseY, left + 14, previewTop() + 3,
+                width - 42, visibleRows() * LINE_HEIGHT)) {
+            int row = (int) ((mouseY - previewTop() - 4) / LINE_HEIGHT);
+            List<PreviewLine> previewLines = wrappedPreview(Minecraft.getInstance().font);
+            int visualIndex = scroll + row;
+            if (row >= 0 && row < visibleRows() && visualIndex >= 0 && visualIndex < previewLines.size()) {
+                int selected = previewLines.get(visualIndex).sourceLine();
+                if (managingBlocks) selectBlockForLine(selected);
+                else selectLine(selected);
+            }
+        }
+    }
+
+    public void mouseScrolled(double mouseX, double mouseY, double delta) {
+        if (open && choosingFile) {
+            if (inside(mouseX, mouseY, left + 13, previewTop(), width - 26, previewBottom() - previewTop())) {
+                fileScroll = Math.clamp(fileScroll + (delta < 0 ? 3 : -3), 0,
+                        Math.max(0, visibleFiles.size() - visibleFileRows()));
+                if (!visibleFiles.isEmpty()) selectedFile = Math.clamp(selectedFile, fileScroll,
+                        Math.min(visibleFiles.size() - 1, fileScroll + visibleFileRows() - 1));
+            }
+            return;
+        }
+        if (!open || document == null || !inside(mouseX, mouseY, left + 13, previewTop(),
+                width - 26, previewBottom() - previewTop())) return;
+        scroll = Math.clamp(scroll + (delta < 0 ? 3 : -3), 0,
+                Math.max(0, wrappedPreview(Minecraft.getInstance().font).size() - visibleRows()));
+    }
+
+    public void keyPressed(int key, int scanCode, int modifiers, List<String> recipes, boolean wrapper) {
+        if (!open) return;
+        if (Screen.hasControlDown() && key == GLFW.GLFW_KEY_F && !choosingFile && !managingBlocks) {
+            if (document == null) {
+                message = "请先读取目标脚本，再使用查找。";
+                return;
+            }
+            findOpen = !findOpen;
+            clearFocus();
+            if (findOpen) {
+                findBox.setValue(findText);
+                findBox.setFocused(true);
+            }
+            return;
+        }
+        if (choosingFile) {
+            if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+                if (pathBox.isFocused()) readDocument();
+                else chooseFile(selectedFile);
+            } else if (key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN) {
+                selectFileRow(selectedFile + (key == GLFW.GLFW_KEY_UP ? -1 : 1));
+            } else if (key == GLFW.GLFW_KEY_PAGE_UP || key == GLFW.GLFW_KEY_PAGE_DOWN) {
+                selectFileRow(selectedFile + (key == GLFW.GLFW_KEY_PAGE_UP ? -visibleFileRows() : visibleFileRows()));
+            } else if (key == GLFW.GLFW_KEY_TAB) {
+                boolean pathFocused = pathBox.isFocused();
+                clearFocus();
+                if (pathFocused) searchBox.setFocused(true);
+                else pathBox.setFocused(true);
+            } else if (pathBox.isFocused()) pathBox.keyPressed(key, scanCode, modifiers);
+            else if (searchBox.isFocused()) searchBox.keyPressed(key, scanCode, modifiers);
+            return;
+        }
+        if (findOpen) {
+            if (key == GLFW.GLFW_KEY_ESCAPE) {
+                findOpen = false;
+                clearFocus();
+            } else if (Screen.hasControlDown() && key == GLFW.GLFW_KEY_G) {
+                findNext(Screen.hasShiftDown() ? -1 : 1);
+            } else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+                findNext(Screen.hasShiftDown() ? -1 : 1);
+            } else if (findBox != null && findBox.isFocused()) {
+                findBox.keyPressed(key, scanCode, modifiers);
+            }
+            return;
+        }
+        if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+            if (managingBlocks && editingBlock && blockEditor != null && blockEditor.isFocused()) {
+                if (Screen.hasControlDown()) saveSelectedBlock();
+                else blockEditor.keyPressed(key, scanCode, modifiers);
+            }
+            else if (managingBlocks) readDocument();
+            else if (Screen.hasControlDown()) insert(recipes, wrapper);
+            else if (lineBox != null && lineBox.isFocused()) locateLine();
+            else readDocument();
+            return;
+        }
+        if (key == GLFW.GLFW_KEY_TAB && pathBox != null && lineBox != null) {
+            boolean pathFocused = pathBox.isFocused();
+            clearFocus();
+            if (pathFocused) lineBox.setFocused(true);
+            else pathBox.setFocused(true);
+            return;
+        }
+        if (pathBox != null && pathBox.isFocused()) pathBox.keyPressed(key, scanCode, modifiers);
+        else if (lineBox != null && lineBox.isFocused()) lineBox.keyPressed(key, scanCode, modifiers);
+        else if (managingBlocks && editingBlock && blockEditor != null) blockEditor.keyPressed(key, scanCode, modifiers);
+        else if (document != null && (key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN)) {
+            if (managingBlocks) selectBlock(selectedBlock + (key == GLFW.GLFW_KEY_UP ? -1 : 1));
+            else selectLine(Math.clamp(parsedLine() + (key == GLFW.GLFW_KEY_UP ? -1 : 1), 1, document.lines().size() + 1));
+        }
+    }
+
+    public boolean charTyped(char character, int modifiers) {
+        if (!open) return false;
+        if (findOpen && findBox != null && findBox.isFocused()) {
+            findBox.charTyped(character, modifiers);
+            return true;
+        }
+        if (choosingFile && searchBox.isFocused()) {
+            searchBox.charTyped(character, modifiers);
+            return true;
+        }
+        if (pathBox != null && pathBox.isFocused()) {
+            pathBox.charTyped(character, modifiers);
+            return true;
+        }
+        if (managingBlocks && editingBlock && blockEditor != null && blockEditor.isFocused()) {
+            return blockEditor.charTyped(character, modifiers);
+        }
+        if (lineBox != null && lineBox.isFocused()) {
+            lineBox.charTyped(character, modifiers);
+            return true;
+        }
+        return false;
+    }
+
+    private void readDocument() {
+        choosingFile = false;
+        if (searchBox != null) searchBox.setFocused(false);
+        RecipeScriptFiles.Document previous = document;
+        document = null;
+        refreshFindMatches(false);
+        try {
+            Path path = targetPath();
+            document = RecipeScriptFiles.read(path);
+            refreshBlocks();
+            refreshFindMatches(true);
+            int line;
+            if (previous != null && previous.path().equals(document.path())) line = Math.clamp(parsedLine(), 1, document.lines().size() + 1);
+            else if (pathText.equals(savedPath) && savedLine > 0) line = Math.clamp(savedLine, 1, document.lines().size() + 1);
+            else line = document.lines().size() + 1;
+            selectLine(line);
+            if (findOpen) refreshFindMatches(true);
+            if (!findOpen || findText.isBlank()) {
+                message = document.exists() ? "已读取 " + document.lines().size() + " 行；点击行号选择位置。"
+                        : "文件尚不存在，插入时会创建。";
+            }
+            saveSettings();
+        } catch (IOException | RuntimeException exception) {
+            document = null;
+            recipeBlocks = List.of();
+            refreshFindMatches(false);
+            message = "读取失败：" + detail(exception);
+        }
+    }
+
+    private void refreshBlocks() {
+        recipeBlocks = document == null ? List.of() : RecipeScriptBlocks.parse(document.lines());
+        if (recipeBlocks.isEmpty()) {
+            selectedBlock = 0;
+            editingBlock = false;
+            blockEditor = null;
+        } else {
+            selectedBlock = Math.clamp(selectedBlock, 0, recipeBlocks.size() - 1);
+            if (editingBlock) {
+                blockEditorText = recipeBlocks.get(selectedBlock).code();
+                blockEditor = null;
+            }
+        }
+    }
+
+    private void selectBlock(int index) {
+        if (recipeBlocks.isEmpty()) return;
+        selectedBlock = Math.clamp(index, 0, recipeBlocks.size() - 1);
+        editingBlock = false;
+        blockEditor = null;
+        scroll = Math.clamp(visualRowForSourceLine(recipeBlocks.get(selectedBlock).startLine()), 0,
+                Math.max(0, wrappedPreview(Minecraft.getInstance().font).size() - visibleRows()));
+    }
+
+    private void selectBlockForLine(int line) {
+        for (int index = 0; index < recipeBlocks.size(); index++) {
+            RecipeScriptBlocks.Block block = recipeBlocks.get(index);
+            if (line >= block.startLine() && line <= block.endLine()) {
+                selectBlock(index);
+                return;
+            }
+        }
+    }
+
+    private void saveSelectedBlock() {
+        if (document == null || recipeBlocks.isEmpty() || selectedBlock < 0 || selectedBlock >= recipeBlocks.size()) {
+            message = "没有可编辑的配方代码块。";
+            return;
+        }
+        RecipeScriptBlocks.Block selected = recipeBlocks.get(selectedBlock);
+        RecipeCreatorOverlay.importEditedScriptBlock(selected, blockEditorText);
+        editingBlock = false;
+        blockEditor = null;
+        message = "编辑后的代码块已放入左侧暂存区；原脚本未修改。";
+    }
+
+    private int findBlockAtLine(int line) {
+        for (int index = 0; index < recipeBlocks.size(); index++) {
+            RecipeScriptBlocks.Block block = recipeBlocks.get(index);
+            if (line >= block.startLine() && line <= block.endLine()) return index;
+        }
+        return Math.clamp(selectedBlock, 0, Math.max(0, recipeBlocks.size() - 1));
+    }
+
+    private void deleteSelectedBlock() {
+        if (document == null || recipeBlocks.isEmpty()) return;
+        RecipeScriptBlocks.Block selected = recipeBlocks.get(selectedBlock);
+        try {
+            RecipeScriptFiles.EditResult result = RecipeScriptFiles.deleteLines(document,
+                    selected.startLine(), selected.endLine());
+            document = result.document();
+            editingBlock = false;
+            blockEditor = null;
+            refreshBlocks();
+            refreshFindMatches(false);
+            selectedBlock = Math.clamp(selectedBlock, 0, Math.max(0, recipeBlocks.size() - 1));
+            message = "已删除所选配方块；原文件备份为 " + result.backupPath().getFileName();
+        } catch (IOException | RuntimeException exception) {
+            message = "删除代码块失败：" + detail(exception) + "；请重新读取脚本。";
+        }
+    }
+
+    public JeiDeleteResult deleteRecipeBlocksByIds(List<ResourceLocation> ids) {
+        if (document == null || recipeBlocks.isEmpty()) {
+            return new JeiDeleteResult(0, ids == null ? List.of() : ids, 0);
+        }
+        Map<Integer, RecipeScriptBlocks.Block> matches = new LinkedHashMap<>();
+        List<ResourceLocation> unmatched = new ArrayList<>();
+        int alreadyRemoved = 0;
+        if (ids != null) for (ResourceLocation id : ids) {
+            int index = RecipeScriptBlocks.findById(recipeBlocks, id);
+            if (index < 0 && RecipeScriptBlocks.hasRemovalForId(document.lines(), id)) alreadyRemoved++;
+            else if (index < 0) unmatched.add(id);
+            else matches.put(index, recipeBlocks.get(index));
+        }
+        if (matches.isEmpty()) return new JeiDeleteResult(0, unmatched, alreadyRemoved);
+        List<RecipeScriptBlocks.Block> descending = matches.values().stream()
+                .sorted(Comparator.comparingInt(RecipeScriptBlocks.Block::startLine).reversed()).toList();
+        try {
+            List<int[]> ranges = descending.stream()
+                    .map(block -> new int[]{block.startLine(), block.endLine()}).toList();
+            RecipeScriptFiles.EditResult result = RecipeScriptFiles.deleteRanges(document, ranges);
+            document = result.document();
+            editingBlock = false;
+            blockEditor = null;
+            refreshBlocks();
+            refreshFindMatches(false);
+            message = "已按 JEI 配方 ID 删除 " + matches.size() + " 个代码块；原文件备份为 "
+                    + result.backupPath().getFileName();
+            return new JeiDeleteResult(matches.size(), unmatched, alreadyRemoved);
+        } catch (IOException | RuntimeException exception) {
+            message = "JEI 删除代码块失败：" + detail(exception) + "；请重新读取脚本。";
+            return new JeiDeleteResult(0, ids == null ? List.of() : ids, 0);
+        }
+    }
+
+    private void locateLine() {
+        if (document == null) {
+            message = "请先读取目标文件。";
+            return;
+        }
+        int selected = parsedLine();
+        if (selected < 1 || selected > document.lines().size() + 1) {
+            message = "行号需要在 1 到 " + (document.lines().size() + 1) + " 之间。";
+            return;
+        }
+        selectLine(selected);
+    }
+
+    private void selectLine(int line) {
+        lineText = Integer.toString(line);
+        if (lineBox != null) lineBox.setValue(lineText);
+        int visualLine = visualRowForSourceLine(line);
+        if (visualLine < scroll) scroll = visualLine;
+        if (visualLine >= scroll + visibleRows()) scroll = visualLine - visibleRows() + 1;
+        scroll = Math.clamp(scroll, 0,
+                Math.max(0, wrappedPreview(Minecraft.getInstance().font).size() - visibleRows()));
+        message = "将在第 " + line + " 行前插入；原文件内容会保留。";
+        saveSettings();
+    }
+
+    private void refreshFindMatches(boolean jumpToFirst) {
+        String query = findText == null ? "" : findText.strip();
+        if (query.isEmpty() || document == null) {
+            findMatches = List.of();
+            findMatchesByLine = Map.of();
+            findMatchIndex = 0;
+            return;
+        }
+        List<FindMatch> matches = new ArrayList<>();
+        Map<Integer, List<FindMatch>> matchesByLine = new LinkedHashMap<>();
+        for (int index = 0; index < document.lines().size(); index++) {
+            String line = document.lines().get(index).replace("\t", "    ");
+            for (int offset = 0; offset <= line.length() - query.length(); offset++) {
+                if (line.regionMatches(true, offset, query, 0, query.length())) {
+                    FindMatch match = new FindMatch(index + 1, offset, offset + query.length());
+                    matches.add(match);
+                    matchesByLine.computeIfAbsent(index + 1, ignored -> new ArrayList<>()).add(match);
+                }
+            }
+        }
+        findMatches = List.copyOf(matches);
+        Map<Integer, List<FindMatch>> immutableMatchesByLine = new LinkedHashMap<>();
+        matchesByLine.forEach((line, lineMatches) -> immutableMatchesByLine.put(line, List.copyOf(lineMatches)));
+        findMatchesByLine = Map.copyOf(immutableMatchesByLine);
+        findMatchIndex = Math.clamp(findMatchIndex, 0, Math.max(0, findMatches.size() - 1));
+        if (jumpToFirst && !findMatches.isEmpty()) {
+            findMatchIndex = 0;
+            scrollToFindMatch();
+        } else if (jumpToFirst && !query.isEmpty()) {
+            message = "没有找到匹配行。";
+        }
+    }
+
+    private void findNext(int direction) {
+        if (findMatches.isEmpty()) return;
+        findMatchIndex = Math.floorMod(findMatchIndex + direction, findMatches.size());
+        scrollToFindMatch();
+    }
+
+    private void scrollToFindMatch() {
+        if (findMatches.isEmpty()) return;
+        FindMatch match = findMatches.get(findMatchIndex);
+        int visualLine = visualRowForFindMatch(match);
+        scroll = Math.clamp(visualLine, 0,
+                Math.max(0, wrappedPreview(Minecraft.getInstance().font).size() - visibleRows()));
+        message = "查找结果 " + (findMatchIndex + 1) + " / " + findMatches.size()
+                + "，位于第 " + match.sourceLine() + " 行。";
+    }
+
+    private int visualRowForSourceLine(int sourceLine) {
+        List<PreviewLine> lines = wrappedPreview(Minecraft.getInstance().font);
+        for (int index = 0; index < lines.size(); index++) {
+            if (lines.get(index).sourceLine() >= sourceLine) return index;
+        }
+        return Math.max(0, lines.size() - 1);
+    }
+
+    private int visualRowForFindMatch(FindMatch match) {
+        List<PreviewLine> lines = wrappedPreview(Minecraft.getInstance().font);
+        int firstLineRow = -1;
+        for (int index = 0; index < lines.size(); index++) {
+            PreviewLine line = lines.get(index);
+            if (line.sourceLine() != match.sourceLine()) continue;
+            if (firstLineRow < 0) firstLineRow = index;
+            int segmentStart = line.sourceColumnStart();
+            int segmentEnd = segmentStart + line.text().length();
+            if (match.startColumn() >= segmentStart && match.startColumn() < segmentEnd) return index;
+        }
+        return Math.max(0, firstLineRow);
+    }
+
+    private void insert(List<String> recipes, boolean wrapper) {
+        if (recipes.isEmpty()) {
+            message = "当前筛选没有暂存配方，请先生成配方。";
+            return;
+        }
+        if (document == null) {
+            message = "请先读取目标文件，再选择插入位置。";
+            return;
+        }
+        try {
+            Path selectedPath = targetPath();
+            if (Files.exists(selectedPath)) selectedPath = selectedPath.toRealPath();
+            if (!document.path().equals(selectedPath)) {
+                document = null;
+                message = "目标路径已改变，请重新读取文件。";
+                return;
+            }
+            int selected = parsedLine();
+            if (selected < 1 || selected > document.lines().size() + 1) {
+                message = "请选择有效行号；末尾行号为 " + (document.lines().size() + 1) + "。";
+                return;
+            }
+            // Inserting before the closing line of an existing recipe would splice new statements into
+            // that recipe's object literal and break the whole script. Move such a point after the block.
+            int insertLine = RecipeScriptFiles.safeInsertLine(document.lines(), selected);
+            String adjustment = "";
+            if (insertLine != selected) {
+                adjustment = "；原第 " + selected + " 行位于已有配方代码块内部，已改为第 " + insertLine + " 行";
+                selectLine(Math.min(insertLine, document.lines().size() + 1));
+            }
+            RecipeScriptFiles.InsertResult result = RecipeScriptFiles.insert(document, insertLine,
+                    RecipeSnippetGenerator.wrapFragments(recipes, wrapper));
+            document = result.document();
+            refreshBlocks();
+            refreshFindMatches(false);
+            selectLine(Math.clamp(result.nextLine(), 1, document.lines().size() + 1));
+            message = "已插入 " + result.insertedLineCount() + " 行"
+                    + (result.backupPath() == null ? "。" : "；原文件已备份为 .bak。") + adjustment;
+            RecipeCreatorOverlay.onStagedRecipesInsertedIntoScript();
+            clearFocus();
+            saveSettings();
+        } catch (IOException | RuntimeException exception) {
+            document = null;
+            refreshFindMatches(false);
+            message = "插入失败：" + detail(exception) + "；请重新读取文件。";
+        }
+    }
+
+    public String reloadScriptsAndRecipes() {
+        if (editingBlock) {
+            message = "先保存代码块，再重载脚本与配方。";
+            return message;
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        var server = minecraft.getSingleplayerServer();
+        if (server == null) {
+            message = "未连接本地世界；多人服请由服务端管理员执行脚本重载。";
+            RecipeCreatorOverlay.reportScriptReloadResult(message, false);
+            return message;
+        }
+        message = "正在重载数据包、KubeJS 脚本与配方…";
+        server.execute(() -> {
+            int previousErrors;
+            try {
+                previousErrors = serverScriptErrorCount();
+            } catch (ReflectiveOperationException exception) {
+                previousErrors = -1;
+            }
+            int errorBaseline = previousErrors;
+            try {
+                server.reloadResources(server.getPackRepository().getSelectedIds())
+                        .whenComplete((ignored, failure) -> server.execute(() -> {
+                            int errors;
+                            try {
+                                errors = newServerScriptErrorCount(errorBaseline, serverScriptErrorCount());
+                            } catch (ReflectiveOperationException exception) {
+                                finishReload(minecraft, -1, failure == null ? exception : failure);
+                                return;
+                            }
+                            finishReload(minecraft, errors, failure);
+                        }));
+            } catch (Throwable throwable) {
+                finishReload(minecraft, -1, throwable);
+            }
+        });
+        return message;
+    }
+
+    private static int newServerScriptErrorCount(int previousErrors, int currentErrors) {
+        if (previousErrors < 0 || currentErrors < 0) return -1;
+        // KubeJS may retain earlier ConsoleJS errors across reloads, or clear the collection.
+        // Count only newly-added errors in the first case, and the fresh collection in the second.
+        return currentErrors >= previousErrors ? currentErrors - previousErrors : currentErrors;
+    }
+
+    private void finishReload(Minecraft minecraft, int errorCount, Throwable failure) {
+        minecraft.execute(() -> {
+            boolean success = failure == null && errorCount == 0;
+            String resultMessage;
+            if (failure != null) {
+                resultMessage = "重载失败：" + detail(failure);
+            } else if (errorCount < 0) {
+                resultMessage = "重载完成，但无法读取 KubeJS 错误状态。";
+            } else if (errorCount > 0) {
+                resultMessage = "重载完成，但发现 " + errorCount + " 个 KubeJS 错误；请查看加载日志。";
+            } else {
+                resultMessage = "脚本与配方重载成功，无报错。";
+            }
+            message = resultMessage;
+            RecipeCreatorOverlay.reportScriptReloadResult(resultMessage, success);
+        });
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static int serverScriptErrorCount() throws ReflectiveOperationException {
+        Class<?> scriptType = Class.forName("dev.latvian.mods.kubejs.script.ScriptType");
+        Object serverType = Enum.valueOf((Class<? extends Enum>) scriptType.asSubclass(Enum.class), "SERVER");
+        Object console = scriptType.getField("console").get(serverType);
+        Object errors = console.getClass().getField("errors").get(console);
+        if (errors instanceof Collection<?> collection) return collection.size();
+        if (errors instanceof Map<?, ?> map) return map.size();
+        throw new ReflectiveOperationException("KubeJS console error collection is unavailable");
+    }
+
+    private int parsedLine() {
+        try {
+            return Integer.parseInt(lineText);
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
+    }
+
+    private int previewTop() {
+        return top + (managingBlocks ? 170 : 159);
+    }
+
+    private int previewBottom() {
+        return top + height - 87;
+    }
+
+    private int visibleRows() {
+        return Math.max(1, (previewBottom() - previewTop() - 8) / LINE_HEIGHT);
+    }
+
+    public boolean mouseDragged(double mouseY, int button) {
+        if (!open || button != 0 || !scrollerDragging) return false;
+        movePreviewScroller(mouseY);
+        return true;
+    }
+
+    public boolean mouseReleased(int button) {
+        boolean released = open && button == 0 && scrollerDragging;
+        if (button == 0) scrollerDragging = false;
+        return released;
+    }
+
+    private void drawPreviewScroller(GuiGraphics graphics, int maxScroll, int currentScroll) {
+        int trackTop = previewTop() + 4;
+        int trackBottom = previewBottom() - 4;
+        int trackHeight = Math.max(SCROLLER_HEIGHT, trackBottom - trackTop);
+        int travel = trackHeight - SCROLLER_HEIGHT;
+        int handleY = trackTop;
+        if (maxScroll > 0 && travel > 0) {
+            handleY += Math.round(travel * (Math.clamp(currentScroll, 0, maxScroll) / (float) maxScroll));
+        }
+        Ae2UiStyle.drawSmallScroller(graphics, scrollerX(), handleY, maxScroll > 0);
+    }
+
+    private boolean handlePreviewScrollerClick(double mouseX, double mouseY) {
+        int maxScroll = currentMaxScroll();
+        if (maxScroll <= 0) return false;
+        int trackTop = previewTop() + 4;
+        int trackBottom = previewBottom() - 4;
+        int trackHeight = Math.max(SCROLLER_HEIGHT, trackBottom - trackTop);
+        if (!inside(mouseX, mouseY, scrollerX() - 3, trackTop, SCROLLER_HIT_WIDTH, trackHeight)) return false;
+
+        int travel = trackHeight - SCROLLER_HEIGHT;
+        int current = currentScroll();
+        int handleY = trackTop + (travel <= 0 ? 0
+                : Math.round(travel * (Math.clamp(current, 0, maxScroll) / (float) maxScroll)));
+        if (mouseY >= handleY && mouseY < handleY + SCROLLER_HEIGHT) {
+            scrollerDragging = true;
+            scrollerDragOffset = (int) mouseY - handleY;
+        } else {
+            int step = Math.max(1, currentVisibleRows() - 1);
+            setCurrentScroll(current + (mouseY < handleY ? -step : step), maxScroll);
+        }
+        return true;
+    }
+
+    private void movePreviewScroller(double mouseY) {
+        int maxScroll = currentMaxScroll();
+        int trackTop = previewTop() + 4;
+        int trackBottom = previewBottom() - 4;
+        int trackHeight = Math.max(SCROLLER_HEIGHT, trackBottom - trackTop);
+        int travel = trackHeight - SCROLLER_HEIGHT;
+        if (maxScroll <= 0 || travel <= 0) {
+            setCurrentScroll(0, maxScroll);
+            return;
+        }
+        double offset = Math.clamp(mouseY - scrollerDragOffset - trackTop, 0, travel);
+        setCurrentScroll((int) Math.round(offset / travel * maxScroll), maxScroll);
+    }
+
+    private int currentMaxScroll() {
+        return choosingFile ? Math.max(0, visibleFiles.size() - visibleFileRows())
+                : document == null ? 0 : Math.max(0,
+                wrappedPreview(Minecraft.getInstance().font).size() - visibleRows());
+    }
+
+    private int currentScroll() {
+        return choosingFile ? fileScroll : scroll;
+    }
+
+    private int currentVisibleRows() {
+        return choosingFile ? visibleFileRows() : visibleRows();
+    }
+
+    private void setCurrentScroll(int value, int maxScroll) {
+        int clamped = Math.clamp(value, 0, maxScroll);
+        if (choosingFile) {
+            fileScroll = clamped;
+            if (!visibleFiles.isEmpty()) selectedFile = Math.clamp(selectedFile, fileScroll,
+                    Math.min(visibleFiles.size() - 1, fileScroll + visibleFileRows() - 1));
+        } else {
+            scroll = clamped;
+        }
+    }
+
+    private int scrollerX() {
+        return left + width - 22;
+    }
+
+    private void loadSettings() {
+        if (settingsLoaded) return;
+        settingsLoaded = true;
+        Properties values = new Properties();
+        try {
+            Path config = configPath();
+            if (Files.isRegularFile(config)) {
+                try (InputStream input = Files.newInputStream(config)) {
+                    values.load(input);
+                }
+                pathText = values.getProperty("script_path", DEFAULT_PATH);
+                lineText = values.getProperty("before_line", "1");
+                savedLine = parsedLine();
+                savedPath = pathText;
+            }
+        } catch (IOException | RuntimeException ignored) {
+            pathText = DEFAULT_PATH;
+            lineText = "1";
+        }
+    }
+
+    private void saveSettings() {
+        if (!settingsLoaded) return;
+        Properties values = new Properties();
+        values.setProperty("script_path", pathText);
+        values.setProperty("before_line", lineText);
+        savedPath = pathText;
+        savedLine = parsedLine();
+        Path temporary = null;
+        try {
+            Path config = configPath();
+            Files.createDirectories(config.getParent());
+            temporary = Files.createTempFile(config.getParent(), "kubejs-hand-copy-insert-", ".tmp");
+            try (OutputStream output = Files.newOutputStream(temporary)) {
+                values.store(output, "KubeJS Recipe Studio script insertion settings");
+            }
+            try {
+                Files.move(temporary, config, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(temporary, config, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException | RuntimeException ignored) {
+            // Session settings remain usable when the config folder is read-only.
+        } finally {
+            if (temporary != null) {
+                try {
+                    Files.deleteIfExists(temporary);
+                } catch (IOException ignored) {
+                    // A leftover temporary config must not interrupt editing.
+                }
+            }
+        }
+    }
+
+    private static Path configPath() {
+        return Minecraft.getInstance().gameDirectory.toPath().resolve("config").resolve("kubejs_hand_copy_insert.properties");
+    }
+
+    private static void drawField(GuiGraphics graphics, EditBox box, int x, int y, int width, int height,
+                                  int mouseX, int mouseY) {
+        Ae2UiStyle.positionTextField(box, x, y, width, height);
+        Ae2UiStyle.drawTextFieldBackground(graphics, x, y, width, height, box.isFocused());
+        box.render(graphics, mouseX, mouseY, 0.0F);
+    }
+
+    private static void drawButton(GuiGraphics graphics, Font font, int x, int y, int width, int height,
+                                   String text, int mouseX, int mouseY, boolean enabled) {
+        boolean hovered = enabled && inside(mouseX, mouseY, x, y, width, height);
+        Ae2UiStyle.drawButtonBackground(graphics, x, y, width, height, hovered, enabled);
+        Ae2UiStyle.drawButtonText(graphics, font, text, x, y, width, height, hovered, enabled);
+    }
+
+    private static boolean inside(double mouseX, double mouseY, int x, int y, int width, int height) {
+        return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
+    }
+
+    private static String clipped(Font font, String text, int maxWidth) {
+        if (font.width(text) <= maxWidth) return text;
+        return font.plainSubstrByWidth(text, Math.max(0, maxWidth - font.width("…"))) + "…";
+    }
+
+    private static String detail(Throwable exception) {
+        return exception.getMessage() == null ? exception.getClass().getSimpleName() : exception.getMessage();
+    }
+}
