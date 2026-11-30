@@ -9,7 +9,7 @@ public final class RecipeCreatorScreen extends Screen {
     private final Screen parent;
 
     public RecipeCreatorScreen(Screen parent) {
-        super(Component.literal("KubeJS 配方生成器"));
+        super(Component.translatable("screen.kubejs_hand_copy.creator_title"));
         this.parent = parent;
     }
 

@@ -570,12 +570,12 @@ public final class RecipeCreatorOverlay {
             Ae2UiStyle.drawTooltip(graphics, font, Component.translatable("screen.kubejs_hand_copy.recipe_tree.fullscreen"),
                     mouseX, mouseY, editorLeft(), top, formWidth(), panelHeight);
         } else if (showMbd2Button() && inside(mouseX, mouseY, left + 106, top + 8, 76, HEADER_BUTTON_HEIGHT)) {
-            Ae2UiStyle.drawTooltip(graphics, font, Component.literal("打开 MBD2 编辑器（单人世界且需要管理员权限）"),
+            Ae2UiStyle.drawTooltip(graphics, font, Component.translatable("screen.kubejs_hand_copy.header.mbd2_tooltip"),
                     mouseX, mouseY, left, top, panelWidth, panelHeight);
         } else if (inside(mouseX, mouseY, headerCloseX(), top + 8, CLOSE_BUTTON_WIDTH, HEADER_BUTTON_HEIGHT)) {
             String shortcut = ClientKeyRegistration.OPEN_RECIPE_CREATOR.getTranslatedKeyMessage().getString();
             Ae2UiStyle.drawTooltip(graphics, font,
-                    Component.literal("关闭配方工坊 · 快捷键 " + shortcut + " 可再次打开或关闭"),
+                    Component.translatable("screen.kubejs_hand_copy.header.close_tooltip", shortcut),
                     mouseX, mouseY, left, top, panelWidth, panelHeight);
         }
     }
@@ -587,19 +587,19 @@ public final class RecipeCreatorOverlay {
                 "×", mouseX, mouseY, false);
 
         drawButton(graphics, font, left + 12, top + 8, 86, HEADER_BUTTON_HEIGHT,
-                "配方树", mouseX, mouseY, currentRecipePanel.isOpen());
+                tr("header.recipe_tree"), mouseX, mouseY, currentRecipePanel.isOpen());
         boolean showBack = currentRecipePanel.isOpen() || scriptInsertPanel.isOpen() || page != Page.TYPE_SELECT;
         if (showBack) drawButton(graphics, font, left + 106, top + 8, 76, HEADER_BUTTON_HEIGHT,
-                currentRecipePanel.isOpen() || scriptInsertPanel.isOpen() ? "← 返回" : "← 类型", mouseX, mouseY, false);
+                currentRecipePanel.isOpen() || scriptInsertPanel.isOpen() ? tr("header.back") : tr("header.types"), mouseX, mouseY, false);
         if (showMbd2Button()) drawButton(graphics, font, left + 106, top + 8, 76, HEADER_BUTTON_HEIGHT,
                 "MBD2", mouseX, mouseY, false);
         if (page == Page.EDIT && !currentRecipePanel.isOpen() && !scriptInsertPanel.isOpen()) {
             drawButton(graphics, font, headerClearButtonX(), top + 8, CLEAR_BUTTON_WIDTH, HEADER_BUTTON_HEIGHT,
-                    "清空", mouseX, mouseY, false);
+                    tr("header.clear"), mouseX, mouseY, false);
         }
-        String title = currentRecipePanel.isOpen() ? "AE 配方树"
-                : scriptInsertPanel.isOpen() ? "插入配方脚本"
-                : page == Page.TYPE_SELECT ? "选择配方类型" : type.label();
+        String title = currentRecipePanel.isOpen() ? tr("header.title.tree")
+                : scriptInsertPanel.isOpen() ? tr("header.title.insert")
+                : page == Page.TYPE_SELECT ? tr("header.title.types") : type.label();
         int titleX = STAGE_ON_LEFT ? editorLeft() + 10 : left + (showBack ? 190 : 106);
         int titleRight = headerZoomOutX() - 8;
         int titleWidth = Math.max(0, titleRight - titleX);
@@ -607,7 +607,7 @@ public final class RecipeCreatorOverlay {
                 titleWidth, COLOR_TEXT);
         if (currentRecipePanel.isOpen()) {
             drawButton(graphics, font, treeFullscreenButtonX(), top + 8, treeFullscreenButtonWidth(), HEADER_BUTTON_HEIGHT,
-                    "画布全屏", mouseX, mouseY, treeFullscreen);
+                    tr("header.fullscreen_canvas"), mouseX, mouseY, treeFullscreen);
         }
         String zoomPercent = Math.round(effectiveZoom() * 100) + "%";
         drawButton(graphics, font, headerZoomOutX(), top + 8, ZOOM_BUTTON_WIDTH, HEADER_BUTTON_HEIGHT,
@@ -619,7 +619,7 @@ public final class RecipeCreatorOverlay {
     }
 
     private static void drawTypeSelect(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
-        graphics.drawString(font, "搜索", left + 16, top + 49, COLOR_TEXT, false);
+        graphics.drawString(font, tr("type.search"), left + 16, top + 49, COLOR_TEXT, false);
         int searchWidth = typeSearchWidth();
         int searchX = typeSearchX();
         int searchY = top + 44;
@@ -630,17 +630,17 @@ public final class RecipeCreatorOverlay {
         typeSearchBox.render(graphics, mouseX, mouseY, 0.0F);
         typeSearchFocused = typeSearchBox.isFocused();
         drawButton(graphics, font, typeFavoritesButtonX(), top + 44, 62, 20,
-                favoritesOnly ? "仅收藏 ✓" : "仅收藏", mouseX, mouseY, favoritesOnly);
+                favoritesOnly ? tr("type.favorites_on") : tr("type.favorites"), mouseX, mouseY, favoritesOnly);
         boolean allVisibleGroupsCollapsed = areAllVisibleTypeGroupsCollapsed();
         drawButton(graphics, font, typeGroupToggleButtonX(), top + 44, 48, 20,
-                allVisibleGroupsCollapsed ? "展开" : "折叠", mouseX, mouseY, false);
+                allVisibleGroupsCollapsed ? tr("type.expand") : tr("type.collapse"), mouseX, mouseY, false);
         if (inside(mouseX, mouseY, typeGroupToggleButtonX(), top + 44, 48, 20)) {
             Ae2UiStyle.drawTooltip(graphics, font, Component.literal(allVisibleGroupsCollapsed
-                    ? "展开当前显示的全部分类" : "折叠当前显示的全部分类"), mouseX, mouseY,
+                    ? tr("type.expand_all_tooltip") : tr("type.collapse_all_tooltip")), mouseX, mouseY,
                     left, top, formWidth(), panelHeight);
         }
         drawButton(graphics, font, left + formWidth() - 58, top + 44, 42, 20,
-                "清除", mouseX, mouseY, false);
+                tr("type.clear"), mouseX, mouseY, false);
         int listTop = top + TYPE_LIST_TOP;
         int listBottom = top + panelHeight - TYPE_LIST_BOTTOM_MARGIN;
         int listX = left + 14;
@@ -669,7 +669,7 @@ public final class RecipeCreatorOverlay {
                         collapsed ? "+" : "−", mouseX, mouseY, false);
                 if (inside(mouseX, mouseY, listX + listWidth - 29, headerY + 1, 18, 16)) {
                     Ae2UiStyle.drawTooltip(graphics, font,
-                            Component.literal(collapsed ? "展开配方分类" : "收起配方分类"), mouseX, mouseY,
+                            Component.literal(collapsed ? tr("type.expand_group") : tr("type.collapse_group")), mouseX, mouseY,
                             left, top, formWidth(), panelHeight);
                 }
             }
@@ -687,17 +687,17 @@ public final class RecipeCreatorOverlay {
         }
 
         if (groups.isEmpty()) {
-            graphics.drawString(font, favoritesOnly ? "还没有收藏的配方类型" : "没有匹配的配方类型",
+            graphics.drawString(font, favoritesOnly ? tr("type.empty_favorites") : tr("type.empty_search"),
                     listX + 4, listTop + 10, COLOR_SECONDARY, false);
         }
 
         int maxScroll = maxTypeScroll();
         drawTypeScrollbar(graphics, listTop, listBottom, listX + listWidth - TYPE_SCROLLBAR_WIDTH, maxScroll);
-        String countText = groups.size() + " 个分类 · " + matchingTypeCount + " 种配方";
+        String countText = tr("type.count", groups.size(), matchingTypeCount);
         int countX = left + formWidth() - 16 - font.width(countText);
         String helpText = visibleTypes.isEmpty() && matchingTypeCount > 0
-                ? "分类已收起 · 点击 + 展开配方类型 · Ctrl+F 搜索"
-                : "Ctrl+F 搜索 · 滚轮/方向键浏览 · Enter选择 · Space收藏";
+                ? tr("type.help_collapsed")
+                : tr("type.help");
         graphics.drawString(font, clipped(font, helpText, Math.max(0, countX - (left + 16) - 12)),
                 left + 16, top + panelHeight - 31, COLOR_SECONDARY, false);
         graphics.drawString(font, countText, countX,
@@ -723,7 +723,7 @@ public final class RecipeCreatorOverlay {
         graphics.drawString(font, clipped(font, type.label(), width - 40), x + 10, y + 10, COLOR_TEXT, false);
         if (starHovered) {
             Ae2UiStyle.drawTooltip(graphics, font,
-                    Component.literal(favorite ? "取消收藏" : "收藏配方类型"), mouseX, mouseY,
+                    Component.literal(favorite ? tr("type.unfavorite") : tr("type.favorite")), mouseX, mouseY,
                     left, top, formWidth(), panelHeight);
         } else if (hovered) {
             Ae2UiStyle.drawTooltip(graphics, font, Component.literal(type.label() + " · "
@@ -747,16 +747,16 @@ public final class RecipeCreatorOverlay {
                     Component.translatable("screen.kubejs_hand_copy.stage.resize_tooltip"), mouseX, mouseY,
                     stageLeft(), top, stageWidth(), panelHeight);
         }
-        graphics.drawString(font, clipped(font, "已暂存 " + stagedRecipes.size() + " 条 · " + stageMessage,
+        graphics.drawString(font, clipped(font, tr("stage.count", stagedRecipes.size(), stageMessage),
                 stageWidth() - 20), x + 10, top + 49, COLOR_SECONDARY, false);
         drawButton(graphics, font, x + 10, top + 65, stageWidth() - 20, 22,
-                includeEventWrapper ? "ServerEvents 外壳：开" : "ServerEvents 外壳：关", mouseX, mouseY, false);
-        String filter = stagedCopyFilter == null ? "全部类型" : clipped(font, stagedCopyFilter.label(), stageWidth() - 78);
+                includeEventWrapper ? tr("stage.wrapper_on") : tr("stage.wrapper_off"), mouseX, mouseY, false);
+        String filter = stagedCopyFilter == null ? tr("stage.filter_all") : clipped(font, stagedCopyFilter.label(), stageWidth() - 78);
         drawButton(graphics, font, x + 10, top + 92, stageWidth() - 20, 22,
-                "复制筛选：" + filter, mouseX, mouseY, false);
+                tr("stage.filter", filter), mouseX, mouseY, false);
         if (inside(mouseX, mouseY, x + 10, top + 92, stageWidth() - 20, 22)) {
             Ae2UiStyle.drawTooltip(graphics, font,
-                    Component.literal("点击切换筛选；滚轮可快速选择暂存过的配方类型"),
+                    Component.translatable("screen.kubejs_hand_copy.stage.filter_tooltip"),
                     mouseX, mouseY, stageLeft(), top, stageWidth(), panelHeight);
         }
         if (!scriptInsertPanel.isOpen()) {
@@ -767,7 +767,7 @@ public final class RecipeCreatorOverlay {
                     Component.translatable("screen.kubejs_hand_copy.stage.insert_recipe_file").getString(),
                     mouseX, mouseY, true);
             drawButton(graphics, font, stageActionX(2), top + 119, stageActionWidth(), 22,
-                    "重载脚本与配方", mouseX, mouseY, false);
+                    tr("stage.reload"), mouseX, mouseY, false);
         }
 
         int previewTop = stagePreviewTop();
@@ -777,38 +777,38 @@ public final class RecipeCreatorOverlay {
         if (stageRemoveMode) drawStageRecipeList(graphics, font, x, previewTop, previewBottom, mouseX, mouseY);
         else drawStageCode(graphics, font, x, previewTop, previewBottom);
         drawButton(graphics, font, stageFooterActionX(0), top + panelHeight - 70, stageFooterActionWidth(), 22,
-                stagedCopyFilter == null ? "复制全部" : "复制此类型", mouseX, mouseY, true);
+                stagedCopyFilter == null ? tr("stage.copy_all") : tr("stage.copy_type"), mouseX, mouseY, true);
         drawButton(graphics, font, stageFooterActionX(1), top + panelHeight - 70, stageFooterActionWidth(), 22,
-                organizeStageOutput ? "整理：开" : "整理代码", mouseX, mouseY, organizeStageOutput);
+                organizeStageOutput ? tr("stage.organize_on") : tr("stage.organize"), mouseX, mouseY, organizeStageOutput);
         if (inside(mouseX, mouseY, stageFooterActionX(0), top + panelHeight - 70, stageFooterActionWidth(), 22)) {
             Ae2UiStyle.drawTooltip(graphics, font,
-                    Component.literal("Ctrl+Shift+C 可在加工区直接复制当前筛选内容"), mouseX, mouseY,
+                    Component.translatable("screen.kubejs_hand_copy.stage.copy_tooltip"), mouseX, mouseY,
                     stageLeft(), top, stageWidth(), panelHeight);
         } else if (inside(mouseX, mouseY, stageFooterActionX(1), top + panelHeight - 70, stageFooterActionWidth(), 22)) {
             Ae2UiStyle.drawTooltip(graphics, font,
-                    Component.literal("切换整理：集中可安全调整的移除语句，并按类型排列新增配方"), mouseX, mouseY,
+                    Component.translatable("screen.kubejs_hand_copy.stage.organize_tooltip"), mouseX, mouseY,
                     stageLeft(), top, stageWidth(), panelHeight);
         }
         drawButton(graphics, font, stageActionX(0), top + panelHeight - 42, stageActionWidth(), 22,
-                lastRemovedStageEntry == null ? "撤销上一条" : "还原删除", mouseX, mouseY, false);
+                lastRemovedStageEntry == null ? tr("stage.undo") : tr("stage.restore_deleted"), mouseX, mouseY, false);
         drawButton(graphics, font, stageActionX(1), top + panelHeight - 42, stageActionWidth(), 22,
-                "单条管理", mouseX, mouseY, stageRemoveMode);
+                tr("stage.manage"), mouseX, mouseY, stageRemoveMode);
         drawButton(graphics, font, stageActionX(2), top + panelHeight - 42, stageActionWidth(), 22,
-                "清空", mouseX, mouseY, false);
+                tr("stage.clear"), mouseX, mouseY, false);
         if (inside(mouseX, mouseY, stageActionX(0), top + panelHeight - 42, stageActionWidth(), 22)) {
             Ae2UiStyle.drawTooltip(graphics, font, Component.literal(lastRemovedStageEntry == null
-                    ? "Ctrl+Z：撤销最近加入的配方" : "Ctrl+Z：还原最近删除的配方"), mouseX, mouseY,
+                    ? tr("stage.undo_tooltip") : tr("stage.restore_tooltip")), mouseX, mouseY,
                     stageLeft(), top, stageWidth(), panelHeight);
         } else if (inside(mouseX, mouseY, stageActionX(1), top + panelHeight - 42,
                 stageActionWidth(), 22)) {
             Ae2UiStyle.drawTooltip(graphics, font, Component.literal(stageRemoveMode
-                    ? "Ctrl+F搜索 · ↑↓选择 · Alt+↑↓排序 · Enter复制 · R还原 · Shift+R新建副本 · Del删除 · Esc退出"
-                    : "管理单条配方：搜索、复制、还原、排序或删除"), mouseX, mouseY,
+                    ? tr("stage.manage_open_tooltip")
+                    : tr("stage.manage_tooltip")), mouseX, mouseY,
                     stageLeft(), top, stageWidth(), panelHeight);
         } else if (!scriptInsertPanel.isOpen()
                 && inside(mouseX, mouseY, stageActionX(2), top + 119, stageActionWidth(), 22)) {
             Ae2UiStyle.drawTooltip(graphics, font,
-                    Component.literal("单人世界执行 KubeJS 服务端脚本重载；多人服需管理员重载。"),
+                    Component.translatable("screen.kubejs_hand_copy.stage.reload_tooltip"),
                     mouseX, mouseY, stageLeft(), top, stageWidth(), panelHeight);
         }
     }
@@ -816,10 +816,10 @@ public final class RecipeCreatorOverlay {
     private static void drawStageCode(GuiGraphics graphics, Font font, int x, int previewTop, int previewBottom) {
         if (stagedRecipes.isEmpty()) {
             int centerY = (previewTop + previewBottom) / 2;
-            drawCentered(font, graphics, "还没有暂存的配方", x + 16, centerY - 18, stageWidth() - 32, COLOR_TEXT);
-            drawCentered(font, graphics, clipped(font, "填写配方后点击“生成并暂存”或按 Ctrl+Enter", stageWidth() - 32), x + 16, centerY + 2,
+            drawCentered(font, graphics, tr("stage.empty"), x + 16, centerY - 18, stageWidth() - 32, COLOR_TEXT);
+            drawCentered(font, graphics, clipped(font, tr("stage.empty_hint1"), stageWidth() - 32), x + 16, centerY + 2,
                     stageWidth() - 32, COLOR_SECONDARY);
-            drawCentered(font, graphics, clipped(font, "暂存多条后可统一复制、写入脚本或还原编辑", stageWidth() - 32), x + 16, centerY + 17,
+            drawCentered(font, graphics, clipped(font, tr("stage.empty_hint2"), stageWidth() - 32), x + 16, centerY + 17,
                     stageWidth() - 32, COLOR_SECONDARY);
             return;
         }
@@ -834,7 +834,7 @@ public final class RecipeCreatorOverlay {
         drawStageScrollbar(graphics, previewTop + 4, previewBottom - 4,
                 lines.size() - visible, stageScroll);
         if (lines.size() > visible) {
-            String position = (stageScroll + 1) + "–" + last + " / " + lines.size() + "  滚轮浏览";
+            String position = tr("stage.scroll_position", stageScroll + 1, last, lines.size());
             graphics.drawString(font, clipped(font, position, stageWidth() - 20), x + 10, previewBottom + 3,
                     COLOR_SECONDARY, false);
         }
@@ -858,12 +858,12 @@ public final class RecipeCreatorOverlay {
         stageRemoveScroll = Mth.clamp(stageRemoveScroll, 0, Math.max(0, matches.size() - visibleRows));
         keepStageListCursorVisible(matches.size(), visibleRows);
         if (stagedRecipes.isEmpty()) {
-            graphics.drawString(font, "暂存区为空", x + 14, listTop + 5, COLOR_SECONDARY, false);
+            graphics.drawString(font, tr("stage.list_empty"), x + 14, listTop + 5, COLOR_SECONDARY, false);
             drawStageScrollbar(graphics, listTop, previewBottom - 2, 0, 0);
             return;
         }
         if (matches.isEmpty()) {
-            graphics.drawString(font, "没有匹配的暂存配方", x + 14, listTop + 5, COLOR_SECONDARY, false);
+            graphics.drawString(font, tr("stage.list_no_matches"), x + 14, listTop + 5, COLOR_SECONDARY, false);
             drawStageScrollbar(graphics, listTop, previewBottom - 2, 0, 0);
             return;
         }
@@ -893,7 +893,7 @@ public final class RecipeCreatorOverlay {
                     index + 1 < stagedRecipes.size());
             drawButton(graphics, font, restoreX, rowY + 1, 26, 18,
                     canRestore ? "还" : "—", mouseX, mouseY, canRestore);
-            drawButton(graphics, font, copyX, rowY + 1, 34, 18, "复制", mouseX, mouseY, false);
+            drawButton(graphics, font, copyX, rowY + 1, 34, 18, tr("stage.copy"), mouseX, mouseY, false);
             drawButton(graphics, font, deleteX, rowY + 1, 16, 18, "×", mouseX, mouseY, false);
         }
         if (hoveredIndex >= 0) {
@@ -905,20 +905,20 @@ public final class RecipeCreatorOverlay {
             int restoreX = stageRowRestoreX(rowX, rowWidth);
             int restoreY = listTop + row * rowHeight + 1;
             String tooltip = inside(mouseX, mouseY, upX, restoreY, 16, 18)
-                    ? hoveredIndex > 0 ? "上移一条；复制顺序会随之调整" : "已经在列表最上方"
+                    ? hoveredIndex > 0 ? tr("stage.move_up") : tr("stage.already_first")
                     : inside(mouseX, mouseY, downX, restoreY, 16, 18)
-                    ? hoveredIndex + 1 < stagedRecipes.size() ? "下移一条；复制顺序会随之调整" : "已经在列表最下方"
+                    ? hoveredIndex + 1 < stagedRecipes.size() ? tr("stage.move_down") : tr("stage.already_last")
                     : inside(mouseX, mouseY, restoreX, restoreY, 26, 18)
                     ? canRestoreStagedRecipe(hoveredIndex)
-                    ? "还原到左侧加工区；Shift+R 复制为新配方" : stagedRecipeTypes.get(hoveredIndex) == RecipeSnippetGenerator.Type.EXISTING
-                    ? "此配方类型暂不支持转换到左侧编辑器；原脚本仍可复制"
-                    : "该配方没有可回载的编辑数据"
+                    ? tr("stage.restore_editor") : stagedRecipeTypes.get(hoveredIndex) == RecipeSnippetGenerator.Type.EXISTING
+                    ? tr("stage.restore_existing_unsupported")
+                    : tr("stage.restore_missing")
                     : stagedRecipeSummary(hoveredIndex);
             Ae2UiStyle.drawTooltip(graphics, font, Component.literal(tooltip), mouseX, mouseY,
                     stageLeft(), top, stageWidth(), panelHeight);
         }
         drawStageScrollbar(graphics, listTop, previewBottom - 2, matches.size() - visibleRows, stageRemoveScroll);
-        graphics.drawString(font, "Alt+↑↓ 排序", x + 10, previewBottom + 3, COLOR_SECONDARY, false);
+        graphics.drawString(font, tr("stage.reorder_hint"), x + 10, previewBottom + 3, COLOR_SECONDARY, false);
         if (matches.size() > visibleRows || matches.size() != stagedRecipes.size()) {
             String page = (stageRemoveScroll + 1) + "–" + last + " / " + matches.size()
                     + (matches.size() == stagedRecipes.size() ? "" : " · 共 " + stagedRecipes.size());
@@ -935,7 +935,7 @@ public final class RecipeCreatorOverlay {
         stageSearchBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
         stageSearchBox.setTextShadow(false);
         stageSearchBox.setValue(stageSearchQuery);
-        stageSearchBox.setHint(Ae2UiStyle.textFieldHint("搜索配方 ID / 输出 / 类型"));
+        stageSearchBox.setHint(Ae2UiStyle.textFieldHint(tr("stage.search_hint")));
         stageSearchBox.setResponder(value -> {
             stageSearchQuery = value;
             stageRemoveScroll = 0;
@@ -952,7 +952,7 @@ public final class RecipeCreatorOverlay {
         typeSearchBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
         typeSearchBox.setTextShadow(false);
         typeSearchBox.setValue(typeSearch);
-        typeSearchBox.setHint(Ae2UiStyle.textFieldHint("配方名称 / 模组"));
+        typeSearchBox.setHint(Ae2UiStyle.textFieldHint(tr("type.search_hint")));
         typeSearchBox.setResponder(value -> {
             if (!typeSearch.equals(value)) {
                 typeScroll = 0;
@@ -4293,8 +4293,7 @@ public final class RecipeCreatorOverlay {
                             ? stagedRecipes.get(editingStagedIndex) : "";
                     editorDraftSaved = true;
                 } catch (RuntimeException exception) {
-                    editorDraftDirty = false;
-                    editorDraftSaved = true;
+                    editorDraftSaveAt = Util.getMillis() + 5000L;
                     status = "未完成配方草稿无法保存：" + (exception.getMessage() == null
                             ? exception.getClass().getSimpleName() : exception.getMessage());
                 }
@@ -4465,7 +4464,6 @@ public final class RecipeCreatorOverlay {
         if (!isOpen() || screen != owner || deltaY == 0) {
             return false;
         }
-        if (page == Page.EDIT) markEditorDraftDirty();
         if (currentRecipePanel.isOpen() && treeFullscreen) {
             currentRecipePanel.mouseScrolled(mouseX, mouseY, deltaY);
             return true;
@@ -4537,6 +4535,12 @@ public final class RecipeCreatorOverlay {
     private static boolean adjustIngredient(HoveredIngredient ingredient, boolean output, int index, double deltaY) {
         if (ingredient == null) return false;
         int direction = deltaY > 0 ? 1 : -1;
+        boolean changed = adjustIngredientValue(ingredient, output, index, direction);
+        if (changed) markEditorDraftDirty();
+        return changed;
+    }
+
+    private static boolean adjustIngredientValue(HoveredIngredient ingredient, boolean output, int index, int direction) {
         if (BotaniaRecipeCompatibility.stateType(type)) {
             status = "此类配方按方块状态生成，数量不参与配方。";
             return true;
@@ -6281,31 +6285,28 @@ public final class RecipeCreatorOverlay {
     }
 
     private static String typeGroupTitle(String key) {
-        return switch (key) {
-            case "favorites" -> "收藏";
-            case "recent" -> Component.translatableWithFallback(
-                    "screen.kubejs_hand_copy.recipe_type.recent", "最近使用").getString();
-            case "mi_add" -> "mi add 多方块（MMCR）";
-            case "create" -> "机械动力（Create）";
-            case "createdieselgenerators" -> "机械动力：柴油动力（Create: Diesel Generators）";
-            case "mekanism" -> "通用机械（Mekanism）";
-            case "modern_industrialization" -> Component.translatableWithFallback(
-                    "screen.kubejs_hand_copy.mi.group", "现代工业化（Modern Industrialization）").getString();
-            case "extended_industrialization" -> "扩展现代工业化（Extended Industrialization）";
-            case "industrialization_overdrive" -> "现代工业化：工业超载（Industrialization Overdrive）";
-            case "applied" -> "应用能源2（AE2）";
-            case "lychee" -> "荔枝配方（LycheeJS）";
-            case "eidolon" -> "幻梦（Eidolon Repraised）";
-            case "immersiveengineering" -> Component.translatableWithFallback(
-                    "screen.kubejs_hand_copy.ie.group", "沉浸工程（Immersive Engineering）").getString();
-            case "pneumaticcraft" -> Component.translatableWithFallback(
-                    "screen.kubejs_hand_copy.pneumatic.group", "气动工艺（PneumaticCraft）").getString();
-            case "ltxi" -> "LTX 工业（LTX Industries）";
-            case "ae2cs" -> "AE2 水晶科学（AE2 Crystal Science）";
-            case "botania" -> "植物魔法（Botania Revived）";
-            case "system" -> "系统工具";
-            default -> "Minecraft 原版";
+        String fallback = switch (key) {
+            case "favorites" -> "Favorites";
+            case "recent" -> "Recently Used";
+            case "mi_add" -> "mi add multiblocks (MMCR)";
+            case "create" -> "Create";
+            case "createdieselgenerators" -> "Create: Diesel Generators";
+            case "mekanism" -> "Mekanism";
+            case "modern_industrialization" -> "Modern Industrialization";
+            case "extended_industrialization" -> "Extended Industrialization";
+            case "industrialization_overdrive" -> "Industrialization Overdrive";
+            case "applied" -> "Applied Energistics 2";
+            case "lychee" -> "Lychee";
+            case "eidolon" -> "Eidolon Repraised";
+            case "immersiveengineering" -> "Immersive Engineering";
+            case "pneumaticcraft" -> "PneumaticCraft";
+            case "ltxi" -> "LTX Industries";
+            case "ae2cs" -> "AE2 Crystal Science";
+            case "botania" -> "Botania Revived";
+            case "system" -> "System tools";
+            default -> "Minecraft";
         };
+        return Component.translatableWithFallback("screen.kubejs_hand_copy.group." + key, fallback).getString();
     }
 
     private static int typeListViewportHeight() {
@@ -6956,6 +6957,10 @@ public final class RecipeCreatorOverlay {
     private static void drawCenteredStringWithColor(GuiGraphics graphics, Font font, String text,
                                                      int centerX, int y, int color) {
         graphics.drawString(font, text, centerX - font.width(text) / 2, y, color, false);
+    }
+
+    private static String tr(String key, Object... args) {
+        return Component.translatable("screen.kubejs_hand_copy." + key, args).getString();
     }
 
     private static String clipped(Font font, String text, int maxWidth) {
