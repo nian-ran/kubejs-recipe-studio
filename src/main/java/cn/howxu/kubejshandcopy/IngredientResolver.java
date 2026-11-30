@@ -20,22 +20,9 @@ public final class IngredientResolver {
     public static Optional<HoveredIngredient> underMouse(Minecraft minecraft) {
         Screen screen = minecraft.screen;
         IJeiRuntime jei = JeiCopyPlugin.runtime();
-        if (jei != null) {
-            Optional<ITypedIngredient<?>> overlay = jei.getIngredientListOverlay().getIngredientUnderMouse();
-            Optional<HoveredIngredient> fromOverlay = fromJeiIngredient(overlay);
-            if (fromOverlay.isPresent()) {
-                return fromOverlay;
-            }
-
-            Optional<ItemStack> recipeItem = jei.getRecipesGui().getIngredientUnderMouse(VanillaTypes.ITEM_STACK);
-            if (recipeItem.isPresent() && !recipeItem.get().isEmpty()) {
-                return Optional.of(HoveredIngredient.item(recipeItem.get()));
-            }
-
-            Optional<FluidStack> recipeFluid = jei.getRecipesGui().getIngredientUnderMouse(NeoForgeTypes.FLUID_STACK);
-            if (recipeFluid.isPresent() && !recipeFluid.get().isEmpty()) {
-                return Optional.of(HoveredIngredient.fluid(recipeFluid.get()));
-            }
+        Optional<HoveredIngredient> fromJei = fromJeiOverlays(jei);
+        if (fromJei.isPresent()) {
+            return fromJei;
         }
 
         if (screen instanceof AbstractContainerScreen<?> containerScreen) {
@@ -50,6 +37,38 @@ public final class IngredientResolver {
             if (!carried.isEmpty()) {
                 return Optional.of(HoveredIngredient.item(carried));
             }
+        }
+
+        return Optional.empty();
+    }
+
+    public static Optional<HoveredIngredient> fromJeiOverlays(IJeiRuntime jei) {
+        if (jei == null) {
+            return Optional.empty();
+        }
+
+        Optional<HoveredIngredient> fromList = fromJeiIngredient(jei.getIngredientListOverlay().getIngredientUnderMouse());
+        if (fromList.isPresent()) {
+            return fromList;
+        }
+
+        try {
+            Optional<HoveredIngredient> fromBookmarks = fromJeiIngredient(jei.getBookmarkOverlay().getIngredientUnderMouse());
+            if (fromBookmarks.isPresent()) {
+                return fromBookmarks;
+            }
+        } catch (RuntimeException | LinkageError ignored) {
+            // Older JEI versions may not expose the bookmark overlay the same way.
+        }
+
+        Optional<ItemStack> recipeItem = jei.getRecipesGui().getIngredientUnderMouse(VanillaTypes.ITEM_STACK);
+        if (recipeItem.isPresent() && !recipeItem.get().isEmpty()) {
+            return Optional.of(HoveredIngredient.item(recipeItem.get()));
+        }
+
+        Optional<FluidStack> recipeFluid = jei.getRecipesGui().getIngredientUnderMouse(NeoForgeTypes.FLUID_STACK);
+        if (recipeFluid.isPresent() && !recipeFluid.get().isEmpty()) {
+            return Optional.of(HoveredIngredient.fluid(recipeFluid.get()));
         }
 
         return Optional.empty();

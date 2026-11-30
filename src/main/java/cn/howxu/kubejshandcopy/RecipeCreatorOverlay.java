@@ -266,6 +266,20 @@ public final class RecipeCreatorOverlay {
         return owner != null;
     }
 
+    /** True when the open/close key should type into a field instead of toggling the editor. */
+    public static boolean shouldIgnoreToggleKey() {
+        if (!isOpen()) return false;
+        var jei = JeiCopyPlugin.runtime();
+        return idFocused || focusedEditorTextField() != null
+                || timeFocused || loopsFocused || matterCannonWeightFocused
+                || mekFieldFocused >= 0 || lycheeFieldFocused >= 0 || eidolonFieldFocused >= 0
+                || ieFieldFocused >= 0 || stageSearchFocused || typeSearchFocused
+                || (sequenceItemIdBox != null && sequenceItemIdBox.isFocused())
+                || (sequenceItemNameBox != null && sequenceItemNameBox.isFocused())
+                || currentRecipePanel.hasTextFocus() || scriptInsertPanel.hasTextFocus()
+                || (jei != null && jei.getIngredientListOverlay().hasKeyboardFocus());
+    }
+
     public static IGuiProperties jeiProperties(RecipeCreatorScreen screen) {
         layout(screen);
         int screenWidth = screenWidth(screen);
@@ -561,7 +575,7 @@ public final class RecipeCreatorOverlay {
         } else if (inside(mouseX, mouseY, headerCloseX(), top + 8, CLOSE_BUTTON_WIDTH, HEADER_BUTTON_HEIGHT)) {
             String shortcut = ClientKeyRegistration.OPEN_RECIPE_CREATOR.getTranslatedKeyMessage().getString();
             Ae2UiStyle.drawTooltip(graphics, font,
-                    Component.literal("关闭配方工坊 · 重新打开快捷键：" + shortcut),
+                    Component.literal("关闭配方工坊 · 快捷键 " + shortcut + " 可再次打开或关闭"),
                     mouseX, mouseY, left, top, panelWidth, panelHeight);
         }
     }
@@ -3581,6 +3595,12 @@ public final class RecipeCreatorOverlay {
         if (screen != owner) {
             if (isJeiRecipeScreen(screen)) {
                 if (selectingOldRecipe || jeiRecipeSelectionAction != JeiRecipeSelectionAction.NONE) return false;
+                // Keep the editor open on the JEI recipes GUI and fill the selected slot when possible.
+                if (tryFillPickedSlotFromHoveredIngredient()) {
+                    closeJeiRecipeScreen(screen);
+                    return true;
+                }
+                return false;
             }
             close();
             return false;
@@ -3607,97 +3627,7 @@ public final class RecipeCreatorOverlay {
             currentRecipePanel.clearFocus();
             clearTypeSearchFocus();
             clearRecipeInputFocus();
-            if (page == Page.EDIT && (pickingOutput >= 0 || pickingInput >= 0 || hasMultiSlotSelection()
-                    || pickingAssemblyStep >= 0 || pickingLycheePredicate >= 0)) {
-                var jei = JeiCopyPlugin.runtime();
-                Optional<mezz.jei.api.ingredients.ITypedIngredient<?>> hovered;
-                if (jei == null) {
-                    hovered = Optional.empty();
-                } else {
-                    hovered = jei.getIngredientListOverlay().getIngredientUnderMouse();
-                }
-                if (pickingLycheePredicate >= 0) {
-                    Optional<ItemStack> selectedBlockItem = hovered.flatMap(ingredient ->
-                            ingredient.getIngredient(VanillaTypes.ITEM_STACK))
-                            .filter(stack -> !stack.isEmpty() && stack.getItem() instanceof BlockItem);
-                    if (selectedBlockItem.isPresent()) {
-                        BlockItem blockItem = (BlockItem) selectedBlockItem.get().getItem();
-                        var blockId = BuiltInRegistries.BLOCK.getKey(blockItem.getBlock());
-                        if (blockId != null) {
-                            lycheeFields[pickingLycheePredicate] = blockId.toString();
-                            status = Component.translatable(
-                                    "screen.kubejs_hand_copy.lychee.status.block_selected", blockId).getString();
-                            pickingLycheePredicate = -1;
-                            return true;
-                        }
-                    }
-                    status = Component.translatable(
-                            "screen.kubejs_hand_copy.lychee.status.block_required").getString();
-                    return true;
-                }
-                if (hovered.isPresent()) {
-                    boolean output = pickingOutput >= 0;
-                    int index = output ? pickingOutput : pickingInput;
-                    boolean sequenceIngredient = pickingAssemblyStep >= 0;
-                    boolean fluidSlot = sequenceIngredient
-                            ? assemblySteps.get(pickingAssemblyStep).operation().fluidRequired()
-                            : isFluidSlot(output, index);
-                    Optional<ItemStack> item = hovered.get().getIngredient(VanillaTypes.ITEM_STACK)
-                            .filter(stack -> !stack.isEmpty());
-                    Optional<FluidStack> fluid = hovered.get().getIngredient(NeoForgeTypes.FLUID_STACK)
-                            .filter(stack -> !stack.isEmpty());
-                    if (Screen.hasControlDown() && item.isPresent() && canPickInputTag()) {
-                        return openInputTagPicker(item.get());
-                    }
-                    if (hasMultiSlotSelection()) return applyMultiSlotIngredient(item, fluid);
-                    if (fluidSlot && fluid.isPresent()) {
-                        FluidStack selected = fluid.get().copy();
-                        if (selected.getAmount() <= 1) selected.setAmount(1000);
-                        HoveredIngredient value = HoveredIngredient.fluid(selected);
-                        if (output) {
-                            outputs[index] = value;
-                            outputChances[index] = 1.0;
-                        }
-                        else if (sequenceIngredient) assemblySteps.get(pickingAssemblyStep).ingredient(value);
-                        else {
-                            inputs[index] = value;
-                            if (isMIMachineType() || LtxRecipeCompatibility.supports(type)) miInputChances[index] = 1.0;
-                            if (RecipeSnippetGenerator.ieInputChance(type, index)) outputChances[index] = 1.0;
-                        }
-                        status = "已选择 " + BuiltInRegistries.FLUID.getKey(selected.getFluid())
-                                + "：" + selected.getAmount() + " mB；滚轮调整数量。";
-                    } else if (!fluidSlot && item.isPresent()) {
-                        ItemStack chosen = item.get().copy();
-                        if (!output) chosen.setCount(1);
-                        if (output) {
-                            outputs[index] = HoveredIngredient.item(chosen);
-                            outputChances[index] = 1.0;
-                            status = "输出已选择；滚轮调整数量。";
-                        } else {
-                            HoveredIngredient value = HoveredIngredient.item(chosen);
-                            if (sequenceIngredient) {
-                                assemblySteps.get(pickingAssemblyStep).ingredient(value);
-                                status = "组装步骤物品已选择。";
-                            } else {
-                                inputs[index] = value;
-                                if (isMIMachineType() || LtxRecipeCompatibility.supports(type)) miInputChances[index] = 1.0;
-                                if (RecipeSnippetGenerator.ieInputChance(type, index)) outputChances[index] = 1.0;
-                                status = supportsSizedItemInput()
-                                        ? "输入已选择；滚轮可调整所需数量。"
-                                        : "输入已选择（保留物品组件）。";
-                            }
-                        }
-                    } else {
-                        status = fluidSlot ? "这个槽位需要流体，请在 JEI 中选择流体。" : "这个槽位需要物品，请在 JEI 中选择物品。";
-                        return true;
-                    }
-                    pickingOutput = -1;
-                    pickingInput = -1;
-                    pickingAssemblyStep = -1;
-                    pickingLycheePredicate = -1;
-                    return true;
-                }
-            }
+            if (tryFillPickedSlotFromHoveredIngredient()) return true;
             return false;
         }
 
@@ -6439,6 +6369,100 @@ public final class RecipeCreatorOverlay {
         }
         double handleOffset = Mth.clamp(mouseY - typeScrollbarDragOffset - listTop, 0, availableTravel);
         typeScroll = Mth.clamp((int) Math.round(handleOffset / availableTravel * maxScroll), 0, maxScroll);
+    }
+
+    private static boolean isPickingEditorIngredient() {
+        return page == Page.EDIT && (pickingOutput >= 0 || pickingInput >= 0 || hasMultiSlotSelection()
+                || pickingAssemblyStep >= 0 || pickingLycheePredicate >= 0);
+    }
+
+    private static boolean tryFillPickedSlotFromHoveredIngredient() {
+        if (!isPickingEditorIngredient()) return false;
+        Optional<HoveredIngredient> hovered = IngredientResolver.underMouse(Minecraft.getInstance());
+        if (pickingLycheePredicate >= 0) {
+            Optional<ItemStack> selectedBlockItem = hovered
+                    .filter(ingredient -> !ingredient.isFluid() && !ingredient.itemStack().isEmpty()
+                            && ingredient.itemStack().getItem() instanceof BlockItem)
+                    .map(HoveredIngredient::itemStack);
+            if (selectedBlockItem.isPresent()) {
+                BlockItem blockItem = (BlockItem) selectedBlockItem.get().getItem();
+                var blockId = BuiltInRegistries.BLOCK.getKey(blockItem.getBlock());
+                if (blockId != null) {
+                    lycheeFields[pickingLycheePredicate] = blockId.toString();
+                    status = Component.translatable(
+                            "screen.kubejs_hand_copy.lychee.status.block_selected", blockId).getString();
+                    pickingLycheePredicate = -1;
+                    return true;
+                }
+            }
+            if (hovered.isPresent()) {
+                status = Component.translatable(
+                        "screen.kubejs_hand_copy.lychee.status.block_required").getString();
+                return true;
+            }
+            return false;
+        }
+        if (hovered.isEmpty()) return false;
+        HoveredIngredient ingredient = hovered.get();
+        boolean output = pickingOutput >= 0;
+        int index = output ? pickingOutput : pickingInput;
+        boolean sequenceIngredient = pickingAssemblyStep >= 0;
+        boolean fluidSlot = sequenceIngredient
+                ? assemblySteps.get(pickingAssemblyStep).operation().fluidRequired()
+                : isFluidSlot(output, index);
+        Optional<ItemStack> item = ingredient.isFluid() || ingredient.itemStack().isEmpty()
+                ? Optional.empty() : Optional.of(ingredient.itemStack());
+        Optional<FluidStack> fluid = ingredient.isFluid()
+                ? Optional.of(ingredient.fluidStack()) : Optional.empty();
+        if (Screen.hasControlDown() && item.isPresent() && canPickInputTag()) {
+            return openInputTagPicker(item.get());
+        }
+        if (hasMultiSlotSelection()) return applyMultiSlotIngredient(item, fluid);
+        if (fluidSlot && fluid.isPresent()) {
+            FluidStack selected = fluid.get().copy();
+            if (selected.getAmount() <= 1) selected.setAmount(1000);
+            HoveredIngredient value = HoveredIngredient.fluid(selected);
+            if (output) {
+                outputs[index] = value;
+                outputChances[index] = 1.0;
+            } else if (sequenceIngredient) assemblySteps.get(pickingAssemblyStep).ingredient(value);
+            else {
+                inputs[index] = value;
+                if (isMIMachineType() || LtxRecipeCompatibility.supports(type)) miInputChances[index] = 1.0;
+                if (RecipeSnippetGenerator.ieInputChance(type, index)) outputChances[index] = 1.0;
+            }
+            status = "已选择 " + BuiltInRegistries.FLUID.getKey(selected.getFluid())
+                    + "：" + selected.getAmount() + " mB；滚轮调整数量。";
+        } else if (!fluidSlot && item.isPresent()) {
+            ItemStack chosen = item.get().copy();
+            if (!output) chosen.setCount(1);
+            if (output) {
+                outputs[index] = HoveredIngredient.item(chosen);
+                outputChances[index] = 1.0;
+                status = "输出已选择；滚轮调整数量。";
+            } else {
+                HoveredIngredient value = HoveredIngredient.item(chosen);
+                if (sequenceIngredient) {
+                    assemblySteps.get(pickingAssemblyStep).ingredient(value);
+                    status = "组装步骤物品已选择。";
+                } else {
+                    inputs[index] = value;
+                    if (isMIMachineType() || LtxRecipeCompatibility.supports(type)) miInputChances[index] = 1.0;
+                    if (RecipeSnippetGenerator.ieInputChance(type, index)) outputChances[index] = 1.0;
+                    status = supportsSizedItemInput()
+                            ? "输入已选择；滚轮可调整所需数量。"
+                            : "输入已选择（保留物品组件）。";
+                }
+            }
+        } else {
+            status = fluidSlot ? "这个槽位需要流体，请在 JEI 中选择流体。" : "这个槽位需要物品，请在 JEI 中选择物品。";
+            return true;
+        }
+        pickingOutput = -1;
+        pickingInput = -1;
+        pickingAssemblyStep = -1;
+        pickingLycheePredicate = -1;
+        return true;
     }
 
     private static boolean isJeiRecipeScreen(Screen screen) {

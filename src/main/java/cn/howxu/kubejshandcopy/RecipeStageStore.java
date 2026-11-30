@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -73,7 +74,7 @@ public final class RecipeStageStore {
         if (!Files.isRegularFile(path)) return new Snapshot(List.of(), "", true);
         long size = Files.size(path);
         if (size > MAX_BYTES) throw new IOException("暂存文件超过 8 MiB，已停止读取");
-        try (Reader reader = Files.newBufferedReader(path)) {
+        try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
             StoredData data = GSON.fromJson(reader, StoredData.class);
             if (data == null || data.version() < 1 || data.version() > VERSION) {
                 throw new IOException("暂存文件版本无效");
@@ -104,7 +105,7 @@ public final class RecipeStageStore {
                         StandardCopyOption.REPLACE_EXISTING);
             }
             temporary = Files.createTempFile(path.getParent(), "kubejs-hand-copy-stage-", ".tmp");
-            try (Writer writer = Files.newBufferedWriter(temporary)) {
+            try (Writer writer = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
                 GSON.toJson(new StoredData(VERSION, snapshot.entries(), snapshot.copyFilter(),
                         snapshot.includeEventWrapper(), snapshot.undoEntry(), snapshot.undoIndex(),
                         snapshot.editorDraft(), snapshot.editorDraftEditingIndex(),

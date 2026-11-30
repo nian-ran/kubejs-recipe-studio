@@ -1,6 +1,6 @@
 modLoader="javafml"
 loaderVersion="[4,)"
-license="MIT"
+license="AGPL-3.0"
 
 [[mixins]]
 config="kubejs_hand_copy.mixins.json"

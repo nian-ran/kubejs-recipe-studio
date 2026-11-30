@@ -17,7 +17,13 @@ public final class ClientTickHandler {
     public static void clientTick(ClientTickEvent.Post event) {
         RecipeCreatorOverlay.tick();
         while (ClientKeyRegistration.OPEN_RECIPE_CREATOR.consumeClick()) {
-            openRecipeCreator();
+            if (RecipeCreatorOverlay.isOpen()) {
+                if (!RecipeCreatorOverlay.shouldIgnoreToggleKey()) {
+                    RecipeCreatorOverlay.close();
+                }
+            } else {
+                openRecipeCreator();
+            }
         }
         JeiBookmarkPinning.tick(RecipeCreatorOverlay.isOpen()
                 && Minecraft.getInstance().screen instanceof RecipeCreatorScreen);
@@ -38,8 +44,8 @@ public final class ClientTickHandler {
 
         Optional<HoveredIngredient> hovered = IngredientResolver.underMouse(minecraft);
         if (hovered.isEmpty()) {
-            minecraft.player.displayClientMessage(Component.translatable("screen.kubejs_hand_copy.empty"), true);
-            return true;
+            // Do not consume the default I key when nothing can be copied; that key also closes inventory.
+            return false;
         }
 
         List<CopyOption> options = CopyOptionsFactory.create(hovered.get(), minecraft.level.registryAccess());
