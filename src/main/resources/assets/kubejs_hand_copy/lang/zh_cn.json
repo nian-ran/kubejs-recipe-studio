@@ -400,6 +400,7 @@
   "screen.kubejs_hand_copy.editor.status.existing_elsewhere": "已有配方请在脚本插入页的“管理代码块”中编辑。",
   "screen.kubejs_hand_copy.editor.status.remove_mode": "从 JEI 选择要删除的配方，无需手动填写 ID。",
   "screen.kubejs_hand_copy.editor.status.cleared": "当前配方的输入、输出和参数已清空。",
+  "screen.kubejs_hand_copy.editor.status.cleared_stage": "配方编辑已清空",
   "screen.kubejs_hand_copy.editor.status.staged": "配方已暂存；输入、输出和配方 ID 已清空，可以继续添加。",
   "screen.kubejs_hand_copy.editor.status.staged_short": "已加入新配方",
   "screen.kubejs_hand_copy.editor.status.updated": "暂存配方已更新；输入、输出和参数已清空，可以继续添加。",

@@ -25,6 +25,7 @@ final class WorkshopEditorPanel {
 
     private final UIElement root = new UIElement().setAllowHitTest(false);
     private final WorkshopWidgets.PaintElement canvas = new WorkshopWidgets.PaintElement();
+    private final UIElement hit = new UIElement();
     private final UIElement controls = new UIElement().setAllowHitTest(false);
     private boolean built;
     private int lastOffset = Integer.MIN_VALUE;
@@ -50,8 +51,10 @@ final class WorkshopEditorPanel {
         built = true;
         WorkshopWidgets.clip(root);
         WorkshopWidgets.clip(canvas);
-        canvas.setAllowHitTest(true);
-        canvas.addEventListener(UIEvents.MOUSE_DOWN, event -> {
+        canvas.setAllowHitTest(false);
+        // Keep paint in the full form (including y=0) but do not steal header Clear/zoom/close clicks.
+        hit.setAllowHitTest(true);
+        hit.addEventListener(UIEvents.MOUSE_DOWN, event -> {
             RecipeCreatorOverlay.clickEditorForm(
                     event.x - RecipeCreatorOverlay.uiEditorOffsetX(),
                     event.y, event.button);
@@ -59,6 +62,7 @@ final class WorkshopEditorPanel {
         });
         canvas.painter(this::paint);
         root.addChild(canvas);
+        root.addChild(hit);
         root.addChild(controls);
         parent.addChild(root);
     }
@@ -76,6 +80,7 @@ final class WorkshopEditorPanel {
             lastHeight = panelHeight;
             WorkshopWidgets.abs(root, editorOffset, 0, formWidth, panelHeight);
             WorkshopWidgets.abs(canvas, 0, 0, formWidth, panelHeight);
+            WorkshopWidgets.abs(hit, 0, 42, formWidth, Math.max(1, panelHeight - 42));
             WorkshopWidgets.abs(controls, 0, 0, formWidth, panelHeight);
         }
         if (!sameButtons(builtButtons, recordedButtons) || !sameFields(builtFields, recordedFields)) {

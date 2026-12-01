@@ -397,6 +397,7 @@
   "screen.kubejs_hand_copy.editor.status.existing_elsewhere": "Edit an existing recipe from Manage blocks on the script insert page.",
   "screen.kubejs_hand_copy.editor.status.remove_mode": "Pick the recipe to remove in JEI. You do not need to type its ID.",
   "screen.kubejs_hand_copy.editor.status.cleared": "Inputs, outputs, and parameters for this recipe were cleared.",
+  "screen.kubejs_hand_copy.editor.status.cleared_stage": "Recipe editor cleared",
   "screen.kubejs_hand_copy.editor.status.staged": "Recipe staged. Inputs, outputs, and the recipe ID were cleared, so you can add another.",
   "screen.kubejs_hand_copy.editor.status.staged_short": "New recipe staged",
   "screen.kubejs_hand_copy.editor.status.updated": "Staged recipe updated. Inputs, outputs, and parameters were cleared.",

@@ -15,6 +15,8 @@ import net.minecraft.network.chat.Component;
 import org.appliedenergistics.yoga.YogaOverflow;
 import org.appliedenergistics.yoga.YogaPositionType;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
@@ -123,6 +125,37 @@ final class WorkshopWidgets {
         Font font = font();
         if (font.width(text) <= width) return text;
         return font.plainSubstrByWidth(text, Math.max(0, width - font.width("…"))) + "…";
+    }
+
+    static List<String> wrapped(Font font, String text, int width) {
+        List<String> lines = new ArrayList<>();
+        if (text == null || text.isEmpty() || width <= 0) {
+            if (text != null && !text.isEmpty()) lines.add(text);
+            return lines;
+        }
+        String rest = text;
+        while (!rest.isEmpty()) {
+            if (font.width(rest) <= width) {
+                lines.add(rest);
+                break;
+            }
+            String part = font.plainSubstrByWidth(rest, width);
+            int breakAt = part.lastIndexOf(' ');
+            if (breakAt > 0) part = part.substring(0, breakAt);
+            if (part.isEmpty()) part = font.plainSubstrByWidth(rest, Math.max(1, width));
+            if (part.isEmpty()) break;
+            lines.add(part);
+            rest = rest.substring(Math.min(rest.length(), part.length())).stripLeading();
+        }
+        return lines;
+    }
+
+    static void drawWrapped(GuiGraphics graphics, Font font, String text, int x, int y, int width, int color) {
+        int lineY = y;
+        for (String line : wrapped(font, text, width)) {
+            graphics.drawString(font, line, x, lineY, color, false);
+            lineY += 11;
+        }
     }
 
     /** UIElement that paints with the vanilla GuiGraphics already transformed by ModularUI. */

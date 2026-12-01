@@ -26,6 +26,7 @@ final class WorkshopTreePanel {
 
     private final UIElement root = new UIElement().setAllowHitTest(false);
     private final WorkshopWidgets.PaintElement canvas = new WorkshopWidgets.PaintElement();
+    private final UIElement hit = new UIElement();
     private final UIElement controls = new UIElement().setAllowHitTest(false);
     private boolean built;
     private boolean fullscreenHost;
@@ -53,17 +54,19 @@ final class WorkshopTreePanel {
         built = true;
         WorkshopWidgets.clip(root);
         WorkshopWidgets.clip(canvas);
-        canvas.setAllowHitTest(true);
-        canvas.addEventListener(UIEvents.MOUSE_DOWN, event -> {
+        canvas.setAllowHitTest(false);
+        hit.setAllowHitTest(true);
+        hit.addEventListener(UIEvents.MOUSE_DOWN, event -> {
             click(event.x, event.y, event.button);
             event.stopPropagation();
         });
-        canvas.addEventListener(UIEvents.MOUSE_WHEEL, event -> {
+        hit.addEventListener(UIEvents.MOUSE_WHEEL, event -> {
             RecipeCreatorOverlay.scrollTreeCanvas(localX(event.x), localY(event.y), event.deltaY);
             event.stopPropagation();
         });
         canvas.painter(this::paint);
         root.addChild(canvas);
+        root.addChild(hit);
         root.addChild(controls);
         parent.addChild(root);
     }
@@ -80,6 +83,8 @@ final class WorkshopTreePanel {
             lastHeight = height;
             WorkshopWidgets.abs(root, x, y, width, height);
             WorkshopWidgets.abs(canvas, 0, 0, width, height);
+            int hitTop = fullscreenHost ? 0 : 42;
+            WorkshopWidgets.abs(hit, 0, hitTop, width, Math.max(1, height - hitTop));
             WorkshopWidgets.abs(controls, 0, 0, width, height);
         }
         if (!sameButtons(builtButtons, recordedButtons) || !sameFields(builtFields, recordedFields)) {

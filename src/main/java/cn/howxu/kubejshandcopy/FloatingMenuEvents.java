@@ -68,6 +68,23 @@ public final class FloatingMenuEvents {
             return;
         }
 
+        if (ClientKeyRegistration.OPEN_RECIPE_CREATOR.isActiveAndMatches(
+                InputConstants.getKey(event.getKeyCode(), event.getScanCode()))) {
+            // consumeClick() is not recorded when a screen already handles K (creative
+            // search, JEI, containers). Handle it here so inventory+K still opens the workshop.
+            if (RecipeCreatorOverlay.isOpen()) {
+                if (!RecipeCreatorOverlay.shouldIgnoreToggleKey()) {
+                    RecipeCreatorOverlay.close();
+                    event.setCanceled(true);
+                }
+                return;
+            }
+            if (ClientTickHandler.openRecipeCreator()) {
+                event.setCanceled(true);
+            }
+            return;
+        }
+
         if (ClientKeyRegistration.OPEN_SELECTOR.isActiveAndMatches(
                 InputConstants.getKey(event.getKeyCode(), event.getScanCode()))) {
             if (ClientTickHandler.openSelector()) {

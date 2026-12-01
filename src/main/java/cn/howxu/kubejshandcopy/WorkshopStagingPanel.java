@@ -2,6 +2,7 @@ package cn.howxu.kubejshandcopy;
 
 import com.lowdragmc.lowdraglib2.gui.texture.ColorRectTexture;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
+import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Button;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.TextField;
@@ -90,28 +91,26 @@ final class WorkshopStagingPanel {
         WorkshopWidgets.abs(root, RecipeCreatorOverlay.uiStageLeft(), 42, width, height);
         WorkshopWidgets.abs(body, 0, 0, width, height);
         String countText = RecipeCreatorOverlay.stageCountText();
-        countLabel.setText(WorkshopWidgets.clipped(countText, width - 20));
-        countLabel.textStyle(style -> style.textColor(WorkshopWidgets.LABEL_ON_DARK).adaptiveWidth(false));
-        WorkshopWidgets.abs(countLabel, 10, 5, Math.max(1, width - 20), 14);
+        countLabel.setText(countText);
+        countLabel.textStyle(style -> style.textColor(WorkshopWidgets.LABEL_ON_DARK)
+                .adaptiveWidth(false).textWrap(TextWrap.WRAP).fontSize(9));
+        WorkshopWidgets.abs(countLabel, 10, 4, Math.max(1, width - 20), 24);
         wrapperButton.setText(RecipeCreatorOverlay.stageWrapperLabel());
-        WorkshopWidgets.abs(wrapperButton, 10, 23, Math.max(1, width - 20), 22);
+        WorkshopWidgets.abs(wrapperButton, 10, 32, Math.max(1, width - 20), 22);
         filterButton.setText(RecipeCreatorOverlay.stageFilterLabel());
-        WorkshopWidgets.abs(filterButton, 10, 50, Math.max(1, width - 20), 22);
+        WorkshopWidgets.abs(filterButton, 10, 58, Math.max(1, width - 20), 22);
         boolean showFileActions = !RecipeCreatorOverlay.stageInsertOpen();
         openFileButton.setDisplay(showFileActions);
         insertButton.setDisplay(showFileActions);
         reloadButton.setDisplay(showFileActions);
         if (showFileActions) {
-            int aw = RecipeCreatorOverlay.stageActionW();
-            int labelW = Math.max(1, aw - 4);
-            openFileButton.setText(WorkshopWidgets.clipped(
-                    Component.translatable("screen.kubejs_hand_copy.stage.open_recipe_file").getString(), labelW));
-            insertButton.setText(WorkshopWidgets.clipped(
-                    Component.translatable("screen.kubejs_hand_copy.stage.insert_recipe_file").getString(), labelW));
-            reloadButton.setText(WorkshopWidgets.clipped(RecipeCreatorOverlay.chromeText("stage.reload"), labelW));
-            WorkshopWidgets.abs(openFileButton, RecipeCreatorOverlay.stageActionXUi(0), 77, aw, 22);
-            WorkshopWidgets.abs(insertButton, RecipeCreatorOverlay.stageActionXUi(1), 77, aw, 22);
-            WorkshopWidgets.abs(reloadButton, RecipeCreatorOverlay.stageActionXUi(2), 77, aw, 22);
+            int actionW = Math.max(1, width - 20);
+            openFileButton.setText(Component.translatable("screen.kubejs_hand_copy.stage.open_recipe_file").getString());
+            insertButton.setText(Component.translatable("screen.kubejs_hand_copy.stage.insert_recipe_file").getString());
+            reloadButton.setText(RecipeCreatorOverlay.chromeText("stage.reload"));
+            WorkshopWidgets.abs(openFileButton, 10, 85, actionW, 22);
+            WorkshopWidgets.abs(insertButton, 10, 111, actionW, 22);
+            WorkshopWidgets.abs(reloadButton, 10, 137, actionW, 22);
         }
         int previewTop = RecipeCreatorOverlay.stagePreviewTopUi() - 42;
         int previewBottom = RecipeCreatorOverlay.stagePreviewBottomUi() - 42;

@@ -821,11 +821,16 @@ public final class RecipeCreatorOverlay {
     private static void drawStageCode(GuiGraphics graphics, Font font, int x, int previewTop, int previewBottom) {
         if (stagedRecipes.isEmpty()) {
             int centerY = (previewTop + previewBottom) / 2;
-            drawCentered(font, graphics, tr("stage.empty"), x + 16, centerY - 18, stageWidth() - 32, COLOR_TEXT);
-            drawCentered(font, graphics, clipped(font, tr("stage.empty_hint1"), stageWidth() - 32), x + 16, centerY + 2,
-                    stageWidth() - 32, WorkshopWidgets.HINT_ON_DARK);
-            drawCentered(font, graphics, clipped(font, tr("stage.empty_hint2"), stageWidth() - 32), x + 16, centerY + 17,
-                    stageWidth() - 32, WorkshopWidgets.HINT_ON_DARK);
+            int hintWidth = stageWidth() - 32;
+            List<String> emptyLines = new ArrayList<>();
+            emptyLines.add(tr("stage.empty"));
+            emptyLines.addAll(WorkshopWidgets.wrapped(font, tr("stage.empty_hint1"), hintWidth));
+            emptyLines.addAll(WorkshopWidgets.wrapped(font, tr("stage.empty_hint2"), hintWidth));
+            int lineY = centerY - (emptyLines.size() * 11) / 2;
+            for (int i = 0; i < emptyLines.size(); i++) {
+                int color = i == 0 ? COLOR_TEXT : WorkshopWidgets.HINT_ON_DARK;
+                drawCentered(font, graphics, emptyLines.get(i), x + 16, lineY + i * 11, hintWidth, color);
+            }
             return;
         }
         List<String> lines = stagePreviewLines(font);
@@ -1229,7 +1234,8 @@ public final class RecipeCreatorOverlay {
     }
 
     private static int stagePreviewTop() {
-        return top + (scriptInsertPanel.isOpen() ? 119 : 147);
+        // File-action buttons are stacked full-width (3 × 22 + gaps) when the insert panel is closed.
+        return top + (scriptInsertPanel.isOpen() ? 119 : 199);
     }
 
     private static int stagePreviewBottom() {
@@ -7070,7 +7076,12 @@ public final class RecipeCreatorOverlay {
     static void chromeClear() {
         clearRecipeSelections();
         if (type == RecipeSnippetGenerator.Type.CREATE_SEQUENCED_ASSEMBLY) applyDefaultSequenceTransitionItem();
+        pendingEditorDraft = null;
+        pendingEditorDraftEditingIndex = -1;
+        pendingEditorDraftBaseFragment = "";
         markEditorDraftDirty();
+        saveStagedState();
+        stageMessage = tr("editor.status.cleared_stage");
         status = tr("editor.status.cleared");
     }
 

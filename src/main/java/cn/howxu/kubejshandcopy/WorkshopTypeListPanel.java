@@ -6,6 +6,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.elements.Button;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.TextField;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
+import net.minecraft.client.gui.GuiGraphics;
 import com.lowdragmc.lowdraglib2.gui.ui.styletemplate.Sprites;
 import net.minecraft.network.chat.Component;
 import org.appliedenergistics.yoga.YogaOverflow;
@@ -20,14 +21,14 @@ final class WorkshopTypeListPanel {
     private final UIElement body = WorkshopWidgets.catchAll(RecipeCreatorOverlay::clearTypeSearchFocus);
     private final Label searchLabel = new Label();
     private final TextField searchField = new TextField();
+    private final Label searchHint = new Label();
     private final Button favoritesButton = WorkshopWidgets.button(RecipeCreatorOverlay::typeListToggleFavorites);
     private final Button groupToggleButton = WorkshopWidgets.button(RecipeCreatorOverlay::toggleVisibleTypeGroups);
     private final Button clearButton = WorkshopWidgets.button(RecipeCreatorOverlay::typeListClearSearch);
     private final UIElement listClip = new UIElement();
     private final UIElement listContent = new UIElement().setAllowHitTest(false);
     private final Label emptyLabel = new Label();
-    private final Label helpLabel = new Label();
-    private final Label countLabel = new Label();
+    private final WorkshopWidgets.PaintElement footerPaint = new WorkshopWidgets.PaintElement();
     private final UIElement footerLine = WorkshopWidgets.colorRect(Ae2UiStyle.BOTTOM);
     private final UIElement scrollbarTrack = new UIElement();
     private final UIElement scrollbarHandle = new UIElement();
@@ -45,7 +46,8 @@ final class WorkshopTypeListPanel {
         built = true;
         searchLabel.setAllowHitTest(false);
         searchField.setTextResponder(RecipeCreatorOverlay::applyTypeSearch);
-        searchField.textFieldStyle(style -> style.placeholder(Component.literal(RecipeCreatorOverlay.chromeText("type.search_hint"))));
+        searchField.textFieldStyle(style -> style.placeholder(net.minecraft.network.chat.Component.empty()));
+        searchHint.setAllowHitTest(false);
         searchField.addEventListener(UIEvents.FOCUS, event -> RecipeCreatorOverlay.typeListSetSearchFocused(true));
         searchField.addEventListener(UIEvents.BLUR, event -> RecipeCreatorOverlay.typeListSetSearchFocused(false));
         groupToggleButton.style(style -> style.tooltips(Component.literal("")));
@@ -63,14 +65,16 @@ final class WorkshopTypeListPanel {
         });
         body.addChild(searchLabel);
         body.addChild(searchField);
+        body.addChild(searchHint);
         body.addChild(favoritesButton);
         body.addChild(groupToggleButton);
         body.addChild(clearButton);
         body.addChild(listClip);
         body.addChild(emptyLabel);
         body.addChild(footerLine);
-        body.addChild(helpLabel);
-        body.addChild(countLabel);
+        footerPaint.setAllowHitTest(false);
+        footerPaint.painter(this::paintFooter);
+        body.addChild(footerPaint);
         body.addChild(scrollbarTrack);
         root.addChild(body);
         parent.addChild(root);
@@ -108,6 +112,13 @@ final class WorkshopTypeListPanel {
             searchField.setText(RecipeCreatorOverlay.typeSearchValue(), false);
         }
         WorkshopWidgets.abs(searchField, searchX, 2, searchW, 20);
+        boolean showHint = searchField.getValue() == null || searchField.getValue().isEmpty();
+        searchHint.setDisplay(showHint);
+        if (showHint) {
+            searchHint.setText(RecipeCreatorOverlay.chromeText("type.search_hint"));
+            searchHint.textStyle(style -> style.textColor(WorkshopWidgets.LABEL_ON_DARK).adaptiveWidth(false).fontSize(9));
+            WorkshopWidgets.abs(searchHint, searchX + 6, 6, Math.max(1, searchW - 12), 12);
+        }
 
         boolean favoritesOnly = RecipeCreatorOverlay.typeListFavoritesOnly();
         favoritesButton.setText(favoritesOnly
@@ -168,21 +179,27 @@ final class WorkshopTypeListPanel {
         }
 
         WorkshopWidgets.abs(footerLine, 14, panelHeight - 42 - 42, formWidth - 28, 1);
+        WorkshopWidgets.abs(footerPaint, 16, panelHeight - 42 - 31, Math.max(1, formWidth - 32), 22);
+    }
+
+    private void paintFooter(GuiGraphics graphics) {
+        var font = WorkshopWidgets.font();
+        int formWidth = RecipeCreatorOverlay.uiFormWidth();
+        var groups = RecipeCreatorOverlay.typeGroupLayouts();
+        long matching = groups.stream().flatMap(group -> group.matchingTypes().stream()).distinct().count();
         String countText = RecipeCreatorOverlay.chromeText("type.count", groups.size(), matching);
-        List<RecipeSnippetGenerator.Type> visibleTypes = RecipeCreatorOverlay.typeListTypes();
+        var visibleTypes = RecipeCreatorOverlay.typeListTypes();
         String help = visibleTypes.isEmpty() && matching > 0
                 ? RecipeCreatorOverlay.chromeText("type.help_collapsed")
                 : RecipeCreatorOverlay.chromeText("type.help");
-        int countW = WorkshopWidgets.font().width(countText);
+        int countW = font.width(countText);
         int helpW = Math.max(1, formWidth - 16 - 16 - countW - 12);
-        helpLabel.setAllowHitTest(false);
-        helpLabel.setText(WorkshopWidgets.clipped(help, helpW));
-        helpLabel.textStyle(style -> style.textColor(WorkshopWidgets.HINT_ON_DARK).adaptiveWidth(false));
-        countLabel.setAllowHitTest(false);
-        countLabel.setText(countText);
-        countLabel.textStyle(style -> style.textColor(WorkshopWidgets.HINT_ON_DARK).adaptiveWidth(false));
-        WorkshopWidgets.abs(helpLabel, 16, panelHeight - 42 - 31, helpW, 12);
-        WorkshopWidgets.abs(countLabel, formWidth - 16 - countW, panelHeight - 42 - 31, countW, 12);
+        int y = 0;
+        for (String line : WorkshopWidgets.wrapped(font, help, helpW)) {
+            graphics.drawString(font, line, 0, y, WorkshopWidgets.HINT_ON_DARK, false);
+            y += 11;
+        }
+        graphics.drawString(font, countText, helpW + 12, 0, WorkshopWidgets.HINT_ON_DARK, false);
     }
 
     private void rebuildList(List<RecipeCreatorOverlay.TypeGroupLayout> groups, int listWidth, int listHeight) {
