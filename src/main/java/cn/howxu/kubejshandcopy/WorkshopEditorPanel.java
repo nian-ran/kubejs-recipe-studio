@@ -130,6 +130,7 @@ final class WorkshopEditorPanel {
             int x = field.x - left;
             int y = field.y - top;
             TextField widget = new TextField();
+            LdlibUiStyle.applyTextFieldStyle(widget);
             widget.setText(field.value);
             widget.setTextResponder(value -> {
                 if (field.setter != null) {

@@ -7,7 +7,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.TextField;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 import net.minecraft.client.gui.GuiGraphics;
-import com.lowdragmc.lowdraglib2.gui.ui.styletemplate.Sprites;
 import net.minecraft.network.chat.Component;
 import org.appliedenergistics.yoga.YogaOverflow;
 import org.appliedenergistics.yoga.YogaPositionType;
@@ -45,6 +44,7 @@ final class WorkshopTypeListPanel {
         }
         built = true;
         searchLabel.setAllowHitTest(false);
+        LdlibUiStyle.applyTextFieldStyle(searchField);
         searchField.setTextResponder(RecipeCreatorOverlay::applyTypeSearch);
         searchField.textFieldStyle(style -> style.placeholder(net.minecraft.network.chat.Component.empty()));
         searchHint.setAllowHitTest(false);
@@ -54,7 +54,7 @@ final class WorkshopTypeListPanel {
         listClip.layout(layout -> layout.overflow(YogaOverflow.HIDDEN));
         listClip.addChild(listContent);
         scrollbarTrack.style(style -> style.background(new ColorRectTexture(0x33000000)));
-        scrollbarHandle.style(style -> style.background(Sprites.RECT_RD_SOLID));
+        scrollbarHandle.style(style -> style.background(LdlibUiStyle.scrollerTexture()));
         scrollbarTrack.addChild(scrollbarHandle);
         scrollbarTrack.addEventListener(UIEvents.MOUSE_DOWN, this::onScrollbarDown);
         scrollbarTrack.addEventListener(UIEvents.MOUSE_MOVE, this::onScrollbarDrag);
@@ -274,7 +274,7 @@ final class WorkshopTypeListPanel {
 
     private UIElement typeCard(RecipeSnippetGenerator.Type type, int x, int y, int width, int height, boolean selected) {
         UIElement card = new UIElement();
-        card.style(style -> style.background(Sprites.RECT_RD_SOLID));
+        card.style(style -> style.background(LdlibUiStyle.buttonBase()));
         boolean favorite = RecipeCreatorOverlay.typeListFavorite(type);
         card.style(style -> style.tooltips(Component.literal(type.label() + " · "
                 + RecipeCreatorOverlay.typeGroupTitle(RecipeCreatorOverlay.typeGroupKey(type)))));

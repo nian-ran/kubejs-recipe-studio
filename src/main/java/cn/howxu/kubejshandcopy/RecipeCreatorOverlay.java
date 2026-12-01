@@ -3487,7 +3487,7 @@ public final class RecipeCreatorOverlay {
             } else {
                 int blockSize = size >= 28 ? size - 8 : Math.min(16, size - 4);
                 int blockInset = (size - blockSize) / 2;
-                graphics.fill(x + blockInset, y + blockInset, x + blockInset + blockSize, y + blockInset + blockSize, 0xFF496D9B);
+                graphics.fill(x + blockInset, y + blockInset, x + blockInset + blockSize, y + blockInset + blockSize, LdlibUiStyle.FLUID_FILL);
                 graphics.drawString(font, PlayerText.tr("液"), x + blockInset + 2, y + blockInset + 2, 0xFFFFFFFF, false);
             }
             String amount = fluid.getAmount() >= 10000 ? (fluid.getAmount() / 1000) + "k" : "" + fluid.getAmount();
@@ -3501,7 +3501,7 @@ public final class RecipeCreatorOverlay {
         } else if (!ingredient.itemStack().isEmpty()) {
             renderStackInSlot(graphics, font, ingredient.itemStack(), x, y, size, true);
             if (ingredient.isTag() && size >= 16) {
-                graphics.fill(x + 1, y + 1, x + 9, y + 9, 0xFF315D91);
+                graphics.fill(x + 1, y + 1, x + 9, y + 9, LdlibUiStyle.FLUID_FILL);
                 graphics.drawString(font, "#", x + 2, y + 1, 0xFFFFFFFF, false);
             }
             if (chance < 0.9999) {

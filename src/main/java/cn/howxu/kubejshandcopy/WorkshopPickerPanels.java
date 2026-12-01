@@ -6,7 +6,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.elements.Button;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.TextField;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
-import com.lowdragmc.lowdraglib2.gui.ui.styletemplate.Sprites;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.item.ItemStack;
 
@@ -51,7 +50,7 @@ final class WorkshopPickerPanels {
         defaultTitle.setText(PlayerText.tr("选择机械动力过渡物品"));
         defaultHint.setText(PlayerText.tr("Esc 取消 · 仍可从 JEI 选择其他物品"));
         defaultHint.textStyle(style -> style.textColor(LdlibUiStyle.SECONDARY).adaptiveWidth(false));
-        defaultDialog.style(style -> style.background(Sprites.BORDER));
+        defaultDialog.style(style -> style.background(LdlibUiStyle.windowTexture()));
         defaultDialog.addChild(defaultTitle);
         defaultDialog.addChild(defaultRows);
         defaultDialog.addChild(defaultHint);
@@ -75,7 +74,7 @@ final class WorkshopPickerPanels {
                 RecipeCreatorOverlay::blurSequenceItemFields);
         WorkshopWidgets.bindFocus(nameField, () -> RecipeCreatorOverlay.focusSequenceItemField(false),
                 RecipeCreatorOverlay::blurSequenceItemFields);
-        registerDialog.style(style -> style.background(Sprites.BORDER));
+        registerDialog.style(style -> style.background(LdlibUiStyle.windowTexture()));
         registerDialog.addChild(registerTitle);
         registerDialog.addChild(registerIdLabel);
         registerDialog.addChild(idField);

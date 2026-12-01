@@ -57,7 +57,7 @@ public final class AeRecipeGraphCanvas {
     private static final int TEXT = LdlibUiStyle.TEXT;
     private static final int SECONDARY = LdlibUiStyle.SECONDARY;
     private static final int ACCENT = LdlibUiStyle.ACCENT;
-    private static final int SHARED_LINK = 0xFF5E83A8;
+    private static final int SHARED_LINK = LdlibUiStyle.LINK;
     private static final DecimalFormat NUMBER = new DecimalFormat("0.##");
     private static final Map<String, ItemStack> ITEM_ICON_CACHE = new LinkedHashMap<>(512, 0.75F, true) {
         @Override
@@ -901,7 +901,7 @@ public final class AeRecipeGraphCanvas {
         boolean showAllConnections = showAllConnectionsAtCurrentZoom();
         for (GraphEdge edge : outgoingEdges.getOrDefault(node, List.of())) {
             if (edge.primary() || connectionMode == ConnectionMode.ALL && showAllConnections) {
-                drawDependencyEdge(graphics, edge, 0xFF8391A8, 1);
+                drawDependencyEdge(graphics, edge, LdlibUiStyle.LINK_MUTED, 1);
             }
         }
     }
@@ -1076,7 +1076,7 @@ public final class AeRecipeGraphCanvas {
         }
         if (matched || selected || hovered) {
             graphics.renderOutline(markerX - 2, markerY - 2, markerSize + 4, markerSize + 4,
-                    selected ? 0xFFFFC857 : hovered ? 0xFFE9F4FF : 0xFF5BB9F4);
+                    selected ? LdlibUiStyle.SELECTED_GOLD : hovered ? LdlibUiStyle.TEXT : LdlibUiStyle.LINK_HOVER);
         }
     }
 
@@ -1115,7 +1115,7 @@ public final class AeRecipeGraphCanvas {
         int innerY = mapY + 17;
         int innerWidth = mapWidth - 10;
         int innerHeight = mapHeight - 22;
-        graphics.fill(innerX, innerY, innerX + innerWidth, innerY + innerHeight, 0xFF4B617D);
+        graphics.fill(innerX, innerY, innerX + innerWidth, innerY + innerHeight, LdlibUiStyle.NODE_INNER);
         int markerStep = Math.max(1, (mapNodes.size() + MINIMAP_MAX_MARKERS - 1) / MINIMAP_MAX_MARKERS);
         for (int index = 0; index < mapNodes.size(); index += markerStep) {
             Positioned node = mapNodes.get(index);
@@ -1137,7 +1137,7 @@ public final class AeRecipeGraphCanvas {
         boxTop = Math.clamp(boxTop, innerY, innerY + innerHeight - 2);
         boxRight = Math.clamp(Math.max(boxLeft + 2, boxRight), boxLeft + 2, innerX + innerWidth);
         boxBottom = Math.clamp(Math.max(boxTop + 2, boxBottom), boxTop + 2, innerY + innerHeight);
-        graphics.fill(boxLeft + 1, boxTop + 1, boxRight - 1, boxBottom - 1, 0x559CD3FF);
+        graphics.fill(boxLeft + 1, boxTop + 1, boxRight - 1, boxBottom - 1, LdlibUiStyle.VIEWPORT_FILL);
         graphics.renderOutline(boxLeft, boxTop, boxRight - boxLeft, boxBottom - boxTop, LdlibUiStyle.HOVER);
     }
 
@@ -1256,9 +1256,9 @@ public final class AeRecipeGraphCanvas {
                             Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(texture),
                             ((tint >> 16) & 255) / 255F, ((tint >> 8) & 255) / 255F, (tint & 255) / 255F, 1F);
                 } catch (RuntimeException ignored) {
-                    graphics.fill(x + 2, y + 3, x + 16, y + 16, 0xFF518AB8);
+                    graphics.fill(x + 2, y + 3, x + 16, y + 16, LdlibUiStyle.FLUID_FILL);
                 }
-            } else graphics.drawString(font, PlayerText.tr("液"), x + 7, y + 8, 0xFF7DB9F1, false);
+            } else graphics.drawString(font, PlayerText.tr("液"), x + 7, y + 8, LdlibUiStyle.FLUID_TEXT, false);
         } else if (iconMaterial.kind() == Kind.CHEMICAL) {
             graphics.drawString(font, PlayerText.tr("化"), x + 4, y + 4, SECONDARY, false);
         } else {

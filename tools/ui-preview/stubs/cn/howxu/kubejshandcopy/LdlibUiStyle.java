@@ -13,6 +13,15 @@ public final class LdlibUiStyle {
     public static final int BOTTOM = 0xFF666666;
     public static final int BUTTON = 0xFF444444;
     public static final int HOVER = 0xFF00FFFF;
+    public static final int LINK = 0xFF337777;
+    public static final int LINK_MUTED = 0xFF666666;
+    public static final int LINK_HOVER = 0xFF44AAFF;
+    public static final int NODE_INNER = 0xFF222222;
+    public static final int FLUID_FILL = 0xFF337777;
+    public static final int FLUID_TEXT = 0xFF44AAFF;
+    public static final int MATCH = 0xFF44AAFF;
+    public static final int SELECTED_GOLD = 0xFFFFC857;
+    public static final int VIEWPORT_FILL = 0x66337777;
 
     private LdlibUiStyle() {
     }

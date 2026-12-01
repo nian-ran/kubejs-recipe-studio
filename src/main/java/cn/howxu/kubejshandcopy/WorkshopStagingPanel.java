@@ -7,7 +7,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.elements.Button;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.TextField;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
-import com.lowdragmc.lowdraglib2.gui.ui.styletemplate.Sprites;
 import net.minecraft.network.chat.Component;
 
 /** Staging column drawn with LDLib2 ModularUI widgets in the workshop overlay. */
@@ -40,6 +39,7 @@ final class WorkshopStagingPanel {
         copyButton.style(style -> style.tooltips(Component.translatable("screen.kubejs_hand_copy.stage.copy_tooltip")));
         organizeButton.style(style -> style.tooltips(Component.translatable("screen.kubejs_hand_copy.stage.organize_tooltip")));
         reloadButton.style(style -> style.tooltips(Component.translatable("screen.kubejs_hand_copy.stage.reload_tooltip")));
+        LdlibUiStyle.applyTextFieldStyle(searchField);
         searchField.setTextResponder(RecipeCreatorOverlay::applyStageSearch);
         searchField.addEventListener(UIEvents.FOCUS, event -> RecipeCreatorOverlay.stageSetSearchFocused(true));
         searchField.addEventListener(UIEvents.BLUR, event -> RecipeCreatorOverlay.stageSetSearchFocused(false));

@@ -3,13 +3,12 @@ package cn.howxu.kubejshandcopy;
 import com.lowdragmc.lowdraglib2.gui.texture.ColorRectTexture;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
-import com.lowdragmc.lowdraglib2.gui.ui.styletemplate.Sprites;
 
 /** Reload-result toast drawn with LDLib2 widgets over the workshop. */
 final class WorkshopToastPanel {
     private final UIElement root = new UIElement().setAllowHitTest(false);
     private final UIElement panel = new UIElement().setAllowHitTest(false)
-            .style(style -> style.background(Sprites.BORDER));
+            .style(style -> style.background(LdlibUiStyle.windowTexture()));
     private final UIElement accent = new UIElement().setAllowHitTest(false);
     private final Label label = new Label();
     private boolean built;

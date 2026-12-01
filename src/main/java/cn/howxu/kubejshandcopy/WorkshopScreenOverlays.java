@@ -5,7 +5,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Button;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
-import com.lowdragmc.lowdraglib2.gui.ui.styletemplate.Sprites;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.resources.ResourceLocation;
@@ -24,12 +23,12 @@ final class WorkshopScreenOverlays {
     private UIElement tagWindow;
     private UIElement tagDim;
     private UIElement tagPanel;
-    private final Label tagTitle = new Label();
-    private final Label tagCount = new Label();
-    private final UIElement tagRows = new UIElement().setAllowHitTest(false);
-    private final Label tagPage = new Label();
-    private final Button tagPrev = WorkshopWidgets.button(RecipeCreatorOverlay::inputTagPrevPage);
-    private final Button tagNext = WorkshopWidgets.button(RecipeCreatorOverlay::inputTagNextPage);
+    private Label tagTitle = new Label();
+    private Label tagCount = new Label();
+    private UIElement tagRows = new UIElement().setAllowHitTest(false);
+    private Label tagPage = new Label();
+    private Button tagPrev = WorkshopWidgets.button(RecipeCreatorOverlay::inputTagPrevPage);
+    private Button tagNext = WorkshopWidgets.button(RecipeCreatorOverlay::inputTagNextPage);
     private int lastTagScreenW;
     private int lastTagScreenH;
     private int lastTagWidth;
@@ -40,10 +39,10 @@ final class WorkshopScreenOverlays {
     private ModularUI hintUi;
     private UIElement hintRoot;
     private UIElement hintPanel;
-    private final Label hintTitle = new Label();
-    private final Label hintCount = new Label();
-    private final Label hintPrompt = new Label();
-    private final WorkshopWidgets.PaintElement hintOutline = new WorkshopWidgets.PaintElement();
+    private Label hintTitle = new Label();
+    private Label hintCount = new Label();
+    private Label hintPrompt = new Label();
+    private WorkshopWidgets.PaintElement hintOutline = new WorkshopWidgets.PaintElement();
     private int lastHintScreenW;
     private int lastHintScreenH;
     private int lastHintWidth;
@@ -53,7 +52,7 @@ final class WorkshopScreenOverlays {
 
     private ModularUI treeUi;
     private UIElement treeRoot;
-    private final WorkshopTreePanel tree = new WorkshopTreePanel().fullscreen(true);
+    private WorkshopTreePanel tree = new WorkshopTreePanel().fullscreen(true);
     private int lastTreeScreenW;
     private int lastTreeScreenH;
 
@@ -135,12 +134,27 @@ final class WorkshopScreenOverlays {
         tagWindow = tagDim = tagPanel = hintRoot = hintPanel = treeRoot = null;
         lastTagScreenW = lastTagScreenH = lastHintScreenW = lastHintScreenH = 0;
         lastTreeScreenW = lastTreeScreenH = 0;
+        lastTagWidth = lastTagHeight = lastHintWidth = 0;
+        lastTagScroll = lastTagSize = Integer.MIN_VALUE;
+        lastHintTitle = lastHintCount = lastHintPrompt = "\0";
+        // Visual layers were released; build fresh widgets on the next open.
+        tagTitle = new Label();
+        tagCount = new Label();
+        tagRows = new UIElement().setAllowHitTest(false);
+        tagPage = new Label();
+        tagPrev = WorkshopWidgets.button(RecipeCreatorOverlay::inputTagPrevPage);
+        tagNext = WorkshopWidgets.button(RecipeCreatorOverlay::inputTagNextPage);
+        hintTitle = new Label();
+        hintCount = new Label();
+        hintPrompt = new Label();
+        hintOutline = new WorkshopWidgets.PaintElement();
+        tree = new WorkshopTreePanel().fullscreen(true);
     }
 
     private void ensureTag(int screenW, int screenH, int width, int height) {
         if (tagUi == null) {
             tagDim = WorkshopWidgets.catchAll(RecipeCreatorOverlay::cancelInputTagPicker);
-            tagPanel = new UIElement().style(style -> style.background(Sprites.BORDER));
+            tagPanel = new UIElement().style(style -> style.background(LdlibUiStyle.windowTexture()));
             tagTitle.setAllowHitTest(false);
             tagCount.setAllowHitTest(false);
             tagPage.setAllowHitTest(false);
@@ -216,7 +230,7 @@ final class WorkshopScreenOverlays {
             hintCount.setAllowHitTest(false);
             hintPrompt.setAllowHitTest(false);
             hintPanel = new UIElement().setAllowHitTest(false)
-                    .style(style -> style.background(Sprites.BORDER));
+                    .style(style -> style.background(LdlibUiStyle.windowTexture()));
             hintPanel.addChild(hintTitle);
             hintPanel.addChild(hintCount);
             hintPanel.addChild(hintPrompt);

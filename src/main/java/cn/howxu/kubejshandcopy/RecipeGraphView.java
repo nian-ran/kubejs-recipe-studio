@@ -35,7 +35,7 @@ final class RecipeGraphView {
     }
 
     static void drawCard(GuiGraphics graphics, Font font, int x, int y, Card card) {
-        LdlibUiStyle.drawFlatPanel(graphics, x, y, CARD_WIDTH, CARD_HEIGHT);
+        LdlibUiStyle.drawPanelBackground(graphics, x, y, CARD_WIDTH, CARD_HEIGHT);
         int face = card.highlighted() ? 0xFF3A3A3A : 0xFF2A2A2A;
         graphics.fill(x + 3, y + 3, x + CARD_WIDTH - 3, y + FOOTER_Y, face);
         graphics.fill(x + 3, y + FOOTER_Y, x + CARD_WIDTH - 3, y + CARD_HEIGHT - 3,
@@ -45,7 +45,7 @@ final class RecipeGraphView {
         graphics.fill(x + 6, y + FOOTER_Y, x + CARD_WIDTH - 6, y + FOOTER_Y + 1, LdlibUiStyle.BOTTOM);
         if (card.pinned()) graphics.renderOutline(x + 1, y + 1, CARD_WIDTH - 2, CARD_HEIGHT - 2, LdlibUiStyle.ACCENT);
         if (card.searchMatch()) graphics.renderOutline(x + 1, y + 1, CARD_WIDTH - 2, CARD_HEIGHT - 2,
-                card.selectedMatch() ? 0xFFC48A24 : 0xFF3786B9);
+                card.selectedMatch() ? 0xFFC48A24 : LdlibUiStyle.MATCH);
 
         int titleWidth = CARD_WIDTH - 34 - (card.expandable() ? 24 : 7);
         graphics.drawString(font, clipped(font, card.title(), titleWidth), x + 34, y + 10, LdlibUiStyle.TEXT, false);

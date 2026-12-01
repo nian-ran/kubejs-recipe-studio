@@ -7,7 +7,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Button;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
-import com.lowdragmc.lowdraglib2.gui.ui.styletemplate.Sprites;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import org.appliedenergistics.yoga.YogaPositionType;
@@ -42,13 +41,13 @@ final class WorkshopModularChrome {
     private Button zoomResetButton;
     private Button zoomInButton;
     private Button closeButton;
-    private final WorkshopTypeListPanel typeList = new WorkshopTypeListPanel();
-    private final WorkshopToastPanel toast = new WorkshopToastPanel();
-    private final WorkshopStagingPanel staging = new WorkshopStagingPanel();
-    private final WorkshopEditorPanel editor = new WorkshopEditorPanel();
-    private final WorkshopInsertPanel insert = new WorkshopInsertPanel();
-    private final WorkshopTreePanel treePanel = new WorkshopTreePanel();
-    private final WorkshopPickerPanels pickers = new WorkshopPickerPanels();
+    private WorkshopTypeListPanel typeList = new WorkshopTypeListPanel();
+    private WorkshopToastPanel toast = new WorkshopToastPanel();
+    private WorkshopStagingPanel staging = new WorkshopStagingPanel();
+    private WorkshopEditorPanel editor = new WorkshopEditorPanel();
+    private WorkshopInsertPanel insert = new WorkshopInsertPanel();
+    private WorkshopTreePanel treePanel = new WorkshopTreePanel();
+    private WorkshopPickerPanels pickers = new WorkshopPickerPanels();
     private int lastScreenWidth;
     private int lastScreenHeight;
     private int lastPanelWidth;
@@ -153,6 +152,21 @@ final class WorkshopModularChrome {
         zoomResetButton = null;
         zoomInButton = null;
         closeButton = null;
+        resetLayoutCaches();
+        // onRemoved() releases each widget's visual layer. Reusing the same
+        // panel instances (and their `built` flag) left the next window empty
+        // because attach() skipped re-parenting into the new tree.
+        typeList = new WorkshopTypeListPanel();
+        toast = new WorkshopToastPanel();
+        staging = new WorkshopStagingPanel();
+        editor = new WorkshopEditorPanel();
+        insert = new WorkshopInsertPanel();
+        treePanel = new WorkshopTreePanel();
+        pickers = new WorkshopPickerPanels();
+        RecipeCreatorOverlay.resetLdlibFocus();
+    }
+
+    private void resetLayoutCaches() {
         lastScreenWidth = 0;
         lastScreenHeight = 0;
         lastPanelWidth = 0;
@@ -161,7 +175,14 @@ final class WorkshopModularChrome {
         lastZoom = "";
         lastBack = "";
         lastTreeX = Integer.MIN_VALUE;
-        RecipeCreatorOverlay.resetLdlibFocus();
+        lastBackX = Integer.MIN_VALUE;
+        lastClearX = Integer.MIN_VALUE;
+        lastFullscreenX = Integer.MIN_VALUE;
+        lastFullscreenW = Integer.MIN_VALUE;
+        lastZoomOutX = Integer.MIN_VALUE;
+        lastZoomResetX = Integer.MIN_VALUE;
+        lastZoomInX = Integer.MIN_VALUE;
+        lastCloseX = Integer.MIN_VALUE;
     }
 
     private void ensureUi(int scaledScreenWidth, int scaledScreenHeight, int panelWidth, int panelHeight) {
@@ -196,7 +217,7 @@ final class WorkshopModularChrome {
                         .top(0)
                         .width(100)
                         .height(100))
-                .style(style -> style.background(Sprites.BORDER));
+                .style(style -> style.background(LdlibUiStyle.windowTexture()));
 
         separator = new UIElement()
                 .setAllowHitTest(false)
@@ -255,6 +276,7 @@ final class WorkshopModularChrome {
 
     private Button headerButton(int width, Runnable action) {
         Button button = new Button();
+        LdlibUiStyle.applyButtonStyle(button);
         button.layout(layout -> layout
                 .positionType(YogaPositionType.ABSOLUTE)
                 .top(HEADER_Y)

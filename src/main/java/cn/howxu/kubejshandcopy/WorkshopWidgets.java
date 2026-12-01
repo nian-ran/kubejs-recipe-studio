@@ -7,7 +7,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.TextField;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
-import com.lowdragmc.lowdraglib2.gui.ui.styletemplate.Sprites;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -44,6 +43,7 @@ final class WorkshopWidgets {
 
     static Button buttonAny(IntConsumer action) {
         Button button = new Button();
+        LdlibUiStyle.applyButtonStyle(button);
         button.addEventListener(UIEvents.MOUSE_DOWN, event -> {
             action.accept(event.button);
             event.stopPropagation();
@@ -83,6 +83,7 @@ final class WorkshopWidgets {
     static TextField placeTextField(UIElement parent, int x, int y, int width, int height, Consumer<String> responder) {
         TextField field = new TextField();
         field.setTextResponder(responder);
+        LdlibUiStyle.applyTextFieldStyle(field);
         abs(field, x, y, width, height);
         parent.addChild(field);
         return field;
@@ -90,7 +91,7 @@ final class WorkshopWidgets {
 
     static UIElement panel(int color) {
         return new UIElement()
-                .style(style -> style.background(Sprites.BORDER));
+                .style(style -> style.background(LdlibUiStyle.windowTexture()));
     }
 
     static UIElement colorRect(int argb) {
