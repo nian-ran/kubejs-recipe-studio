@@ -415,7 +415,8 @@ public final class CurrentRecipePanel {
             if (cached != null) return cached;
         }
         StringBuilder text = new StringBuilder(material.label()).append(' ').append(material.id())
-                .append(' ').append(material.constraint());
+                .append(' ').append(material.constraint())
+                .append(' ').append(RecipeDependencyModel.displayConstraint(material.constraint()));
         for (RecipeDependencyModel.Material alternative : material.alternatives()) {
             text.append(' ').append(materialSearchText(alternative));
         }

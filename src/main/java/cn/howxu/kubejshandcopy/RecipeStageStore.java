@@ -73,11 +73,11 @@ public final class RecipeStageStore {
         Path path = file();
         if (!Files.isRegularFile(path)) return new Snapshot(List.of(), "", true);
         long size = Files.size(path);
-        if (size > MAX_BYTES) throw new IOException("暂存文件超过 8 MiB，已停止读取");
+        if (size > MAX_BYTES) throw new IOException(PlayerText.tr("暂存文件超过 8 MiB，已停止读取"));
         try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
             StoredData data = GSON.fromJson(reader, StoredData.class);
             if (data == null || data.version() < 1 || data.version() > VERSION) {
-                throw new IOException("暂存文件版本无效");
+                throw new IOException(PlayerText.tr("暂存文件版本无效"));
             }
             List<Entry> entries = data.entries() == null ? List.of() : data.entries().stream()
                     .filter(Objects::nonNull).toList();
@@ -91,7 +91,7 @@ public final class RecipeStageStore {
                     editorDraft, editorDraftEditingIndex, editorDraftBaseFragment,
                     data.version() >= 5 && data.organizeOutput());
         } catch (RuntimeException exception) {
-            throw new IOException("暂存文件格式无效", exception);
+            throw new IOException(PlayerText.tr("暂存文件格式无效"), exception);
         }
     }
 
@@ -111,7 +111,7 @@ public final class RecipeStageStore {
                         snapshot.editorDraft(), snapshot.editorDraftEditingIndex(),
                         snapshot.editorDraftBaseFragment(), snapshot.organizeOutput()), writer);
             }
-            if (Files.size(temporary) > MAX_BYTES) throw new IOException("暂存数据超过 8 MiB，未覆盖旧文件");
+            if (Files.size(temporary) > MAX_BYTES) throw new IOException(PlayerText.tr("暂存数据超过 8 MiB，未覆盖旧文件"));
             try {
                 Files.move(temporary, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             } catch (AtomicMoveNotSupportedException ignored) {

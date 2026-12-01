@@ -172,7 +172,7 @@ public final class RecipeScriptBlocks {
     private static String titleFrom(String code, int line) {
         String first = code.lines().findFirst().orElse("").trim();
         if (first.length() > 56) first = first.substring(0, 53) + "…";
-        return "第 " + line + " 行 · " + first;
+        return PlayerText.tr("第 %s 行 · %s", line, first);
     }
 
     private static String stripLeading(String value) {

@@ -113,8 +113,158 @@ public final class EditorDraftRecoveryRegression {
         checkCreateProcessing(registries);
         checkRotaryRouting(registries);
         checkCoreCustomRecipes(registries);
+        checkVanillaRestore(registries);
 
         System.out.println("EDITOR_DRAFT_RECOVERY_PASS " + checks + " checks");
+    }
+
+    /** Vanilla helpers this editor writes, plus JSON restore mistakes that lost results or tags. */
+    private static void checkVanillaRestore(RegistryAccess registries) {
+        String smithing = """
+                event.custom({
+                  "type": "minecraft:smithing_transform",
+                  "template": {"item": "minecraft:netherite_upgrade_smithing_template"},
+                  "base": {"item": "minecraft:diamond_sword"},
+                  "addition": {"item": "minecraft:netherite_ingot"},
+                  "result": {"id": "minecraft:netherite_sword", "count": 1}
+                }).id('example:netherite_sword')
+                """;
+        check(RecipeEditorDraftRecovery.canRecover(RecipeSnippetGenerator.Type.EXISTING,
+                "脚本文件代码块", null, smithing), "smithing JSON can be restored");
+        RecipeEditorDraft smithingDraft = RecipeEditorDraftRecovery.recover(
+                RecipeSnippetGenerator.Type.EXISTING, "脚本文件代码块", "example:netherite_sword",
+                null, smithing, registries);
+        check(smithingDraft != null && "SMITHING".equals(smithingDraft.type()), "smithing type");
+        check(smithingDraft.inputs()[0] != null && "minecraft:netherite_upgrade_smithing_template"
+                .equals(smithingDraft.inputs()[0].itemId()), "smithing template");
+        check(smithingDraft.inputs()[1] != null && "minecraft:diamond_sword".equals(smithingDraft.inputs()[1].itemId()),
+                "smithing base");
+        check(smithingDraft.inputs()[2] != null && "minecraft:netherite_ingot".equals(smithingDraft.inputs()[2].itemId()),
+                "smithing addition");
+        check(smithingDraft.outputs()[0] != null && "minecraft:netherite_sword".equals(smithingDraft.outputs()[0].itemId()),
+                "smithing result restored");
+
+        String shifted = """
+                event.custom({
+                  "type": "minecraft:smithing_transform",
+                  "base": {"item": "minecraft:diamond_sword"},
+                  "addition": {"item": "minecraft:netherite_ingot"},
+                  "result": {"id": "minecraft:netherite_sword", "count": 1}
+                })
+                """;
+        RecipeEditorDraft shiftedDraft = RecipeEditorDraftRecovery.recover(
+                RecipeSnippetGenerator.Type.EXISTING, "脚本文件代码块", "", null, shifted, registries);
+        check(shiftedDraft != null, "smithing without template still restores later slots");
+        check(shiftedDraft.inputs()[0] == null, "missing template stays empty");
+        check(shiftedDraft.inputs()[1] != null && "minecraft:diamond_sword".equals(shiftedDraft.inputs()[1].itemId()),
+                "base stays in slot 1: " + (shiftedDraft.inputs()[1] == null ? "null" : shiftedDraft.inputs()[1].itemId()));
+        check(shiftedDraft.inputs()[2] != null && "minecraft:netherite_ingot".equals(shiftedDraft.inputs()[2].itemId()),
+                "addition stays in slot 2");
+        check(shiftedDraft.outputs()[0] != null && "minecraft:netherite_sword".equals(shiftedDraft.outputs()[0].itemId()),
+                "smithing result still restored");
+
+        String tagged = """
+                event.custom({
+                  "type": "minecraft:crafting_shaped",
+                  "pattern": ["A"],
+                  "key": {"A": {"tag": "minecraft:planks"}},
+                  "result": {"id": "minecraft:chest", "count": 1}
+                }).id('example:chest')
+                """;
+        RecipeEditorDraft taggedDraft = RecipeEditorDraftRecovery.recover(
+                RecipeSnippetGenerator.Type.EXISTING, "脚本文件代码块", "example:chest", null, tagged, registries);
+        check(taggedDraft != null && taggedDraft.inputs()[0] != null
+                        && "minecraft:planks".equals(taggedDraft.inputs()[0].itemTag()),
+                "shaped tag stays a tag: " + (taggedDraft == null || taggedDraft.inputs()[0] == null
+                        ? "null" : taggedDraft.inputs()[0].itemTag()));
+        check(taggedDraft.outputs()[0] != null && "minecraft:chest".equals(taggedDraft.outputs()[0].itemId()),
+                "tagged shaped result restored");
+
+        String worktable = """
+                event.custom({
+                  "type": "eidolon_repraised:worktable",
+                  "pattern": ["A"],
+                  "reagents": ["   "],
+                  "key": {"A": {"item": "minecraft:gold_ingot"}},
+                  "result": {"id": "minecraft:gold_block", "count": 1}
+                })
+                """;
+        RecipeEditorDraft worktableDraft = RecipeEditorDraftRecovery.recover(
+                RecipeSnippetGenerator.Type.EXISTING, "脚本文件代码块", "", null, worktable, registries);
+        check(worktableDraft != null && "EIDOLON_WORKTABLE".equals(worktableDraft.type()), "worktable type");
+        check(worktableDraft.inputs()[0] != null && "minecraft:gold_ingot".equals(worktableDraft.inputs()[0].itemId()),
+                "worktable input");
+        check(worktableDraft.outputs()[0] != null && "minecraft:gold_block".equals(worktableDraft.outputs()[0].itemId()),
+                "worktable result restored");
+
+        check(!RecipeEditorDraftRecovery.canRecover(RecipeSnippetGenerator.Type.EXISTING,
+                "脚本文件代码块", null, "event.custom({\"type\":\"minecraft:crafting_shaped\"})"),
+                "incomplete shaped JSON is not offered as a restore");
+
+        double[] chances = new double[32];
+        Arrays.fill(chances, 1.0);
+        String[] mek = {"", "1", "", "1", "", "1", ""};
+        String[] fields = new String[24];
+        Arrays.fill(fields, "");
+        List<HoveredIngredient> inputs = new ArrayList<>(Collections.nCopies(81, null));
+        inputs.set(0, HoveredIngredient.item(new ItemStack(Items.OAK_PLANKS)));
+        inputs.set(1, HoveredIngredient.tag(new ItemStack(Items.OAK_PLANKS), "minecraft:planks"));
+        List<HoveredIngredient> outputs = new ArrayList<>(Collections.nCopies(12, null));
+        outputs.set(0, HoveredIngredient.item(new ItemStack(Items.CHEST)));
+        String shapedHelper = RecipeSnippetGenerator.generateFragment(
+                RecipeSnippetGenerator.Type.SHAPED, inputs, outputs, chances, "example:helper_chest",
+                200, 0, List.of(), 5, 1, mek, new String[4], new String[12], fields, registries);
+        check(shapedHelper.contains("event.shaped("), "editor still writes event.shaped: " + shapedHelper);
+        check(RecipeEditorDraftRecovery.canRecover(RecipeSnippetGenerator.Type.EXISTING,
+                "脚本文件代码块", null, shapedHelper), "event.shaped script can be restored");
+        RecipeEditorDraft helperDraft = RecipeEditorDraftRecovery.recover(
+                RecipeSnippetGenerator.Type.EXISTING, "脚本文件代码块", "example:helper_chest",
+                null, shapedHelper, registries);
+        check(helperDraft != null && "SHAPED".equals(helperDraft.type()), "helper shaped type");
+        check(helperDraft.outputs()[0] != null && "minecraft:chest".equals(helperDraft.outputs()[0].itemId()),
+                "helper shaped result");
+        check(helperDraft.inputs()[0] != null && "minecraft:oak_planks".equals(helperDraft.inputs()[0].itemId()),
+                "helper shaped oak");
+        check(helperDraft.inputs()[1] != null && "minecraft:planks".equals(helperDraft.inputs()[1].itemTag()),
+                "helper shaped tag: " + (helperDraft.inputs()[1] == null ? "null" : helperDraft.inputs()[1].itemTag()));
+
+        List<HoveredIngredient> oneIn = new ArrayList<>(Collections.nCopies(81, null));
+        oneIn.set(0, HoveredIngredient.item(new ItemStack(Items.BEEF)));
+        List<HoveredIngredient> oneOut = new ArrayList<>(Collections.nCopies(12, null));
+        oneOut.set(0, HoveredIngredient.item(new ItemStack(Items.COOKED_BEEF)));
+        String smeltingHelper = RecipeSnippetGenerator.generateFragment(
+                RecipeSnippetGenerator.Type.SMELTING, oneIn, oneOut, chances, "example:cooked_beef",
+                100, 0, List.of(), 5, 1, mek, new String[4], new String[12], fields, registries);
+        RecipeEditorDraft smeltingDraft = RecipeEditorDraftRecovery.recover(
+                RecipeSnippetGenerator.Type.EXISTING, "脚本文件代码块", "example:cooked_beef",
+                null, smeltingHelper, registries);
+        check(smeltingHelper.contains("event.smelting("), "editor writes event.smelting");
+        check(smeltingDraft != null && "SMELTING".equals(smeltingDraft.type()), "smelting helper type");
+        check(smeltingDraft.inputs()[0] != null && "minecraft:beef".equals(smeltingDraft.inputs()[0].itemId()),
+                "smelting input");
+        check(smeltingDraft.outputs()[0] != null && "minecraft:cooked_beef".equals(smeltingDraft.outputs()[0].itemId()),
+                "smelting output");
+        check("100".equals(smeltingDraft.cookingTime()), "cooking time restored: " + (smeltingDraft == null ? "null" : smeltingDraft.cookingTime()));
+
+        List<HoveredIngredient> smithIn = new ArrayList<>(Collections.nCopies(81, null));
+        smithIn.set(0, HoveredIngredient.item(new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE)));
+        smithIn.set(1, HoveredIngredient.item(new ItemStack(Items.DIAMOND_SWORD)));
+        smithIn.set(2, HoveredIngredient.item(new ItemStack(Items.NETHERITE_INGOT)));
+        List<HoveredIngredient> smithOut = new ArrayList<>(Collections.nCopies(12, null));
+        smithOut.set(0, HoveredIngredient.item(new ItemStack(Items.NETHERITE_SWORD)));
+        String smithingHelper = RecipeSnippetGenerator.generateFragment(
+                RecipeSnippetGenerator.Type.SMITHING, smithIn, smithOut, chances, "example:helper_netherite",
+                200, 0, List.of(), 5, 1, mek, new String[4], new String[12], fields, registries);
+        RecipeEditorDraft smithingHelperDraft = RecipeEditorDraftRecovery.recover(
+                RecipeSnippetGenerator.Type.EXISTING, "脚本文件代码块", "example:helper_netherite",
+                null, smithingHelper, registries);
+        check(smithingHelper.contains("event.smithing("), "editor writes event.smithing");
+        check(smithingHelperDraft != null && "SMITHING".equals(smithingHelperDraft.type())
+                        && smithingHelperDraft.outputs()[0] != null
+                        && "minecraft:netherite_sword".equals(smithingHelperDraft.outputs()[0].itemId())
+                        && smithingHelperDraft.inputs()[1] != null
+                        && "minecraft:diamond_sword".equals(smithingHelperDraft.inputs()[1].itemId()),
+                "event.smithing result and base restore");
     }
 
     /** Mekanism, AE2, and Immersive Engineering event.custom documents the editor itself writes. */

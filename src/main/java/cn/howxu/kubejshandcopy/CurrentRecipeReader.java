@@ -38,7 +38,7 @@ public final class CurrentRecipeReader {
         }
 
         public String sourceLabel() {
-            return kubeJsOrigin ? "KubeJS 新增或修改的最终生效配方" : "JEI 选择的当前生效配方";
+            return kubeJsOrigin ? PlayerText.tr("KubeJS 新增或修改的最终生效配方") : PlayerText.tr("JEI 选择的当前生效配方");
         }
     }
 
@@ -56,17 +56,17 @@ public final class CurrentRecipeReader {
         minecraft.execute(() -> {
             try {
                 if (minecraft.getConnection() == null) {
-                    throw new IllegalStateException("请先进入世界，再读取当前生效的配方。");
+                    throw new IllegalStateException(PlayerText.tr("请先进入世界，再读取当前生效的配方。"));
                 }
                 if (!ModList.get().isLoaded("kubejs")) {
-                    throw new IllegalStateException("未安装 KubeJS，没有可读取的 KubeJS 配方修改记录。");
+                    throw new IllegalStateException(PlayerText.tr("未安装 KubeJS，没有可读取的 KubeJS 配方修改记录。"));
                 }
                 MinecraftServer server = minecraft.getSingleplayerServer();
                 if (server != null) {
-                    if (server.isStopped()) throw new IllegalStateException("单机服务器已关闭，请重新进入世界。");
+                    if (server.isStopped()) throw new IllegalStateException(PlayerText.tr("单机服务器已关闭，请重新进入世界。"));
                     completeFrom(server.submit(() -> snapshot(server.getRecipeManager(), server.registryAccess(), server)), result);
                 } else {
-                    throw new IllegalStateException("远程服务器未提供 KubeJS 修改来源，无法精确筛选。");
+                    throw new IllegalStateException(PlayerText.tr("远程服务器未提供 KubeJS 修改来源，无法精确筛选。"));
                 }
             } catch (RuntimeException exception) {
                 result.completeExceptionally(exception);
@@ -97,7 +97,7 @@ public final class CurrentRecipeReader {
                             () -> new IllegalArgumentException(PlayerText.tr("当前世界找不到配方：%s", id)));
                     result.complete(createEntry(holder, minecraft.level.registryAccess(), null, false));
                 } else {
-                    throw new IllegalStateException("请先进入世界，再选择要编辑的配方。");
+                    throw new IllegalStateException(PlayerText.tr("请先进入世界，再选择要编辑的配方。"));
                 }
             } catch (RuntimeException exception) {
                 result.completeExceptionally(exception);
@@ -119,7 +119,7 @@ public final class CurrentRecipeReader {
                     RecipeHolder<?> current = manager.byKey(ResourceLocation.parse(entry.id())).orElse(null);
                     if (entry.sourceServer() != first.sourceServer() || !tracked.contains(entry.id())
                             || current == null || current.value() != entry.holder().value()) {
-                        throw new IllegalStateException("配方已重新加载，请刷新配方图。");
+                        throw new IllegalStateException(PlayerText.tr("配方已重新加载，请刷新配方图。"));
                     }
                     try {
                         JsonObject json = encode(entry);
@@ -172,7 +172,7 @@ public final class CurrentRecipeReader {
                 }
             }
         } catch (RuntimeException exception) {
-            notes.add("运行时原料列表不可用：" + detail(exception));
+            notes.add(PlayerText.tr("运行时原料列表不可用：%s", detail(exception)));
         }
         if (includeOutputs) try {
             ItemStack output = recipe.getResultItem(entry.registryAccess());
@@ -182,7 +182,7 @@ public final class CurrentRecipeReader {
                 else outputs.add(material);
             }
         } catch (RuntimeException exception) {
-            notes.add("运行时产物不可用：" + detail(exception));
+            notes.add(PlayerText.tr("运行时产物不可用：%s", detail(exception)));
         }
         return new RecipeDependencyModel.Definition(entry.id(), entry.type(), inputs, outputs,
                 String.join("；", notes), displayMaterial);
@@ -269,7 +269,7 @@ public final class CurrentRecipeReader {
         // listener is registered. With no recipe scripts, the missing snapshot means
         // there were no script-origin recipe edits, not that the reader failed.
         if (!hasKubeJsRecipeListeners()) return Set.of();
-        throw new IllegalStateException("KubeJS 配方事件已运行，但没有记录到来源信息；请查看日志中的配方来源捕获警告。");
+        throw new IllegalStateException(PlayerText.tr("KubeJS 配方事件已运行，但没有记录到来源信息；请查看日志中的配方来源捕获警告。"));
     }
 
     private static boolean hasKubeJsRecipeListeners() {
@@ -298,25 +298,25 @@ public final class CurrentRecipeReader {
                 MinecraftServer server = entry.sourceServer();
                 if (server != null) {
                     if (minecraft.getSingleplayerServer() != server || server.isStopped()) {
-                        throw new IllegalStateException("配方所属世界已关闭或切换，请刷新配方列表。");
+                        throw new IllegalStateException(PlayerText.tr("配方所属世界已关闭或切换，请刷新配方列表。"));
                     }
                     completeFrom(server.submit(() -> {
                         RecipeManager manager = server.getRecipeManager();
                         if (entry.kubeJsOrigin() && !trackedIds(manager).contains(entry.id())) {
-                            throw new IllegalStateException("此配方不再属于 KubeJS 修改，请刷新配方树。");
+                            throw new IllegalStateException(PlayerText.tr("此配方不再属于 KubeJS 修改，请刷新配方树。"));
                         }
                         RecipeHolder<?> current = manager.byKey(ResourceLocation.parse(entry.id())).orElse(null);
                         if (current == null || current.value() != entry.holder().value()) {
-                            throw new IllegalStateException("配方已重新加载，请刷新配方树后再编辑。");
+                            throw new IllegalStateException(PlayerText.tr("配方已重新加载，请刷新配方树后再编辑。"));
                         }
                         return task.get();
                     }), result);
                 } else {
-                    if (minecraft.level == null) throw new IllegalStateException("配方所属世界已关闭，请重新进入世界。");
+                    if (minecraft.level == null) throw new IllegalStateException(PlayerText.tr("配方所属世界已关闭，请重新进入世界。"));
                     RecipeHolder<?> current = minecraft.level.getRecipeManager()
                             .byKey(ResourceLocation.parse(entry.id())).orElse(null);
                     if (current == null || current.value() != entry.holder().value()) {
-                        throw new IllegalStateException("配方已重新加载，请重新从 JEI 选择后再编辑。");
+                        throw new IllegalStateException(PlayerText.tr("配方已重新加载，请重新从 JEI 选择后再编辑。"));
                     }
                     result.complete(task.get());
                 }

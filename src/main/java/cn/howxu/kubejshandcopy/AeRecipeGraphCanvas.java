@@ -1454,7 +1454,7 @@ public final class AeRecipeGraphCanvas {
                 raw.add(PlayerText.tr("可选：%s%s", (alternative.tag() ? "#" : ""), alternative.id()));
             }
         }
-        if (!node.material().constraint().isEmpty()) raw.add(PlayerText.tr("组件 / 条件约束：%s", node.material().constraint()));
+        if (!node.material().constraint().isEmpty()) raw.add(PlayerText.tr("组件 / 条件约束：%s", RecipeDependencyModel.displayConstraint(node.material().constraint())));
         if (node.recipe() != null) {
             raw.add(PlayerText.tr("配方：%s", node.recipe().id()));
             raw.add(PlayerText.tr("类型：%s", node.recipe().type()));

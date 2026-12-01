@@ -11,12 +11,15 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -44,10 +47,16 @@ public final class RecipeEditorDraftRecovery {
     public static boolean canRecover(RecipeSnippetGenerator.Type type, String originalRecipeType,
                                      RecipeDependencyModel.Definition definition, String fragment) {
         if (canRecover(type, originalRecipeType, definition)) return true;
-        JsonObject json = extractCustomRecipe(fragment);
-        if (json == null) return false;
-        String jsonType = string(json, "type", "");
         RegistryAccess registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        JsonObject json = extractCustomRecipe(fragment);
+        if (json == null) {
+            try {
+                return recover(type, originalRecipeType, "", definition, fragment, registries) != null;
+            } catch (RuntimeException ignored) {
+                return false;
+            }
+        }
+        String jsonType = string(json, "type", "");
         // A type name alone is not enough: the restore button stays off unless the document
         // loads a complete form. Incomplete JSON and fields the editor does not model return null.
         if (AdditionalRecipeCompatibility.typeFor(jsonType, json) != null) {
@@ -63,26 +72,11 @@ public final class RecipeEditorDraftRecovery {
         if (CoreCustomRecipeRecovery.handles(json)) {
             return CoreCustomRecipeRecovery.recover(json, "", registries) != null;
         }
-        RecipeSnippetGenerator.Type resolved = editorType(jsonType, json);
-        if (resolved != null && isCreateProcessing(resolved)) return createProcessingRestorable(json, resolved);
-        return resolved != null && jsonRestoresSlots(resolved);
-    }
-
-    /** Types whose native JSON is read back into editor slots even without a graph snapshot. */
-    private static boolean jsonRestoresSlots(RecipeSnippetGenerator.Type type) {
-        return type == RecipeSnippetGenerator.Type.SHAPED
-                || type == RecipeSnippetGenerator.Type.CREATE_MECHANICAL
-                || type == RecipeSnippetGenerator.Type.SHAPELESS
-                || type == RecipeSnippetGenerator.Type.SMITHING
-                || type == RecipeSnippetGenerator.Type.SMELTING
-                || type == RecipeSnippetGenerator.Type.BLASTING
-                || type == RecipeSnippetGenerator.Type.SMOKING
-                || type == RecipeSnippetGenerator.Type.STONECUTTING
-                || type == RecipeSnippetGenerator.Type.LYCHEE_ITEM_EXPLODING
-                || type == RecipeSnippetGenerator.Type.LYCHEE_ITEM_BURNING
-                || type == RecipeSnippetGenerator.Type.LYCHEE_ANVIL_CRAFTING
-                || type == RecipeSnippetGenerator.Type.EIDOLON_WORKTABLE
-                || type == RecipeSnippetGenerator.Type.CREATE_SEQUENCED_ASSEMBLY;
+        try {
+            return recover(type, originalRecipeType, "", definition, fragment, registries) != null;
+        } catch (RuntimeException ignored) {
+            return false;
+        }
     }
 
     public static RecipeEditorDraft recover(RecipeSnippetGenerator.Type type, String recipeId,
@@ -105,6 +99,10 @@ public final class RecipeEditorDraftRecovery {
         if (json != null && CoreCustomRecipeRecovery.handles(json)) {
             RecipeEditorDraft restored = CoreCustomRecipeRecovery.recover(json, recipeId, registryAccess);
             if (restored != null || definition == null) return restored;
+        }
+        if (json == null) {
+            RecipeEditorDraft helper = recoverVanillaHelper(fragment, recipeId, registryAccess);
+            if (helper != null) return helper;
         }
         RecipeSnippetGenerator.Type type = resolveEditorType(stagedType, originalRecipeType, json);
         if (type == null || type == RecipeSnippetGenerator.Type.EXISTING || registryAccess == null) {
@@ -135,11 +133,13 @@ public final class RecipeEditorDraftRecovery {
             restoreSingleResult(json, outputs, registryAccess);
         } else if (json != null && type == RecipeSnippetGenerator.Type.EIDOLON_WORKTABLE) {
             restoreWorktablePattern(json, inputs, registryAccess);
+            restoreSingleResult(json, outputs, registryAccess);
         } else if (json != null && type == RecipeSnippetGenerator.Type.SHAPELESS) {
             restoreJsonList(json.get("ingredients"), inputs, 0, registryAccess);
             restoreSingleResult(json, outputs, registryAccess);
         } else if (json != null && type == RecipeSnippetGenerator.Type.SMITHING) {
             restoreJsonFields(json, List.of("template", "base", "addition"), inputs, registryAccess);
+            restoreSingleResult(json, outputs, registryAccess);
         } else if (json != null && type == RecipeSnippetGenerator.Type.LYCHEE_ITEM_EXPLODING) {
             restoreJsonList(json.get("item_in"), inputs, 0, registryAccess);
             restoreLycheePosts(json.get("post"), outputs, registryAccess);
@@ -185,9 +185,23 @@ public final class RecipeEditorDraftRecovery {
                 return null;
             }
         }
+        if (definition == null && !hasUsableSlots(inputs, outputs)) return null;
         return new RecipeEditorDraft(type.name(), recipeId, inputs, outputs, chances,
                 cookingTime, loops, "1.0", mekFields, lycheeFields, eidolonFields, ieFields,
                 heat, assemblySteps, false, new String[0], -1, "", miInputChances);
+    }
+
+    private static boolean hasUsableSlots(RecipeEditorDraft.IngredientData[] inputs,
+                                          RecipeEditorDraft.IngredientData[] outputs) {
+        return hasPresent(inputs) && hasPresent(outputs);
+    }
+
+    private static boolean hasPresent(RecipeEditorDraft.IngredientData[] values) {
+        if (values == null) return false;
+        for (RecipeEditorDraft.IngredientData value : values) {
+            if (value != null) return true;
+        }
+        return false;
     }
 
     private static RecipeSnippetGenerator.Type resolveEditorType(RecipeSnippetGenerator.Type stagedType,
@@ -552,10 +566,9 @@ public final class RecipeEditorDraftRecovery {
             String line = pattern.get(row).getAsString();
             for (int column = 0; column < Math.min(grid, line.length()); column++) {
                 JsonElement ingredient = keys.get(String.valueOf(line.charAt(column)));
-                if (ingredient == null) continue;
-                ItemStack stack = firstItemStack(ingredient, registryAccess);
-                if (!stack.isEmpty()) target[row * grid + column] = RecipeEditorDraft.IngredientData.capture(
-                        HoveredIngredient.item(stack), registryAccess);
+                HoveredIngredient value = ingredientFromJson(ingredient, registryAccess);
+                if (value != null) target[row * grid + column] = RecipeEditorDraft.IngredientData.capture(
+                        value, registryAccess);
             }
         }
     }
@@ -569,10 +582,9 @@ public final class RecipeEditorDraftRecovery {
             String line = pattern.get(row).getAsString();
             for (int column = 0; column < Math.min(3, line.length()); column++) {
                 JsonElement ingredient = keys.get(String.valueOf(line.charAt(column)));
-                if (ingredient == null) continue;
-                ItemStack stack = firstItemStack(ingredient, registryAccess);
-                if (!stack.isEmpty()) target[row * 3 + column] = RecipeEditorDraft.IngredientData.capture(
-                        HoveredIngredient.item(stack), registryAccess);
+                HoveredIngredient value = ingredientFromJson(ingredient, registryAccess);
+                if (value != null) target[row * 3 + column] = RecipeEditorDraft.IngredientData.capture(
+                        value, registryAccess);
             }
         }
         JsonElement reagentsValue = json.get("reagents");
@@ -584,9 +596,9 @@ public final class RecipeEditorDraftRecovery {
                 for (int column = 0; column < symbols.length() && index < 4; column++) {
                     char symbol = symbols.charAt(column);
                     if (symbol != ' ') {
-                        ItemStack stack = firstItemStack(keys.get(String.valueOf(symbol)), registryAccess);
-                        if (!stack.isEmpty()) target[9 + index] = RecipeEditorDraft.IngredientData.capture(
-                                HoveredIngredient.item(stack), registryAccess);
+                        HoveredIngredient value = ingredientFromJson(keys.get(String.valueOf(symbol)), registryAccess);
+                        if (value != null) target[9 + index] = RecipeEditorDraft.IngredientData.capture(
+                                value, registryAccess);
                     }
                     index++;
                 }
@@ -601,10 +613,11 @@ public final class RecipeEditorDraftRecovery {
         java.util.Arrays.fill(target, null);
         int index = 0;
         for (String field : fields) {
-            if (index >= target.length || !json.has(field)) continue;
-            ItemStack stack = firstItemStack(json.get(field), registryAccess);
-            if (!stack.isEmpty()) target[index] = RecipeEditorDraft.IngredientData.capture(
-                    HoveredIngredient.item(stack), registryAccess);
+            if (index >= target.length) break;
+            if (json.has(field)) {
+                HoveredIngredient value = ingredientFromJson(json.get(field), registryAccess);
+                if (value != null) target[index] = RecipeEditorDraft.IngredientData.capture(value, registryAccess);
+            }
             index++;
         }
     }
@@ -617,9 +630,8 @@ public final class RecipeEditorDraftRecovery {
         int slot = firstSlot;
         for (JsonElement element : elements) {
             if (slot >= target.length) break;
-            ItemStack stack = firstItemStack(element, registryAccess);
-            if (!stack.isEmpty()) target[slot] = RecipeEditorDraft.IngredientData.capture(
-                    HoveredIngredient.item(stack), registryAccess);
+            HoveredIngredient ingredient = ingredientFromJson(element, registryAccess);
+            if (ingredient != null) target[slot] = RecipeEditorDraft.IngredientData.capture(ingredient, registryAccess);
             slot++;
         }
     }
@@ -657,7 +669,284 @@ public final class RecipeEditorDraftRecovery {
         }
     }
 
-    private static ItemStack firstItemStack(JsonElement element, RegistryAccess registryAccess) {
+    private static final List<String> VANILLA_HELPERS = List.of(
+            "shaped", "shapeless", "smelting", "blasting", "smoking", "stonecutting", "smithing");
+
+    private static RecipeEditorDraft recoverVanillaHelper(String fragment, String recipeId,
+                                                          RegistryAccess registryAccess) {
+        if (fragment == null || registryAccess == null) return null;
+        String method = null;
+        int found = -1;
+        for (String name : VANILLA_HELPERS) {
+            String token = "event." + name + "(";
+            int at = fragment.indexOf(token);
+            if (at >= 0 && (found < 0 || at < found)) {
+                found = at;
+                method = name;
+            }
+        }
+        if (method == null) return null;
+        int open = fragment.indexOf('(', found);
+        int close = matchingParen(fragment, open);
+        if (close < 0) return null;
+        List<String> args = splitArguments(fragment.substring(open + 1, close));
+        Chain chain = readChain(fragment, close + 1);
+        String id = recipeId == null || recipeId.isBlank() ? chain.id() : recipeId;
+        RecipeEditorDraft.IngredientData[] inputs = new RecipeEditorDraft.IngredientData[81];
+        RecipeEditorDraft.IngredientData[] outputs = new RecipeEditorDraft.IngredientData[12];
+        double[] chances = new double[12];
+        Arrays.fill(chances, 1.0);
+        RecipeSnippetGenerator.Type type;
+        String cookingTime = chain.cookingTime() == null ? "200" : chain.cookingTime();
+        switch (method) {
+            case "shaped" -> {
+                if (args.size() < 3) return null;
+                if (!storeIngredient(outputs, 0, ingredientFromExpression(args.get(0), registryAccess), registryAccess)) {
+                    return null;
+                }
+                if (!restoreHelperShaped(args.get(1), args.get(2), inputs, registryAccess) || !hasPresent(inputs)) {
+                    return null;
+                }
+                type = RecipeSnippetGenerator.Type.SHAPED;
+            }
+            case "shapeless" -> {
+                if (args.size() < 2) return null;
+                if (!storeIngredient(outputs, 0, ingredientFromExpression(args.get(0), registryAccess), registryAccess)) {
+                    return null;
+                }
+                List<String> ingredients = parseJsArray(args.get(1));
+                int slot = 0;
+                for (String ingredient : ingredients) {
+                    if (slot >= 9) break;
+                    if (storeIngredient(inputs, slot, ingredientFromExpression(ingredient, registryAccess), registryAccess)) {
+                        slot++;
+                    }
+                }
+                if (slot == 0) return null;
+                type = RecipeSnippetGenerator.Type.SHAPELESS;
+            }
+            case "smelting", "blasting", "smoking", "stonecutting" -> {
+                if (args.size() < 2) return null;
+                if (!storeIngredient(outputs, 0, ingredientFromExpression(args.get(0), registryAccess), registryAccess)
+                        || !storeIngredient(inputs, 0, ingredientFromExpression(args.get(1), registryAccess), registryAccess)) {
+                    return null;
+                }
+                type = switch (method) {
+                    case "smelting" -> RecipeSnippetGenerator.Type.SMELTING;
+                    case "blasting" -> RecipeSnippetGenerator.Type.BLASTING;
+                    case "smoking" -> RecipeSnippetGenerator.Type.SMOKING;
+                    default -> RecipeSnippetGenerator.Type.STONECUTTING;
+                };
+            }
+            case "smithing" -> {
+                if (args.size() < 4) return null;
+                if (!storeIngredient(outputs, 0, ingredientFromExpression(args.get(0), registryAccess), registryAccess)) {
+                    return null;
+                }
+                for (int index = 0; index < 3; index++) {
+                    if (!storeIngredient(inputs, index, ingredientFromExpression(args.get(index + 1), registryAccess), registryAccess)) {
+                        return null;
+                    }
+                }
+                type = RecipeSnippetGenerator.Type.SMITHING;
+            }
+            default -> {
+                return null;
+            }
+        }
+        String[] mekFields = {"", "1", "", "1", "", "1", ""};
+        String[] lycheeFields = {"", "", "1", "1"};
+        String[] eidolonFields = {"0", "1", "false", "", "", "", "", "", "0", "0", "0", "0"};
+        String[] ieFields = new String[8];
+        Arrays.fill(ieFields, "");
+        double[] miInputChances = new double[13];
+        Arrays.fill(miInputChances, 1.0);
+        return new RecipeEditorDraft(type.name(), id, inputs, outputs, chances,
+                cookingTime, "5", "1.0", mekFields, lycheeFields, eidolonFields, ieFields,
+                0, new RecipeEditorDraft.AssemblyStepData[0], false, new String[0], -1, "", miInputChances);
+    }
+
+    private static boolean restoreHelperShaped(String rowsRaw, String keysRaw,
+                                               RecipeEditorDraft.IngredientData[] target,
+                                               RegistryAccess registryAccess) {
+        List<String> rows = parseJsArray(rowsRaw);
+        Map<String, String> keys = parseJsObject(keysRaw);
+        if (rows.isEmpty() || keys.isEmpty()) return false;
+        Arrays.fill(target, null);
+        for (int row = 0; row < Math.min(3, rows.size()); row++) {
+            String rawRow = rows.get(row).trim();
+            String line = stringLiteral(rawRow);
+            if (line == null) line = rawRow;
+            for (int column = 0; column < Math.min(3, line.length()); column++) {
+                String symbol = String.valueOf(line.charAt(column));
+                if (symbol.isBlank() || !keys.containsKey(symbol)) continue;
+                storeIngredient(target, row * 3 + column,
+                        ingredientFromExpression(keys.get(symbol), registryAccess), registryAccess);
+            }
+        }
+        return true;
+    }
+
+    private static boolean storeIngredient(RecipeEditorDraft.IngredientData[] target, int slot,
+                                           HoveredIngredient value, RegistryAccess registryAccess) {
+        if (value == null || slot < 0 || slot >= target.length) return false;
+        RecipeEditorDraft.IngredientData captured = RecipeEditorDraft.IngredientData.capture(value, registryAccess);
+        if (captured == null) return false;
+        target[slot] = captured;
+        return true;
+    }
+
+    private static List<String> parseJsArray(String raw) {
+        if (raw == null) return List.of();
+        String body = raw.trim();
+        if (body.startsWith("[") && body.endsWith("]") && body.length() >= 2) {
+            body = body.substring(1, body.length() - 1);
+        }
+        List<String> values = new ArrayList<>();
+        for (String part : splitArguments(body)) {
+            if (!part.isBlank()) values.add(part);
+        }
+        return values;
+    }
+
+    private static Map<String, String> parseJsObject(String raw) {
+        Map<String, String> values = new LinkedHashMap<>();
+        if (raw == null) return values;
+        String body = raw.trim();
+        if (body.startsWith("{") && body.endsWith("}") && body.length() >= 2) {
+            body = body.substring(1, body.length() - 1);
+        }
+        for (String part : splitArguments(body)) {
+            int colon = topLevelColon(part);
+            if (colon < 0) continue;
+            String key = part.substring(0, colon).trim();
+            String value = part.substring(colon + 1).trim();
+            String literal = stringLiteral(key);
+            if (literal != null) key = literal;
+            if (!key.isEmpty()) values.put(key, value);
+        }
+        return values;
+    }
+
+    private static int topLevelColon(String text) {
+        char quote = 0;
+        boolean escaped = false;
+        for (int index = 0; index < text.length(); index++) {
+            char character = text.charAt(index);
+            if (quote != 0) {
+                if (escaped) escaped = false;
+                else if (character == '\\') escaped = true;
+                else if (character == quote) quote = 0;
+                continue;
+            }
+            if (character == '\'' || character == '"' || character == '`') quote = character;
+            else if (character == ':') return index;
+        }
+        return -1;
+    }
+
+    private static Chain readChain(String fragment, int start) {
+        String id = "";
+        String cookingTime = null;
+        int index = start;
+        while (index < fragment.length()) {
+            char character = fragment.charAt(index);
+            if (Character.isWhitespace(character) || character == ';') {
+                index++;
+                continue;
+            }
+            if (character != '.') break;
+            int nameStart = index + 1;
+            int nameEnd = nameStart;
+            while (nameEnd < fragment.length() && Character.isJavaIdentifierPart(fragment.charAt(nameEnd))) nameEnd++;
+            if (nameEnd == nameStart) break;
+            int open = fragment.indexOf('(', nameEnd);
+            if (open < 0) break;
+            int close = matchingParen(fragment, open);
+            if (close < 0) break;
+            String name = fragment.substring(nameStart, nameEnd);
+            List<String> args = splitArguments(fragment.substring(open + 1, close));
+            if ("id".equals(name) && !args.isEmpty()) {
+                String literal = stringLiteral(args.getFirst().trim());
+                if (literal != null) id = literal;
+            } else if ("cookingTime".equals(name) && !args.isEmpty()) {
+                try {
+                    cookingTime = Integer.toString(Math.max(1, Integer.parseInt(args.getFirst().trim())));
+                } catch (NumberFormatException ignored) {
+                }
+            }
+            index = close + 1;
+        }
+        return new Chain(id, cookingTime);
+    }
+
+    private static HoveredIngredient ingredientFromJson(JsonElement element, RegistryAccess registryAccess) {
+        if (element == null || element.isJsonNull()) return null;
+        if (element.isJsonArray()) {
+            for (JsonElement choice : element.getAsJsonArray()) {
+                HoveredIngredient value = ingredientFromJson(choice, registryAccess);
+                if (value != null) return value;
+            }
+            return null;
+        }
+        if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()) {
+            String value = element.getAsString();
+            if (value.startsWith("#")) return tagIngredient(value);
+            ItemStack stack = firstItemStack(element, registryAccess);
+            return stack.isEmpty() ? null : HoveredIngredient.item(stack);
+        }
+        if (element.isJsonObject()) {
+            JsonElement tag = element.getAsJsonObject().get("tag");
+            if (tag != null && tag.isJsonPrimitive() && tag.getAsJsonPrimitive().isString()
+                    && !element.getAsJsonObject().has("item") && !element.getAsJsonObject().has("id")) {
+                return tagIngredient(tag.getAsString());
+            }
+        }
+        ItemStack stack = firstItemStack(element, registryAccess);
+        return stack.isEmpty() ? null : HoveredIngredient.item(stack);
+    }
+
+    private static HoveredIngredient ingredientFromExpression(String raw, RegistryAccess registryAccess) {
+        if (raw == null) return null;
+        String value = raw.trim();
+        if (value.isEmpty()) return null;
+        String unquoted = stringLiteral(value);
+        if (unquoted != null && unquoted.startsWith("#")) return tagIngredient(unquoted);
+        ItemExpression expression = itemExpression(value);
+        if (expression != null) {
+            String item = expression.value();
+            if (item.startsWith("#")) return tagIngredient(item);
+            ItemStack stack = parseKubeJsItem(item, registryAccess);
+            if (stack.isEmpty()) {
+                ResourceLocation id = ResourceLocation.tryParse(item);
+                if (id != null && BuiltInRegistries.ITEM.containsKey(id)) {
+                    stack = new ItemStack(BuiltInRegistries.ITEM.get(id));
+                }
+            }
+            if (stack.isEmpty()) return null;
+            if (expression.count() != null && !hasCountPrefix(item)) stack.setCount(expression.count());
+            return HoveredIngredient.item(stack);
+        }
+        try {
+            return ingredientFromJson(JsonParser.parseString(value), registryAccess);
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    private static HoveredIngredient tagIngredient(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        String tag = raw.startsWith("#") ? raw.substring(1) : raw;
+        if (ResourceLocation.tryParse(tag) == null) return null;
+        ItemStack stack = firstTagStack(tag);
+        if (stack.isEmpty()) stack = new ItemStack(Items.STONE);
+        return HoveredIngredient.tag(stack, tag);
+    }
+
+    private record Chain(String id, String cookingTime) {
+    }
+
+        private static ItemStack firstItemStack(JsonElement element, RegistryAccess registryAccess) {
         if (element == null || element.isJsonNull()) return ItemStack.EMPTY;
         if (element.isJsonArray()) {
             for (JsonElement choice : element.getAsJsonArray()) {
@@ -826,6 +1115,7 @@ public final class RecipeEditorDraftRecovery {
     private static ItemExpression itemExpression(String expression) {
         String value = expression.trim();
         Integer count = null;
+        boolean unwrapped = false;
         while (value.startsWith("Item.of(") || value.startsWith("Ingredient.of(")) {
             int open = value.indexOf('(');
             int close = matchingParen(value, open);
@@ -842,10 +1132,14 @@ public final class RecipeEditorDraftRecovery {
                 }
             }
             value = literal;
+            unwrapped = true;
         }
-        String literal = stringLiteral(value);
-        if (literal == null) return null;
-        return new ItemExpression(literal, count);
+        if (!unwrapped) {
+            String literal = stringLiteral(value);
+            if (literal == null) return null;
+            value = literal;
+        }
+        return new ItemExpression(value, count);
     }
 
     static ItemStack parseKubeJsItem(String value, RegistryAccess registryAccess) {

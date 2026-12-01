@@ -772,6 +772,33 @@ public final class RecipeDependencyModel {
         return compatible(need, output, (a, b) -> a.tag() == b.tag() && a.id().equals(b.id()));
     }
 
+    /** Translate internal constraint tokens for display only; matching still uses the raw string. */
+    public static String displayConstraint(String constraint) {
+        if (constraint == null || constraint.isBlank()) return "";
+        String text = constraint;
+        String[][] tokens = {
+                {"无固定产出代表:", PlayerText.tr("无固定产出代表:")},
+                {"复合谓词代表:", PlayerText.tr("复合谓词代表:")},
+                {"复杂材料代表:", PlayerText.tr("复杂材料代表:")},
+                {"配方材料未识别:", PlayerText.tr("配方材料未识别:")},
+                {"未建模条件:", PlayerText.tr("未建模条件:")},
+                {"条件物品:", PlayerText.tr("条件物品:")},
+                {"物品组件:", PlayerText.tr("物品组件:")},
+                {"从配方材料提取的示意图标，不代表实际产物。", PlayerText.tr("从配方材料提取的示意图标，不代表实际产物。")},
+                {"按配方 ID 找到同 ID 物品；仅作图标，不代表配方产物。", PlayerText.tr("按配方 ID 找到同 ID 物品；仅作图标，不代表配方产物。")},
+                {"按配方 ID 找到同 ID 流体；仅作图标，不代表配方产物。", PlayerText.tr("按配方 ID 找到同 ID 流体；仅作图标，不代表配方产物。")},
+                {"尚未提取到具体材料，请查看此配方的完整定义。", PlayerText.tr("尚未提取到具体材料，请查看此配方的完整定义。")}
+        };
+        for (String[] token : tokens) {
+            int at = 0;
+            while ((at = text.indexOf(token[0], at)) >= 0) {
+                text = text.substring(0, at) + token[1] + text.substring(at + token[0].length());
+                at += token[1].length();
+            }
+        }
+        return text;
+    }
+
     /** Returns a registered item/fluid icon for display without changing recipe matching semantics. */
     public static Material displayRepresentative(Material material) {
         if (material == null) return null;
