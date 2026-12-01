@@ -114,10 +114,15 @@ final class WorkshopWidgets {
         return Minecraft.getInstance().font;
     }
 
+    /** Muted but readable text on the dark workshop chrome. */
+    static final int LABEL_ON_DARK = 0xFFD5D8E2;
+    static final int HINT_ON_DARK = 0xFFB4B9C6;
+
     static String clipped(String text, int width) {
         if (width <= 0) return "";
         Font font = font();
-        return font.width(text) <= width ? text : font.plainSubstrByWidth(text, Math.max(1, width - 8)) + "…";
+        if (font.width(text) <= width) return text;
+        return font.plainSubstrByWidth(text, Math.max(0, width - font.width("…"))) + "…";
     }
 
     /** UIElement that paints with the vanilla GuiGraphics already transformed by ModularUI. */
@@ -145,7 +150,13 @@ final class WorkshopWidgets {
         @Override
         public void drawBackgroundAdditional(GUIContext guiContext) {
             if (painter != null) {
-                painter.accept(guiContext.graphics);
+                // ModularUI paints in window space (backgrounds use getPositionX/Y).
+                // Painters should use element-local coordinates.
+                var graphics = guiContext.graphics;
+                graphics.pose().pushPose();
+                graphics.pose().translate(getPositionX(), getPositionY(), 0);
+                painter.accept(graphics);
+                graphics.pose().popPose();
             }
         }
     }

@@ -823,9 +823,9 @@ public final class RecipeCreatorOverlay {
             int centerY = (previewTop + previewBottom) / 2;
             drawCentered(font, graphics, tr("stage.empty"), x + 16, centerY - 18, stageWidth() - 32, COLOR_TEXT);
             drawCentered(font, graphics, clipped(font, tr("stage.empty_hint1"), stageWidth() - 32), x + 16, centerY + 2,
-                    stageWidth() - 32, COLOR_SECONDARY);
+                    stageWidth() - 32, WorkshopWidgets.HINT_ON_DARK);
             drawCentered(font, graphics, clipped(font, tr("stage.empty_hint2"), stageWidth() - 32), x + 16, centerY + 17,
-                    stageWidth() - 32, COLOR_SECONDARY);
+                    stageWidth() - 32, WorkshopWidgets.HINT_ON_DARK);
             return;
         }
         List<String> lines = stagePreviewLines(font);

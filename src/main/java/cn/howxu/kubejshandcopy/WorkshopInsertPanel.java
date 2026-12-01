@@ -45,6 +45,8 @@ final class WorkshopInsertPanel {
     void attach(UIElement parent) {
         if (built) return;
         built = true;
+        WorkshopWidgets.clip(root);
+        WorkshopWidgets.clip(canvas);
         canvas.setAllowHitTest(true);
         canvas.addEventListener(UIEvents.MOUSE_DOWN, event -> {
             RecipeCreatorOverlay.clickInsertCanvas(event.x - RecipeCreatorOverlay.uiEditorOffsetX(), event.y, event.button);

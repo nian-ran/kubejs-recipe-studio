@@ -51,6 +51,8 @@ final class WorkshopTreePanel {
     void attach(UIElement parent) {
         if (built) return;
         built = true;
+        WorkshopWidgets.clip(root);
+        WorkshopWidgets.clip(canvas);
         canvas.setAllowHitTest(true);
         canvas.addEventListener(UIEvents.MOUSE_DOWN, event -> {
             click(event.x, event.y, event.button);

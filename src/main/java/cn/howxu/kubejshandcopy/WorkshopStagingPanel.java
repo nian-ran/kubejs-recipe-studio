@@ -89,9 +89,10 @@ final class WorkshopStagingPanel {
         int height = Math.max(1, panelHeight - 42);
         WorkshopWidgets.abs(root, RecipeCreatorOverlay.uiStageLeft(), 42, width, height);
         WorkshopWidgets.abs(body, 0, 0, width, height);
-        countLabel.setText(WorkshopWidgets.clipped(RecipeCreatorOverlay.stageCountText(), width - 20));
-        countLabel.textStyle(style -> style.textColor(Ae2UiStyle.SECONDARY));
-        WorkshopWidgets.abs(countLabel, 10, 7, Math.max(1, width - 20), 9);
+        String countText = RecipeCreatorOverlay.stageCountText();
+        countLabel.setText(WorkshopWidgets.clipped(countText, width - 20));
+        countLabel.textStyle(style -> style.textColor(WorkshopWidgets.LABEL_ON_DARK).adaptiveWidth(false));
+        WorkshopWidgets.abs(countLabel, 10, 5, Math.max(1, width - 20), 14);
         wrapperButton.setText(RecipeCreatorOverlay.stageWrapperLabel());
         WorkshopWidgets.abs(wrapperButton, 10, 23, Math.max(1, width - 20), 22);
         filterButton.setText(RecipeCreatorOverlay.stageFilterLabel());
@@ -101,10 +102,13 @@ final class WorkshopStagingPanel {
         insertButton.setDisplay(showFileActions);
         reloadButton.setDisplay(showFileActions);
         if (showFileActions) {
-            openFileButton.setText(Component.translatable("screen.kubejs_hand_copy.stage.open_recipe_file").getString());
-            insertButton.setText(Component.translatable("screen.kubejs_hand_copy.stage.insert_recipe_file").getString());
-            reloadButton.setText(RecipeCreatorOverlay.chromeText("stage.reload"));
             int aw = RecipeCreatorOverlay.stageActionW();
+            int labelW = Math.max(1, aw - 4);
+            openFileButton.setText(WorkshopWidgets.clipped(
+                    Component.translatable("screen.kubejs_hand_copy.stage.open_recipe_file").getString(), labelW));
+            insertButton.setText(WorkshopWidgets.clipped(
+                    Component.translatable("screen.kubejs_hand_copy.stage.insert_recipe_file").getString(), labelW));
+            reloadButton.setText(WorkshopWidgets.clipped(RecipeCreatorOverlay.chromeText("stage.reload"), labelW));
             WorkshopWidgets.abs(openFileButton, RecipeCreatorOverlay.stageActionXUi(0), 77, aw, 22);
             WorkshopWidgets.abs(insertButton, RecipeCreatorOverlay.stageActionXUi(1), 77, aw, 22);
             WorkshopWidgets.abs(reloadButton, RecipeCreatorOverlay.stageActionXUi(2), 77, aw, 22);
@@ -120,15 +124,16 @@ final class WorkshopStagingPanel {
             }
             WorkshopWidgets.abs(searchField, 11, previewTop + 2, Math.max(1, width - 22), 18);
         }
-        copyButton.setText(RecipeCreatorOverlay.stageCopyLabel());
-        organizeButton.setText(RecipeCreatorOverlay.stageOrganizeLabel());
-        undoButton.setText(RecipeCreatorOverlay.stageUndoLabel());
-        manageButton.setText(RecipeCreatorOverlay.chromeText("stage.manage"));
-        clearButton.setText(RecipeCreatorOverlay.chromeText("stage.clear"));
         int fw = RecipeCreatorOverlay.stageFooterActionW();
-        WorkshopWidgets.abs(copyButton, RecipeCreatorOverlay.stageFooterActionXUi(0), height - 28, fw, 22);
-        WorkshopWidgets.abs(organizeButton, RecipeCreatorOverlay.stageFooterActionXUi(1), height - 28, fw, 22);
         int aw = RecipeCreatorOverlay.stageActionW();
+        copyButton.setText(WorkshopWidgets.clipped(RecipeCreatorOverlay.stageCopyLabel(), Math.max(1, fw - 4)));
+        organizeButton.setText(WorkshopWidgets.clipped(RecipeCreatorOverlay.stageOrganizeLabel(), Math.max(1, fw - 4)));
+        undoButton.setText(WorkshopWidgets.clipped(RecipeCreatorOverlay.stageUndoLabel(), Math.max(1, aw - 4)));
+        manageButton.setText(WorkshopWidgets.clipped(RecipeCreatorOverlay.chromeText("stage.manage"), Math.max(1, aw - 4)));
+        clearButton.setText(WorkshopWidgets.clipped(RecipeCreatorOverlay.chromeText("stage.clear"), Math.max(1, aw - 4)));
+        // Body is at y=42, so height-70 is window y = panelHeight-70 (same as the original footer).
+        WorkshopWidgets.abs(copyButton, RecipeCreatorOverlay.stageFooterActionXUi(0), height - 70, fw, 22);
+        WorkshopWidgets.abs(organizeButton, RecipeCreatorOverlay.stageFooterActionXUi(1), height - 70, fw, 22);
         WorkshopWidgets.abs(undoButton, RecipeCreatorOverlay.stageActionXUi(0), height - 42, aw, 22);
         WorkshopWidgets.abs(manageButton, RecipeCreatorOverlay.stageActionXUi(1), height - 42, aw, 22);
         WorkshopWidgets.abs(clearButton, RecipeCreatorOverlay.stageActionXUi(2), height - 42, aw, 22);

@@ -48,6 +48,8 @@ final class WorkshopEditorPanel {
     void attach(UIElement parent) {
         if (built) return;
         built = true;
+        WorkshopWidgets.clip(root);
+        WorkshopWidgets.clip(canvas);
         canvas.setAllowHitTest(true);
         canvas.addEventListener(UIEvents.MOUSE_DOWN, event -> {
             RecipeCreatorOverlay.clickEditorForm(

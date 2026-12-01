@@ -151,7 +151,7 @@ final class WorkshopTypeListPanel {
             emptyLabel.setText(favoritesOnly
                     ? RecipeCreatorOverlay.chromeText("type.empty_favorites")
                     : RecipeCreatorOverlay.chromeText("type.empty_search"));
-            emptyLabel.textStyle(style -> style.textColor(Ae2UiStyle.SECONDARY));
+            emptyLabel.textStyle(style -> style.textColor(WorkshopWidgets.HINT_ON_DARK));
             WorkshopWidgets.abs(emptyLabel, 18, listTop + 10, formWidth - 40, 12);
         }
 
@@ -173,15 +173,16 @@ final class WorkshopTypeListPanel {
         String help = visibleTypes.isEmpty() && matching > 0
                 ? RecipeCreatorOverlay.chromeText("type.help_collapsed")
                 : RecipeCreatorOverlay.chromeText("type.help");
-        int countW = Math.max(40, WorkshopWidgets.font().width(countText));
+        int countW = WorkshopWidgets.font().width(countText);
+        int helpW = Math.max(1, formWidth - 16 - 16 - countW - 12);
         helpLabel.setAllowHitTest(false);
-        helpLabel.setText(WorkshopWidgets.clipped(help, Math.max(1, formWidth - 32 - countW - 12)));
-        helpLabel.textStyle(style -> style.textColor(Ae2UiStyle.SECONDARY));
+        helpLabel.setText(WorkshopWidgets.clipped(help, helpW));
+        helpLabel.textStyle(style -> style.textColor(WorkshopWidgets.HINT_ON_DARK).adaptiveWidth(false));
         countLabel.setAllowHitTest(false);
         countLabel.setText(countText);
-        countLabel.textStyle(style -> style.textColor(Ae2UiStyle.SECONDARY));
-        WorkshopWidgets.abs(helpLabel, 16, panelHeight - 42 - 31, Math.max(1, formWidth - 32 - countW - 12), 9);
-        WorkshopWidgets.abs(countLabel, formWidth - 16 - countW, panelHeight - 42 - 31, countW, 9);
+        countLabel.textStyle(style -> style.textColor(WorkshopWidgets.HINT_ON_DARK).adaptiveWidth(false));
+        WorkshopWidgets.abs(helpLabel, 16, panelHeight - 42 - 31, helpW, 12);
+        WorkshopWidgets.abs(countLabel, formWidth - 16 - countW, panelHeight - 42 - 31, countW, 12);
     }
 
     private void rebuildList(List<RecipeCreatorOverlay.TypeGroupLayout> groups, int listWidth, int listHeight) {
