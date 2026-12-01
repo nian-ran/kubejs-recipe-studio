@@ -62,6 +62,7 @@ public final class RecipeCreatorOverlay {
     private static final int ZOOM_BUTTON_WIDTH = 32;
     private static final int ZOOM_RESET_WIDTH = 50;
     private static final WorkshopModularChrome workshopChrome = new WorkshopModularChrome();
+    private static final WorkshopScreenOverlays workshopScreenOverlays = new WorkshopScreenOverlays();
     private static final int OLD_RECIPE_CHECKBOX_WIDTH = 76;
     private static final int OLD_RECIPE_SELECT_WIDTH = 70;
     private static final int OLD_RECIPE_CLEAR_WIDTH = 20;
@@ -257,6 +258,12 @@ public final class RecipeCreatorOverlay {
     private static long lastStageDividerClickMillis;
     private static boolean stageDividerDragging;
     private static boolean ldlibStageSearch = true;
+    private static boolean ldlibEditorDecorations;
+    private static int ldlibFocusCount;
+    private static int scaledMouseX;
+    private static int scaledMouseY;
+    private static int screenMouseX;
+    private static int screenMouseY;
     private static int stageDividerDragOffset;
     private static float uiScale = 1.0F;
     private static boolean treeFullscreen;
@@ -278,7 +285,7 @@ public final class RecipeCreatorOverlay {
                 || ieFieldFocused >= 0 || stageSearchFocused || typeSearchFocused
                 || (sequenceItemIdBox != null && sequenceItemIdBox.isFocused())
                 || (sequenceItemNameBox != null && sequenceItemNameBox.isFocused())
-                || currentRecipePanel.hasTextFocus() || scriptInsertPanel.hasTextFocus()
+                || currentRecipePanel.hasTextFocus() || scriptInsertPanel.hasTextFocus() || ldlibTextFocused()
                 || (jei != null && jei.getIngredientListOverlay().hasKeyboardFocus());
     }
 
@@ -449,6 +456,7 @@ public final class RecipeCreatorOverlay {
             Minecraft.getInstance().setScreen(creator.parentScreen());
         }
         workshopChrome.release();
+        workshopScreenOverlays.release();
     }
 
     public static void tick() {
@@ -463,13 +471,13 @@ public final class RecipeCreatorOverlay {
         }
         if (screen != owner) {
             if (selectingInputTag) {
-                drawInputTagPicker(screen, graphics, mouseX, mouseY);
+                workshopScreenOverlays.renderTagPicker(screen, graphics, mouseX, mouseY, partialTick);
                 return;
             }
             if (isJeiRecipeScreen(screen)) {
                 jeiSelectionScreenSeen = selectingOldRecipe
                         || jeiRecipeSelectionAction != JeiRecipeSelectionAction.NONE;
-                if (jeiSelectionScreenSeen) drawOldRecipeSelectionHint(screen, graphics, mouseX, mouseY);
+                if (jeiSelectionScreenSeen) workshopScreenOverlays.renderJeiHint(screen, graphics, mouseX, mouseY, partialTick);
                 return;
             }
             if (selectingOldRecipe || jeiRecipeSelectionAction != JeiRecipeSelectionAction.NONE) return;
@@ -492,13 +500,11 @@ public final class RecipeCreatorOverlay {
 
         layout(screen);
         Font font = Minecraft.getInstance().font;
+        screenMouseX = mouseX;
+        screenMouseY = mouseY;
         if (currentRecipePanel.isOpen() && treeFullscreen) {
             currentRecipePanel.setStagedRecipes(recipeTreeStagedEntries());
-            PoseStack fullscreenPose = graphics.pose();
-            fullscreenPose.pushPose();
-            fullscreenPose.translate(0.0F, 0.0F, 5000.0F);
-            currentRecipePanel.render(graphics, font, 0, 0, screenWidth(screen), screenHeight(screen), mouseX, mouseY);
-            fullscreenPose.popPose();
+            workshopScreenOverlays.renderTreeFullscreen(screen, graphics, mouseX, mouseY, partialTick);
             return;
         }
         PoseStack pose = graphics.pose();
@@ -506,8 +512,8 @@ public final class RecipeCreatorOverlay {
         pose.translate(0.0F, 0.0F, 5000.0F);
         pose.scale(uiScale, uiScale, 1.0F);
 
-        int scaledMouseX = (int) (mouseX / uiScale);
-        int scaledMouseY = (int) (mouseY / uiScale);
+        scaledMouseX = (int) (mouseX / uiScale);
+        scaledMouseY = (int) (mouseY / uiScale);
         workshopChrome.render(graphics, mouseX, mouseY, partialTick,
                 Math.max(1, Math.round(screenWidth(screen) / uiScale)),
                 Math.max(1, Math.round(screenHeight(screen) / uiScale)),
@@ -518,23 +524,18 @@ public final class RecipeCreatorOverlay {
         editorPose.translate(editorLeft() - left, 0, 0);
         int editorMouseX = scaledMouseX - (editorLeft() - left);
         if (currentRecipePanel.isOpen()) {
-            currentRecipePanel.setStagedRecipes(recipeTreeStagedEntries());
-            currentRecipePanel.render(graphics, font, left, top, formWidth(), panelHeight,
-                    editorMouseX, scaledMouseY);
+            // Recipe tree is drawn by WorkshopModularChrome via LDLib2 widgets.
         } else if (scriptInsertPanel.isOpen()) {
-            scriptInsertPanel.render(graphics, font, left, top, formWidth(), panelHeight,
-                    editorMouseX, scaledMouseY, filteredStagedRecipes().size(), includeEventWrapper);
+            // Script insert is drawn by WorkshopModularChrome via LDLib2 widgets.
         } else if (page == Page.TYPE_SELECT) {
             // Type list is drawn by WorkshopModularChrome via LDLib2 widgets.
         } else {
-            drawEditor(graphics, font, editorMouseX, scaledMouseY);
+            // Editor form is drawn by WorkshopModularChrome via LDLib2 widgets.
         }
         editorPose.popPose();
-        // Reload toast is drawn by WorkshopModularChrome via LDLib2 widgets.
-        if (registeringSequenceItem) drawSequenceItemRegistration(graphics, font, scaledMouseX, scaledMouseY);
-        if (choosingSequenceDefaultItem) drawSequenceDefaultPicker(graphics, font, scaledMouseX, scaledMouseY);
+        // Reload toast and sequence dialogs are drawn by WorkshopModularChrome via LDLib2 widgets.
         pose.popPose();
-        if (selectingInputTag) drawInputTagPicker(screen, graphics, mouseX, mouseY);
+        if (selectingInputTag) workshopScreenOverlays.renderTagPicker(screen, graphics, mouseX, mouseY, partialTick);
     }
 
     public static void reportScriptReloadResult(String message, boolean success) {
@@ -1034,6 +1035,11 @@ public final class RecipeCreatorOverlay {
 
     private static void drawRecipeIdField(GuiGraphics graphics, Font font, int x, int y, int width, int height,
                                           int mouseX, int mouseY) {
+        if (ldlibEditorDecorations) {
+            WorkshopEditorPanel.recordField("recipe_id", x, y, width, height, recipeId,
+                    RecipeCreatorOverlay::applyEditorRecipeId);
+            return;
+        }
         ensureRecipeIdBox(font);
         Ae2UiStyle.positionTextField(recipeIdBox, x, y, width, height);
         Ae2UiStyle.drawTextFieldBackground(graphics, x, y, width, height, recipeIdBox.isFocused());
@@ -1049,6 +1055,10 @@ public final class RecipeCreatorOverlay {
     private static void drawEditorTextField(GuiGraphics graphics, Font font, String key, String value,
                                             Consumer<String> setter, Predicate<String> filter,
                                             int x, int y, int width, int height, int mouseX, int mouseY) {
+        if (ldlibEditorDecorations) {
+            WorkshopEditorPanel.recordField(key, x, y, width, height, value, setter);
+            return;
+        }
         EditBox box = editorTextFields.get(key);
         if (box == null) {
             box = new EditBox(font, 0, 0, 100, 12, Component.literal(key));
@@ -1092,6 +1102,7 @@ public final class RecipeCreatorOverlay {
     private static void clearRecipeInputFocus() {
         clearRecipeIdFocus();
         clearEditorTextFieldFocus();
+        workshopChrome.blurEditorFields();
     }
 
     private static void focusEditorTextField(String key, double mouseX, double mouseY) {
@@ -3244,7 +3255,7 @@ public final class RecipeCreatorOverlay {
         return left + formWidth() - 174;
     }
 
-    private static List<ItemStack> sequenceDefaultItems() {
+    static List<ItemStack> sequenceDefaultItems() {
         List<ItemStack> items = new ArrayList<>();
         for (String value : CREATE_SEQUENCE_DEFAULT_ITEMS) {
             ResourceLocation id = ResourceLocation.tryParse(value);
@@ -3255,8 +3266,8 @@ public final class RecipeCreatorOverlay {
         return items;
     }
 
-    private static int sequenceDefaultPickerX() { return left + Math.max(14, (panelWidth - 280) / 2); }
-    private static int sequenceDefaultPickerY() { return top + Math.max(58, (panelHeight - 130) / 2); }
+    static int sequenceDefaultPickerX() { return left + Math.max(14, (panelWidth - 280) / 2); }
+    static int sequenceDefaultPickerY() { return top + Math.max(58, (panelHeight - 130) / 2); }
 
     private static void drawSequenceDefaultPicker(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
         int x = sequenceDefaultPickerX(), y = sequenceDefaultPickerY();
@@ -3350,11 +3361,11 @@ public final class RecipeCreatorOverlay {
         if (sequenceItemNameBox != null) sequenceItemNameBox.setFocused(false);
     }
 
-    private static int sequenceItemRegistrationX() {
+    static int sequenceItemRegistrationX() {
         return left + Math.max(14, (panelWidth - 336) / 2);
     }
 
-    private static int sequenceItemRegistrationY() {
+    static int sequenceItemRegistrationY() {
         return top + Math.max(58, (panelHeight - 158) / 2);
     }
 
@@ -3586,7 +3597,7 @@ public final class RecipeCreatorOverlay {
             if (screen != owner) return false;
             return clickSequenceItemRegistration(mouseX / uiScale, mouseY / uiScale, button);
         }
-        if (selectingInputTag) return handleInputTagPickerClick(screen, mouseX, mouseY, button);
+        if (selectingInputTag) return workshopScreenOverlays.mouseClickedTag(screen, mouseX, mouseY, button);
         if (button == 0 && (selectingOldRecipe || jeiRecipeSelectionAction != JeiRecipeSelectionAction.NONE)
                 && (screen == owner || isJeiRecipeScreen(screen))) {
             IRecipeLayoutDrawable<?> layout = oldRecipeLayoutAt(screen, mouseX, mouseY);
@@ -3615,7 +3626,7 @@ public final class RecipeCreatorOverlay {
             return false;
         }
         if (currentRecipePanel.isOpen() && treeFullscreen) {
-            currentRecipePanel.mouseClicked(mouseX, mouseY, button, RecipeCreatorOverlay::stageLoadedRecipe);
+            workshopScreenOverlays.mouseClickedTree(mouseX, mouseY, button);
             if (!currentRecipePanel.isFullscreen()) {
                 treeFullscreen = false;
                 layout(owner);
@@ -3670,20 +3681,16 @@ public final class RecipeCreatorOverlay {
 
         mouseX = editorMouseX(mouseX);
 
-        if (currentRecipePanel.isOpen()) {
-            currentRecipePanel.mouseClicked(mouseX, mouseY, button, RecipeCreatorOverlay::stageLoadedRecipe);
-            return true;
-        }
-        if (scriptInsertPanel.isOpen()) {
-            scriptInsertPanel.mouseClicked(mouseX, mouseY, button, filteredStagedRecipes(), includeEventWrapper);
+        if (currentRecipePanel.isOpen() || scriptInsertPanel.isOpen() || page == Page.TYPE_SELECT
+                || uiEditorOpen()) {
+            // Tree, insert, type list, and editor clicks are handled by LDLib2 widgets.
             return true;
         }
 
-        if (page == Page.TYPE_SELECT) {
-            // Type-list clicks are handled by LDLib2 widgets in WorkshopModularChrome.
-            return true;
-        }
+        return clickEditorForm(mouseX, mouseY, button);
+    }
 
+    static boolean clickEditorForm(double mouseX, double mouseY, int button) {
         clearRecipeInputFocus();
         if (type != RecipeSnippetGenerator.Type.REMOVE && type != RecipeSnippetGenerator.Type.EXISTING
                 && inside(mouseX, mouseY, left + 122, top + 44, recipeIdFieldWidth(), 26)) {
@@ -4374,8 +4381,7 @@ public final class RecipeCreatorOverlay {
             return false;
         }
         if (currentRecipePanel.isOpen() && treeFullscreen) {
-            currentRecipePanel.mouseScrolled(mouseX, mouseY, deltaY);
-            return true;
+            return workshopScreenOverlays.mouseScrolledTree(mouseX, mouseY, deltaY);
         }
         mouseX /= uiScale;
         mouseY /= uiScale;
@@ -4526,7 +4532,7 @@ public final class RecipeCreatorOverlay {
                 || timeFocused || loopsFocused || matterCannonWeightFocused
                 || mekFieldFocused >= 0 || lycheeFieldFocused >= 0 || eidolonFieldFocused >= 0
                 || ieFieldFocused >= 0 || stageSearchFocused || typeSearchFocused
-                || currentRecipePanel.hasTextFocus() || scriptInsertPanel.hasTextFocus()
+                || currentRecipePanel.hasTextFocus() || scriptInsertPanel.hasTextFocus() || ldlibTextFocused()
                 || jei.getIngredientListOverlay().hasKeyboardFocus()) return false;
         try {
             if (!jei.getKeyMappings().getBookmark().isActiveAndMatches(
@@ -4576,6 +4582,7 @@ public final class RecipeCreatorOverlay {
                 int y = sequenceItemRegistrationY();
                 return clickSequenceItemRegistration(x + 79, y + 123, 0);
             }
+            if (workshopChrome.keyPressed(key, event.getScanCode(), event.getModifiers())) return true;
             if (sequenceItemIdBox != null && sequenceItemIdBox.isFocused()) {
                 sequenceItemIdBox.keyPressed(key, event.getScanCode(), event.getModifiers());
                 return true;
@@ -4584,6 +4591,9 @@ public final class RecipeCreatorOverlay {
                 sequenceItemNameBox.keyPressed(key, event.getScanCode(), event.getModifiers());
                 return true;
             }
+            return true;
+        }
+        if (ldlibTextFocused() && workshopChrome.keyPressed(key, event.getScanCode(), event.getModifiers())) {
             return true;
         }
         if (selectingInputTag && key == GLFW.GLFW_KEY_ESCAPE) {
@@ -4775,12 +4785,16 @@ public final class RecipeCreatorOverlay {
     public static boolean charTyped(ScreenEvent.CharacterTyped.Pre event) {
         if (isOpen() && event.getScreen() == owner && choosingSequenceDefaultItem) return true;
         if (isOpen() && event.getScreen() == owner && registeringSequenceItem) {
+            if (workshopChrome.charTyped(event.getCodePoint(), event.getModifiers())) return true;
             if (sequenceItemIdBox != null && sequenceItemIdBox.isFocused()) {
                 sequenceItemIdBox.charTyped(event.getCodePoint(), event.getModifiers());
             } else if (sequenceItemNameBox != null && sequenceItemNameBox.isFocused()) {
                 sequenceItemNameBox.charTyped(event.getCodePoint(), event.getModifiers());
             }
             return true;
+        }
+        if (isOpen() && event.getScreen() == owner && ldlibTextFocused()) {
+            return workshopChrome.charTyped(event.getCodePoint(), event.getModifiers());
         }
         if (isOpen() && event.getScreen() == owner && currentRecipePanel.isOpen()) {
             boolean handled = currentRecipePanel.charTyped(event.getCodePoint(), event.getModifiers());
@@ -5239,7 +5253,7 @@ public final class RecipeCreatorOverlay {
         multiSelectedOutputs.clear();
     }
 
-    private static void clearInputTagPicker() {
+    static void clearInputTagPicker() {
         selectingInputTag = false;
         inputTagOptions = List.of();
         inputTagTargetSlots.clear();
@@ -5247,15 +5261,15 @@ public final class RecipeCreatorOverlay {
         inputTagScroll = 0;
     }
 
-    private static int inputTagVisibleRows() {
+    static int inputTagVisibleRows() {
         return Math.min(8, inputTagOptions.size());
     }
 
-    private static int inputTagPickerWidth(Screen screen) {
+    static int inputTagPickerWidth(Screen screen) {
         return Math.min(330, Math.max(180, screenWidth(screen) - 16));
     }
 
-    private static int inputTagPickerHeight() {
+    static int inputTagPickerHeight() {
         return 47 + inputTagVisibleRows() * 20 + 24;
     }
 
@@ -5305,7 +5319,7 @@ public final class RecipeCreatorOverlay {
         return true;
     }
 
-    private static boolean handleInputTagPickerClick(Screen screen, double mouseX, double mouseY, int button) {
+    static boolean handleInputTagPickerClick(Screen screen, double mouseX, double mouseY, int button) {
         int x = 8;
         int y = 48;
         int width = inputTagPickerWidth(screen);
@@ -5376,7 +5390,7 @@ public final class RecipeCreatorOverlay {
         graphics.pose().popPose();
     }
 
-    private static void applyInputTag(ResourceLocation tag) {
+    static void applyInputTag(ResourceLocation tag) {
         String tagId = tag.toString();
         for (int index : inputTagTargetSlots) {
             ItemStack preview = inputTagPreview.copyWithCount(1);
@@ -6863,6 +6877,10 @@ public final class RecipeCreatorOverlay {
 
     private static void drawButton(GuiGraphics graphics, Font font, int x, int y, int width, int height,
                                    String text, int mouseX, int mouseY, boolean primary) {
+        if (ldlibEditorDecorations) {
+            WorkshopEditorPanel.recordButton(x, y, width, height, text, primary);
+            return;
+        }
         boolean hovered = inside(mouseX, mouseY, x, y, width, height);
         drawButtonBackground(graphics, x, y, width, height, hovered || primary);
         Ae2UiStyle.drawButtonText(graphics, font, text, x, y, width, height, hovered || primary, true);
@@ -7284,6 +7302,198 @@ public final class RecipeCreatorOverlay {
     static void stageSetSearchFocused(boolean focused) {
         stageSearchFocused = focused;
         if (!focused && stageSearchBox != null) stageSearchBox.setFocused(false);
+    }
+
+    static void paintEditorDecorations(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
+        ldlibEditorDecorations = true;
+        try {
+            drawEditor(graphics, font, mouseX, mouseY);
+        } finally {
+            ldlibEditorDecorations = false;
+        }
+    }
+
+    static void applyEditorRecipeId(String value) {
+        recipeId = value == null ? "" : value;
+        if (recipeIdBox != null && !recipeId.equals(recipeIdBox.getValue())) {
+            recipeIdBox.setValue(recipeId);
+        }
+        markEditorDraftDirty();
+    }
+
+    static void focusEditorField(String key) {
+        if ("recipe_id".equals(key)) {
+            idFocused = true;
+            return;
+        }
+        if ("cooking_time".equals(key)) timeFocused = true;
+        else if ("assembly_loops".equals(key)) loopsFocused = true;
+        else if ("matter_cannon_weight".equals(key)) matterCannonWeightFocused = true;
+        else if (key != null && key.startsWith("mek:")) mekFieldFocused = Integer.parseInt(key.substring(4));
+        else if (key != null && key.startsWith("lychee:")) lycheeFieldFocused = Integer.parseInt(key.substring(7));
+        else if (key != null && key.startsWith("eidolon:")) eidolonFieldFocused = Integer.parseInt(key.substring(8));
+        else if (key != null && key.startsWith("ie:")) ieFieldFocused = Integer.parseInt(key.substring(3));
+    }
+
+    static void clearLdlibEditorFieldFocus() {
+        idFocused = timeFocused = loopsFocused = matterCannonWeightFocused = false;
+        mekFieldFocused = lycheeFieldFocused = eidolonFieldFocused = ieFieldFocused = -1;
+    }
+
+    static void ldlibFieldFocusChanged(boolean focused) {
+        ldlibFocusCount = Math.max(0, ldlibFocusCount + (focused ? 1 : -1));
+    }
+
+    static boolean ldlibTextFocused() {
+        return ldlibFocusCount > 0;
+    }
+
+    static void resetLdlibFocus() {
+        ldlibFocusCount = 0;
+    }
+
+    static int uiEditorMouseX() {
+        return scaledMouseX - (editorLeft() - left);
+    }
+
+    static int uiEditorMouseY() {
+        return scaledMouseY;
+    }
+
+    static int uiScreenMouseX() { return screenMouseX; }
+    static int uiScreenMouseY() { return screenMouseY; }
+    static int uiScreenWidth(Screen screen) { return screenWidth(screen); }
+    static int uiScreenHeight(Screen screen) { return screenHeight(screen); }
+
+    static void paintInsertDecorations(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
+        scriptInsertPanel.paintDecorations(graphics, font, left, top, formWidth(), panelHeight,
+                mouseX, mouseY, filteredStagedRecipes().size(), includeEventWrapper);
+    }
+
+    static void clickInsertCanvas(double mouseX, double mouseY, int button) {
+        scriptInsertPanel.mouseClicked(mouseX, mouseY, button, filteredStagedRecipes(), includeEventWrapper);
+    }
+
+    static void scrollInsertCanvas(double mouseX, double mouseY, double deltaY) {
+        scriptInsertPanel.mouseScrolled(mouseX, mouseY, deltaY);
+    }
+
+    static void paintTreeDecorations(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
+        currentRecipePanel.setStagedRecipes(recipeTreeStagedEntries());
+        currentRecipePanel.paintDecorations(graphics, font, left, top, formWidth(), panelHeight, mouseX, mouseY);
+    }
+
+    static void paintTreeFullscreen(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
+        currentRecipePanel.setStagedRecipes(recipeTreeStagedEntries());
+        Screen screen = owner != null ? owner : Minecraft.getInstance().screen;
+        int width = screen == null ? 1 : screenWidth(screen);
+        int height = screen == null ? 1 : screenHeight(screen);
+        currentRecipePanel.paintDecorations(graphics, font, 0, 0, width, height, mouseX, mouseY);
+    }
+
+    static boolean clickTreeCanvas(double mouseX, double mouseY, int button) {
+        currentRecipePanel.mouseClicked(mouseX, mouseY, button, RecipeCreatorOverlay::stageLoadedRecipe);
+        return true;
+    }
+
+    static void scrollTreeCanvas(double mouseX, double mouseY, double deltaY) {
+        currentRecipePanel.mouseScrolled(mouseX, mouseY, deltaY);
+    }
+
+    static boolean uiChoosingSequenceDefault() { return choosingSequenceDefaultItem; }
+    static boolean uiRegisteringSequenceItem() { return registeringSequenceItem; }
+
+    static void cancelSequenceDefaultPicker() {
+        choosingSequenceDefaultItem = false;
+        status = PlayerText.tr("已取消选择过渡物品。");
+    }
+
+    static void pickSequenceDefaultItem(int index, int button) {
+        clickSequenceDefaultPicker(sequenceDefaultPickerX() + 10 + 130, sequenceDefaultPickerY() + 28 + index * 26 + 11, button == 1 ? 1 : 0);
+    }
+
+    static void cancelSequenceItemRegistration() {
+        registeringSequenceItem = false;
+        clearSequenceItemRegistrationFocus();
+        status = PlayerText.tr("已取消注册过渡物品。");
+    }
+
+    static void confirmSequenceItemRegistration() {
+        clickSequenceItemRegistration(sequenceItemRegistrationX() + 79, sequenceItemRegistrationY() + 123, 0);
+    }
+
+    static void applySequenceItemId(String value) {
+        ensureSequenceItemRegistrationBoxes(Minecraft.getInstance().font);
+        if (!sequenceItemIdBox.getValue().equals(value)) sequenceItemIdBox.setValue(value == null ? "" : value);
+    }
+
+    static void applySequenceItemName(String value) {
+        ensureSequenceItemRegistrationBoxes(Minecraft.getInstance().font);
+        if (!sequenceItemNameBox.getValue().equals(value)) sequenceItemNameBox.setValue(value == null ? "" : value);
+    }
+
+    static String sequenceItemIdValue() {
+        ensureSequenceItemRegistrationBoxes(Minecraft.getInstance().font);
+        return sequenceItemIdBox.getValue();
+    }
+
+    static String sequenceItemNameValue() {
+        ensureSequenceItemRegistrationBoxes(Minecraft.getInstance().font);
+        return sequenceItemNameBox.getValue();
+    }
+
+    static void focusSequenceItemField(boolean id) {
+        ensureSequenceItemRegistrationBoxes(Minecraft.getInstance().font);
+        sequenceItemIdBox.setFocused(id);
+        sequenceItemNameBox.setFocused(!id);
+    }
+
+    static void blurSequenceItemFields() {
+        clearSequenceItemRegistrationFocus();
+    }
+
+    static void cancelInputTagPicker() {
+        clearInputTagPicker();
+        status = PlayerText.tr("已取消物品标签选择。");
+    }
+
+    static List<ResourceLocation> inputTagOptions() { return inputTagOptions; }
+    static int inputTagScroll() { return inputTagScroll; }
+
+    static void inputTagPrevPage() {
+        int rows = inputTagVisibleRows();
+        if (inputTagScroll > 0) inputTagScroll = Math.max(0, inputTagScroll - rows);
+    }
+
+    static void inputTagNextPage() {
+        int rows = inputTagVisibleRows();
+        if (inputTagScroll + rows < inputTagOptions.size()) {
+            inputTagScroll = Math.min(inputTagOptions.size() - rows, inputTagScroll + rows);
+        }
+    }
+
+    static String jeiHintTitle() {
+        return selectingOldRecipe ? PlayerText.tr("禁用旧配方")
+                : jeiRecipeSelectionAction == JeiRecipeSelectionAction.SCRIPT_BLOCK_DELETE
+                ? PlayerText.tr("删除脚本配方块") : PlayerText.tr("从 JEI 删除配方");
+    }
+
+    static String jeiHintPrompt() {
+        return oldRecipeSelectionPrompt.startsWith("无来源") ? PlayerText.tr("无来源 ID · 换一个配方")
+                : oldRecipeSelectionPrompt.startsWith("JEI 卡片读取失败") ? PlayerText.tr("读取失败 · 请重试")
+                : selectingOldRecipe ? PlayerText.tr("可点选多张配方卡片 · Esc 完成") : PlayerText.tr("按 R 打开配方后点卡片 · Esc 返回");
+    }
+
+    static String jeiHintCount() {
+        return selectingOldRecipe ? PlayerText.tr("已选 ") + oldRecipeIdsToRemove.size() : "JEI";
+    }
+
+    static void paintJeiHintOutline(Screen screen, GuiGraphics graphics, int mouseX, int mouseY) {
+        IRecipeLayoutDrawable<?> hovered = oldRecipeLayoutAt(screen, mouseX, mouseY);
+        if (hovered != null) {
+            var rect = hovered.getRectWithBorder();
+            graphics.renderOutline(rect.getX(), rect.getY(), rect.getWidth(), rect.getHeight(), COLOR_ACTIVE);
+        }
     }
 }
 

@@ -69,6 +69,7 @@ public final class CurrentRecipePanel {
     private boolean busy;
     private long requestVersion;
     private EditBox searchBox;
+    private static boolean ldlibDecorations;
     private AeCodeBox codeBox;
     private Font editorFont;
     private String query = "";
@@ -174,6 +175,22 @@ public final class CurrentRecipePanel {
         if (detail) drawDetail(graphics, font, mouseX, mouseY);
         else drawGraph(graphics, font, mouseX, mouseY);
     }
+
+    void paintDecorations(GuiGraphics graphics, Font font, int left, int top, int width, int height,
+                          int mouseX, int mouseY) {
+        ldlibDecorations = true;
+        try {
+            render(graphics, font, left, top, width, height, mouseX, mouseY);
+        } finally {
+            ldlibDecorations = false;
+        }
+    }
+    private void applySearchValue(String value) {
+        ensureSearch(Minecraft.getInstance().font);
+        if (value == null) value = "";
+        if (!searchBox.getValue().equals(value)) searchBox.setValue(value);
+    }
+
     private void ensureSearch(Font font) {
         if (searchBox != null) return;
         searchBox = new EditBox(font, 0, 0, 100, 18, Component.literal(PlayerText.tr("搜索根配方")));
@@ -274,6 +291,11 @@ public final class CurrentRecipePanel {
     }
     private void drawSearch(GuiGraphics graphics, int mouseX, int mouseY) {
         int x = left + 14, y = toolbarY(), fieldWidth = toolbarSearchWidth();
+        if (ldlibDecorations) {
+            WorkshopTreePanel.recordField("tree_search", x, y, fieldWidth, 22,
+                    searchBox == null ? "" : searchBox.getValue(), this::applySearchValue);
+            return;
+        }
         Ae2UiStyle.positionTextField(searchBox, x, y, fieldWidth, 22);
         Ae2UiStyle.drawTextFieldBackground(graphics, x, y, fieldWidth, 22, searchBox.isFocused());
         searchBox.setHint(Ae2UiStyle.textFieldHint(nodeSearchMode
@@ -1099,6 +1121,10 @@ public final class CurrentRecipePanel {
 
     private static void drawButton(GuiGraphics graphics, Font font, int x, int y, int width, int height,
                                    String text, int mouseX, int mouseY, boolean enabled) {
+        if (ldlibDecorations) {
+            WorkshopTreePanel.recordButton(x, y, width, height, text);
+            return;
+        }
         boolean hovered = enabled && inside(mouseX, mouseY, x, y, width, height);
         Ae2UiStyle.drawButtonBackground(graphics, x, y, width, height, hovered, enabled);
         Ae2UiStyle.drawButtonText(graphics, font, text, x, y, width, height, hovered, enabled);
@@ -1106,6 +1132,10 @@ public final class CurrentRecipePanel {
 
     private static void drawSourceTab(GuiGraphics graphics, Font font, int x, int y, int width, int height,
                                       String text, int mouseX, int mouseY, boolean selected) {
+        if (ldlibDecorations) {
+            WorkshopTreePanel.recordButton(x, y, width, height, text);
+            return;
+        }
         boolean hovered = inside(mouseX, mouseY, x, y, width, height);
         Ae2UiStyle.drawPanelBackground(graphics, x, y, width, height);
         graphics.fill(x + 3, y + 3, x + width - 3, y + height - 3,

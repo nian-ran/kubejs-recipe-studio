@@ -28,6 +28,8 @@ import java.util.Collection;
 
 /** File selection and insertion controls displayed inside the recipe editor. */
 public final class RecipeScriptInsertPanel {
+    private static boolean ldlibDecorations;
+    private static RecipeScriptInsertPanel painting;
     private record PreviewLine(int sourceLine, int sourceColumnStart, String text, boolean firstPart, boolean endOfFile) {
     }
 
@@ -259,6 +261,18 @@ public final class RecipeScriptInsertPanel {
                         : PlayerText.tr("插入到所选位置"), mouseX, mouseY,
                 choosingFile || managingBlocks ? editingBlock || document != null
                         : document != null && recipeCount > 0);
+    }
+
+    void paintDecorations(GuiGraphics graphics, Font font, int left, int top, int width, int height,
+                          int mouseX, int mouseY, int recipeCount, boolean includeWrapper) {
+        ldlibDecorations = true;
+        painting = this;
+        try {
+            render(graphics, font, left, top, width, height, mouseX, mouseY, recipeCount, includeWrapper);
+        } finally {
+            ldlibDecorations = false;
+            painting = null;
+        }
     }
 
     private void ensureWidgets(Font font) {
@@ -1346,8 +1360,21 @@ public final class RecipeScriptInsertPanel {
         return Minecraft.getInstance().gameDirectory.toPath().resolve("config").resolve("kubejs_hand_copy_insert.properties");
     }
 
+
+    private void recordInsertField(EditBox box, int x, int y, int width, int height) {
+        String key = box == pathBox ? "path" : box == lineBox ? "line" : box == searchBox ? "search" : "find";
+        String value = box == null ? "" : box.getValue();
+        WorkshopInsertPanel.recordField(key, x, y, width, height, value, next -> {
+            if (box != null && !box.getValue().equals(next == null ? "" : next)) box.setValue(next == null ? "" : next);
+        });
+    }
+
     private static void drawField(GuiGraphics graphics, EditBox box, int x, int y, int width, int height,
                                   int mouseX, int mouseY) {
+        if (ldlibDecorations && painting != null) {
+            painting.recordInsertField(box, x, y, width, height);
+            return;
+        }
         Ae2UiStyle.positionTextField(box, x, y, width, height);
         Ae2UiStyle.drawTextFieldBackground(graphics, x, y, width, height, box.isFocused());
         box.render(graphics, mouseX, mouseY, 0.0F);
@@ -1359,6 +1386,10 @@ public final class RecipeScriptInsertPanel {
 
     private static void drawButton(GuiGraphics graphics, Font font, int x, int y, int width, int height,
                                    String text, int mouseX, int mouseY, boolean enabled) {
+        if (ldlibDecorations) {
+            WorkshopInsertPanel.recordButton(x, y, width, height, text);
+            return;
+        }
         boolean hovered = enabled && inside(mouseX, mouseY, x, y, width, height);
         Ae2UiStyle.drawButtonBackground(graphics, x, y, width, height, hovered, enabled);
         Ae2UiStyle.drawButtonText(graphics, font, text, x, y, width, height, hovered, enabled);

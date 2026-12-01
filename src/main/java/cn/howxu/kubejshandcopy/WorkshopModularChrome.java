@@ -45,6 +45,10 @@ final class WorkshopModularChrome {
     private final WorkshopTypeListPanel typeList = new WorkshopTypeListPanel();
     private final WorkshopToastPanel toast = new WorkshopToastPanel();
     private final WorkshopStagingPanel staging = new WorkshopStagingPanel();
+    private final WorkshopEditorPanel editor = new WorkshopEditorPanel();
+    private final WorkshopInsertPanel insert = new WorkshopInsertPanel();
+    private final WorkshopTreePanel treePanel = new WorkshopTreePanel();
+    private final WorkshopPickerPanels pickers = new WorkshopPickerPanels();
     private int lastScreenWidth;
     private int lastScreenHeight;
     private int lastPanelWidth;
@@ -125,6 +129,13 @@ final class WorkshopModularChrome {
         typeList.focusSearch();
     }
 
+    void blurEditorFields() {
+        editor.blurFields();
+        insert.blurFields();
+        treePanel.blurFields();
+        pickers.blurFields();
+    }
+
     void release() {
         if (modularUI != null) {
             modularUI.onRemoved();
@@ -150,6 +161,7 @@ final class WorkshopModularChrome {
         lastZoom = "";
         lastBack = "";
         lastTreeX = Integer.MIN_VALUE;
+        RecipeCreatorOverlay.resetLdlibFocus();
     }
 
     private void ensureUi(int scaledScreenWidth, int scaledScreenHeight, int panelWidth, int panelHeight) {
@@ -227,8 +239,12 @@ final class WorkshopModularChrome {
         window.addChild(zoomInButton);
         window.addChild(closeButton);
         typeList.attach(window);
-        toast.attach(window);
         staging.attach(window);
+        editor.attach(window);
+        insert.attach(window);
+        treePanel.attach(window);
+        toast.attach(window);
+        pickers.attach(window);
 
         UIElement root = new UIElement()
                 .setAllowHitTest(false)
@@ -349,6 +365,11 @@ final class WorkshopModularChrome {
                 .width(Math.max(1, titleWidth))
                 .height(9));
         typeList.sync(RecipeCreatorOverlay.uiTypeSelectOpen(), RecipeCreatorOverlay.uiEditorOffsetX(), panelHeight);
+        editor.sync(RecipeCreatorOverlay.uiEditorOffsetX(), RecipeCreatorOverlay.uiFormWidth(), panelHeight);
+        insert.sync(RecipeCreatorOverlay.uiEditorOffsetX(), RecipeCreatorOverlay.uiFormWidth(), panelHeight);
+        treePanel.sync(RecipeCreatorOverlay.uiEditorOffsetX(), 0, RecipeCreatorOverlay.uiFormWidth(), panelHeight,
+                RecipeCreatorOverlay.uiTreeOpen());
+        pickers.sync(panelWidth, panelHeight);
         toast.sync(RecipeCreatorOverlay.uiToastText(), RecipeCreatorOverlay.uiToastSuccess(), panelWidth);
         staging.sync(panelHeight);
     }

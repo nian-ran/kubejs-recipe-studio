@@ -33,14 +33,31 @@ final class WorkshopWidgets {
     }
 
     static Button button(Runnable action) {
-        Button button = new Button();
-        button.addEventListener(UIEvents.MOUSE_DOWN, event -> {
-            if (event.button == 0) {
+        return buttonAny(button -> {
+            if (button == 0) {
                 action.run();
             }
+        });
+    }
+
+    static Button buttonAny(IntConsumer action) {
+        Button button = new Button();
+        button.addEventListener(UIEvents.MOUSE_DOWN, event -> {
+            action.accept(event.button);
             event.stopPropagation();
         });
         return button;
+    }
+
+    static void bindFocus(TextField field, Runnable onFocus, Runnable onBlur) {
+        field.addEventListener(UIEvents.FOCUS, event -> {
+            RecipeCreatorOverlay.ldlibFieldFocusChanged(true);
+            if (onFocus != null) onFocus.run();
+        });
+        field.addEventListener(UIEvents.BLUR, event -> {
+            RecipeCreatorOverlay.ldlibFieldFocusChanged(false);
+            if (onBlur != null) onBlur.run();
+        });
     }
 
     static Button placeButton(UIElement parent, int x, int y, int width, int height, String text, Runnable action) {
