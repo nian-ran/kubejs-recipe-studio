@@ -117,8 +117,8 @@ final class WorkshopWidgets {
     }
 
     /** Muted but readable text on the dark workshop chrome. */
-    static final int LABEL_ON_DARK = 0xFFD5D8E2;
-    static final int HINT_ON_DARK = 0xFFB4B9C6;
+    static final int LABEL_ON_DARK = LdlibUiStyle.TEXT;
+    static final int HINT_ON_DARK = LdlibUiStyle.SECONDARY;
 
     static String clipped(String text, int width) {
         if (width <= 0) return "";

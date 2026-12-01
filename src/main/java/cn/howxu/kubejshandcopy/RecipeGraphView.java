@@ -35,43 +35,43 @@ final class RecipeGraphView {
     }
 
     static void drawCard(GuiGraphics graphics, Font font, int x, int y, Card card) {
-        Ae2UiStyle.drawFlatPanel(graphics, x, y, CARD_WIDTH, CARD_HEIGHT);
-        int face = card.highlighted() ? 0xFFD8E7F1 : 0xFFD4D7E1;
+        LdlibUiStyle.drawFlatPanel(graphics, x, y, CARD_WIDTH, CARD_HEIGHT);
+        int face = card.highlighted() ? 0xFF3A3A3A : 0xFF2A2A2A;
         graphics.fill(x + 3, y + 3, x + CARD_WIDTH - 3, y + FOOTER_Y, face);
         graphics.fill(x + 3, y + FOOTER_Y, x + CARD_WIDTH - 3, y + CARD_HEIGHT - 3,
-                card.highlighted() ? 0xFFCADDEB : 0xFFCDD2DE);
+                card.highlighted() ? 0xFF4A4A4A : 0xFF333333);
         // State color lives on the outer edge, away from icons and text.
         graphics.fill(x + 3, y + 5, x + 5, y + CARD_HEIGHT - 5, card.color());
-        graphics.fill(x + 6, y + FOOTER_Y, x + CARD_WIDTH - 6, y + FOOTER_Y + 1, 0xFFA7AFC1);
-        if (card.pinned()) graphics.renderOutline(x + 1, y + 1, CARD_WIDTH - 2, CARD_HEIGHT - 2, Ae2UiStyle.ACCENT);
+        graphics.fill(x + 6, y + FOOTER_Y, x + CARD_WIDTH - 6, y + FOOTER_Y + 1, LdlibUiStyle.BOTTOM);
+        if (card.pinned()) graphics.renderOutline(x + 1, y + 1, CARD_WIDTH - 2, CARD_HEIGHT - 2, LdlibUiStyle.ACCENT);
         if (card.searchMatch()) graphics.renderOutline(x + 1, y + 1, CARD_WIDTH - 2, CARD_HEIGHT - 2,
                 card.selectedMatch() ? 0xFFC48A24 : 0xFF3786B9);
 
         int titleWidth = CARD_WIDTH - 34 - (card.expandable() ? 24 : 7);
-        graphics.drawString(font, clipped(font, card.title(), titleWidth), x + 34, y + 10, Ae2UiStyle.TEXT, false);
+        graphics.drawString(font, clipped(font, card.title(), titleWidth), x + 34, y + 10, LdlibUiStyle.TEXT, false);
         graphics.drawString(font, clipped(font, card.quantity(), CARD_WIDTH - 41),
-                x + 34, y + 25, Ae2UiStyle.SECONDARY, false);
+                x + 34, y + 25, LdlibUiStyle.SECONDARY, false);
         int stateWidth = card.producer().isEmpty() ? CARD_WIDTH - 16 : CARD_WIDTH - 50;
         graphics.drawString(font, clipped(font, card.state(), stateWidth), x + 9, y + 47, card.color(), false);
         if (!card.extraOutputs().isEmpty()) {
             int badgeWidth = Math.clamp(font.width(card.extraOutputs()) + 4, 16, 24);
-            graphics.fill(x + 9, y + 31, x + 9 + badgeWidth, y + 41, 0xFFB6BFD0);
+            graphics.fill(x + 9, y + 31, x + 9 + badgeWidth, y + 41, 0xFF3A3A3A);
             graphics.drawString(font, clipped(font, card.extraOutputs(), badgeWidth - 4),
-                    x + 11, y + 32, Ae2UiStyle.TEXT, false);
+                    x + 11, y + 32, LdlibUiStyle.TEXT, false);
         }
         if (card.expandable()) {
             Bounds bounds = collapseBounds(x, y);
-            Ae2UiStyle.drawFlatPanel(graphics, bounds.x(), bounds.y(), bounds.width(), bounds.height());
+            LdlibUiStyle.drawFlatPanel(graphics, bounds.x(), bounds.y(), bounds.width(), bounds.height());
             graphics.fill(bounds.x() + 4, bounds.y() + 6, bounds.x() + 10, bounds.y() + 7, card.color());
             if (card.collapsed()) graphics.fill(bounds.x() + 6, bounds.y() + 4, bounds.x() + 7, bounds.y() + 10, card.color());
         }
         if (!card.producer().isEmpty()) {
             Bounds bounds = producerBounds(x, y);
-            Ae2UiStyle.drawFlatPanel(graphics, bounds.x(), bounds.y(), bounds.width(), bounds.height());
+            LdlibUiStyle.drawFlatPanel(graphics, bounds.x(), bounds.y(), bounds.width(), bounds.height());
             graphics.fill(bounds.x() + 2, bounds.y() + 2, bounds.x() + bounds.width() - 2,
-                    bounds.y() + bounds.height() - 2, 0xFFDFE7F0);
+                    bounds.y() + bounds.height() - 2, LdlibUiStyle.GRID);
             graphics.drawString(font, clipped(font, card.producer(), bounds.width() - 4),
-                    bounds.x() + 2, bounds.y() + 2, Ae2UiStyle.TEXT, false);
+                    bounds.x() + 2, bounds.y() + 2, LdlibUiStyle.TEXT, false);
         }
     }
 
@@ -90,11 +90,11 @@ final class RecipeGraphView {
             Bounds bounds = modeBounds(x, y, index);
             boolean active = selected == index;
             boolean hovered = bounds.contains(mouseX, mouseY);
-            Ae2UiStyle.drawButtonBackground(graphics, bounds.x(), bounds.y(), bounds.width(), bounds.height(), active || hovered);
+            LdlibUiStyle.drawButtonBackground(graphics, bounds.x(), bounds.y(), bounds.width(), bounds.height(), active || hovered);
             graphics.drawString(font, labels[index], bounds.x() + (bounds.width() - font.width(labels[index])) / 2,
-                    bounds.y() + 5, active || hovered ? Ae2UiStyle.ACCENT : Ae2UiStyle.TEXT, false);
+                    bounds.y() + 5, active || hovered ? LdlibUiStyle.ACCENT : LdlibUiStyle.TEXT, false);
             if (active) graphics.fill(bounds.x() + 4, bounds.y() + bounds.height() - 4,
-                    bounds.x() + bounds.width() - 4, bounds.y() + bounds.height() - 3, Ae2UiStyle.ACCENT);
+                    bounds.x() + bounds.width() - 4, bounds.y() + bounds.height() - 3, LdlibUiStyle.ACCENT);
         }
     }
 

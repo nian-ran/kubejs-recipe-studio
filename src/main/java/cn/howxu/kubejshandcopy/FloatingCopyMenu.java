@@ -16,8 +16,8 @@ public final class FloatingCopyMenu {
     private static final int MAX_ROWS = 8;
     private static final int SCROLLER_HEIGHT = 15;
     private static final int SCROLLER_HIT_WIDTH = 13;
-    private static final int TEXT = Ae2UiStyle.TEXT;
-    private static final int MUTED_TEXT = Ae2UiStyle.SECONDARY;
+    private static final int TEXT = LdlibUiStyle.TEXT;
+    private static final int MUTED_TEXT = LdlibUiStyle.SECONDARY;
 
     private static List<CopyOption> options = List.of();
     private static Screen owner;
@@ -94,9 +94,9 @@ public final class FloatingCopyMenu {
         graphics.pose().translate(0.0F, 0.0F, 5000.0F);
         graphics.pose().scale(uiScale, uiScale, 1.0F);
         Font font = Minecraft.getInstance().font;
-        Ae2UiStyle.drawPanelBackground(graphics, left, top, width, height);
-        graphics.fill(left + 5, top + 35, left + width - 5, top + 36, Ae2UiStyle.BOTTOM);
-        graphics.fill(left + 5, top + 36, left + width - 5, top + 37, Ae2UiStyle.GRID);
+        LdlibUiStyle.drawPanelBackground(graphics, left, top, width, height);
+        graphics.fill(left + 5, top + 35, left + width - 5, top + 36, LdlibUiStyle.BOTTOM);
+        graphics.fill(left + 5, top + 36, left + width - 5, top + 37, LdlibUiStyle.GRID);
         String titleText = clipped(font, Component.translatable("screen.kubejs_hand_copy.title").getString(), width - 20);
         String hintText = clipped(font, Component.translatable("screen.kubejs_hand_copy.hint").getString(), width - 20);
         graphics.drawString(font, titleText, left + 10, top + 8, TEXT, false);
@@ -115,7 +115,7 @@ public final class FloatingCopyMenu {
             if (option.section()) {
                 graphics.drawString(font, option.label(), left + 10, rowTop + 6, MUTED_TEXT, false);
                 graphics.fill(left + 8, rowTop + ROW_HEIGHT - 1, left + width - 19,
-                        rowTop + ROW_HEIGHT, Ae2UiStyle.BOTTOM);
+                        rowTop + ROW_HEIGHT, LdlibUiStyle.BOTTOM);
                 continue;
             }
 
@@ -123,22 +123,22 @@ public final class FloatingCopyMenu {
                     width - 22, ROW_HEIGHT - 2);
             if (hovered) hoveredOption = option;
             boolean highlighted = hovered || keyboardNavigation && index == cursorIndex;
-            Ae2UiStyle.drawButtonBackground(graphics, left + 5, rowTop + 1,
+            LdlibUiStyle.drawButtonBackground(graphics, left + 5, rowTop + 1,
                     width - 22, ROW_HEIGHT - 2, highlighted);
             int labelWidth = Math.min(112, Math.max(80, width / 2 - 14));
             String shownLabel = clipped(font, option.label(), labelWidth - 6);
             graphics.drawString(font, shownLabel, left + 10, rowTop + 6,
-                    highlighted ? Ae2UiStyle.BUTTON_HOVER_TEXT : labelColor(option.color()), !highlighted);
+                    highlighted ? LdlibUiStyle.BUTTON_HOVER_TEXT : labelColor(option.color()), !highlighted);
 
             int valueX = left + labelWidth + 14;
             int valueWidth = left + width - 32 - valueX;
-            Ae2UiStyle.drawButtonLabel(graphics, font, option.value(), valueX - 2, rowTop + 1,
+            LdlibUiStyle.drawButtonLabel(graphics, font, option.value(), valueX - 2, rowTop + 1,
                     Math.max(24, valueWidth + 4), ROW_HEIGHT - 2, highlighted, true, false);
         }
 
         drawScroller(graphics);
         if (hoveredOption != null) {
-            Ae2UiStyle.drawTooltip(graphics, font,
+            LdlibUiStyle.drawTooltip(graphics, font,
                     Component.literal(hoveredOption.label() + ": " + hoveredOption.value()),
                     (int) scaledMouseX, (int) scaledMouseY, left, top, width, height);
         }
@@ -300,7 +300,7 @@ public final class FloatingCopyMenu {
         if (maxScroll > 0 && travel > 0) {
             handleY += Math.round(travel * (Mth.clamp(scrollOffset, 0, maxScroll) / (float) maxScroll));
         }
-        Ae2UiStyle.drawSmallScroller(graphics, scrollerX(), handleY, maxScroll > 0);
+        LdlibUiStyle.drawSmallScroller(graphics, scrollerX(), handleY, maxScroll > 0);
     }
 
     private static boolean handleScrollerClick(double mouseX, double mouseY) {

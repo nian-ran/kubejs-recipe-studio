@@ -57,9 +57,9 @@ public final class CurrentRecipePanel {
     private record RootChoice(String id, String text, CurrentRecipeReader.Entry entry, StagedEntry staged) { }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
-    private static final int TEXT = Ae2UiStyle.TEXT;
-    private static final int SECONDARY = Ae2UiStyle.SECONDARY;
-    private static final int ACCENT = Ae2UiStyle.ACCENT;
+    private static final int TEXT = LdlibUiStyle.TEXT;
+    private static final int SECONDARY = LdlibUiStyle.SECONDARY;
+    private static final int ACCENT = LdlibUiStyle.ACCENT;
     private static final int ROW_HEIGHT = 22;
     private static final int SCROLLER_HEIGHT = 15;
     private static final int SCROLLER_HIT_WIDTH = 13;
@@ -195,7 +195,7 @@ public final class CurrentRecipePanel {
         if (searchBox != null) return;
         searchBox = new EditBox(font, 0, 0, 100, 18, Component.literal(PlayerText.tr("搜索根配方")));
         searchBox.setMaxLength(512); searchBox.setBordered(false);
-        searchBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT); searchBox.setTextShadow(false); searchBox.setValue(query);
+        searchBox.setTextColor(LdlibUiStyle.TEXT_FIELD_TEXT); searchBox.setTextShadow(false); searchBox.setValue(query);
         searchBox.setResponder(value -> {
             query = value.strip().toLowerCase(Locale.ROOT);
             if (nodeSearchMode) {
@@ -286,7 +286,7 @@ public final class CurrentRecipePanel {
         } else if (inside(mouseX, mouseY, graphButtonX(5), top + height - 32, buttonWidth, 23)) {
             key = "screen.kubejs_hand_copy.recipe_tree.tooltip.detail";
         }
-        if (key != null) Ae2UiStyle.drawTooltip(graphics, font, Component.translatable(key), mouseX, mouseY,
+        if (key != null) LdlibUiStyle.drawTooltip(graphics, font, Component.translatable(key), mouseX, mouseY,
                 left, top, width, height);
     }
     private void drawSearch(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -296,9 +296,9 @@ public final class CurrentRecipePanel {
                     searchBox == null ? "" : searchBox.getValue(), this::applySearchValue);
             return;
         }
-        Ae2UiStyle.positionTextField(searchBox, x, y, fieldWidth, 22);
-        Ae2UiStyle.drawTextFieldBackground(graphics, x, y, fieldWidth, 22, searchBox.isFocused());
-        searchBox.setHint(Ae2UiStyle.textFieldHint(nodeSearchMode
+        LdlibUiStyle.positionTextField(searchBox, x, y, fieldWidth, 22);
+        LdlibUiStyle.drawTextFieldBackground(graphics, x, y, fieldWidth, 22, searchBox.isFocused());
+        searchBox.setHint(LdlibUiStyle.textFieldHint(nodeSearchMode
                 ? PlayerText.tr("搜索物品名称或 ID") : PlayerText.tr("搜索根配方 ID / 类型 / 产物")));
         searchBox.render(graphics, mouseX, mouseY, 0.0F);
     }
@@ -470,7 +470,7 @@ public final class CurrentRecipePanel {
         return searchable;
     }
     private void drawRootPicker(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
-        Ae2UiStyle.drawPanelBackground(graphics, left + 13, graphTop(), width - 26, graphHeight());
+        LdlibUiStyle.drawPanelBackground(graphics, left + 13, graphTop(), width - 26, graphHeight());
         if (roots.isEmpty()) {
             graphics.drawString(font, PlayerText.tr("没有匹配的配方。"), left + 22, graphTop() + 10, SECONDARY, false);
             drawRootScroller(graphics, 0, 0);
@@ -483,9 +483,9 @@ public final class CurrentRecipePanel {
             boolean highlighted = inside(mouseX, mouseY, left + 15, y, width - 42, ROW_HEIGHT)
                     || rootCursor == index;
             if (inside(mouseX, mouseY, left + 15, y, width - 42, ROW_HEIGHT)) hoveredChoice = roots.get(index);
-            Ae2UiStyle.drawButtonBackground(graphics, left + 15, y, width - 42,
+            LdlibUiStyle.drawButtonBackground(graphics, left + 15, y, width - 42,
                     ROW_HEIGHT - 1, highlighted);
-            Ae2UiStyle.drawButtonLabel(graphics, font, roots.get(index).text(), left + 21, y,
+            LdlibUiStyle.drawButtonLabel(graphics, font, roots.get(index).text(), left + 21, y,
                     width - 58, ROW_HEIGHT - 1, highlighted, true, false);
         }
         drawRootScroller(graphics, roots.size() - visibleRootRows(), rootScroll);
@@ -493,7 +493,7 @@ public final class CurrentRecipePanel {
             String recipeType = hoveredChoice.entry() != null ? hoveredChoice.entry().type()
                     : hoveredChoice.staged() != null ? hoveredChoice.staged().recipeType() : PlayerText.tr("未知类型");
             String details = PlayerText.tr("%s\n类型：%s\nID：%s", hoveredChoice.text(), recipeType, hoveredChoice.id());
-            Ae2UiStyle.drawTooltip(graphics, font, Component.literal(details), mouseX, mouseY,
+            LdlibUiStyle.drawTooltip(graphics, font, Component.literal(details), mouseX, mouseY,
                     left, top, width, height);
         }
     }
@@ -505,7 +505,7 @@ public final class CurrentRecipePanel {
         if (maxScroll > 0 && travel > 0) {
             handleY += Math.round(travel * (Math.clamp(currentScroll, 0, maxScroll) / (float) maxScroll));
         }
-        Ae2UiStyle.drawSmallScroller(graphics, rootScrollerX(), handleY, maxScroll > 0);
+        LdlibUiStyle.drawSmallScroller(graphics, rootScrollerX(), handleY, maxScroll > 0);
     }
     private boolean handleRootScrollerClick(double mouseX, double mouseY) {
         int maxScroll = Math.max(0, roots.size() - visibleRootRows());
@@ -569,7 +569,7 @@ public final class CurrentRecipePanel {
         rootsDirty = graphDirty = true;
         if (searchBox != null) {
             searchBox.setValue("");
-            searchBox.setHint(Ae2UiStyle.textFieldHint(nodeSearchMode
+            searchBox.setHint(LdlibUiStyle.textFieldHint(nodeSearchMode
                     ? PlayerText.tr("搜索物品名称或 ID") : PlayerText.tr("搜索根配方 ID / 类型 / 产物")));
         }
         clearFocus();
@@ -772,7 +772,7 @@ public final class CurrentRecipePanel {
         if (maxScroll > 0 && travel > 0) {
             handleY += Math.round(travel * ((float) Math.clamp(codeBox.currentScroll(), 0, maxScroll) / maxScroll));
         }
-        Ae2UiStyle.drawSmallScroller(graphics, codeScrollerX(), handleY, maxScroll > 0);
+        LdlibUiStyle.drawSmallScroller(graphics, codeScrollerX(), handleY, maxScroll > 0);
     }
 
     private boolean handleCodeScrollerClick(double mouseX, double mouseY) {
@@ -1126,8 +1126,8 @@ public final class CurrentRecipePanel {
             return;
         }
         boolean hovered = enabled && inside(mouseX, mouseY, x, y, width, height);
-        Ae2UiStyle.drawButtonBackground(graphics, x, y, width, height, hovered, enabled);
-        Ae2UiStyle.drawButtonText(graphics, font, text, x, y, width, height, hovered, enabled);
+        LdlibUiStyle.drawButtonBackground(graphics, x, y, width, height, hovered, enabled);
+        LdlibUiStyle.drawButtonText(graphics, font, text, x, y, width, height, hovered, enabled);
     }
 
     private static void drawSourceTab(GuiGraphics graphics, Font font, int x, int y, int width, int height,
@@ -1137,9 +1137,9 @@ public final class CurrentRecipePanel {
             return;
         }
         boolean hovered = inside(mouseX, mouseY, x, y, width, height);
-        Ae2UiStyle.drawPanelBackground(graphics, x, y, width, height);
+        LdlibUiStyle.drawPanelBackground(graphics, x, y, width, height);
         graphics.fill(x + 3, y + 3, x + width - 3, y + height - 3,
-                selected ? 0xFFD8E7F1 : hovered ? 0xFFD4D7E1 : Ae2UiStyle.FACE);
+                selected ? 0xFF3A3A3A : hovered ? 0xFF333333 : LdlibUiStyle.FACE);
         if (selected) graphics.fill(x + 4, y + height - 4, x + width - 4, y + height - 2, ACCENT);
         String label = clipped(font, text, width - 14);
         graphics.drawString(font, label, x + (width - font.width(label)) / 2, y + (height - 9) / 2,
@@ -1166,7 +1166,7 @@ public final class CurrentRecipePanel {
 
         @Override
         protected void renderBackground(GuiGraphics graphics) {
-            Ae2UiStyle.drawTextAreaBackground(graphics, getX(), getY(), getWidth(), getHeight(), isFocused());
+            LdlibUiStyle.drawTextAreaBackground(graphics, getX(), getY(), getWidth(), getHeight(), isFocused());
         }
 
         @Override

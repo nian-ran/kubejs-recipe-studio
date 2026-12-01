@@ -35,7 +35,7 @@ import java.util.function.Consumer;
 
 import static cn.howxu.kubejshandcopy.RecipeDependencyModel.*;
 
-/** A pannable AE-style material dependency canvas; definitions remain read-only here. */
+/** A pannable material dependency canvas; definitions remain read-only here. */
 public final class AeRecipeGraphCanvas {
     private enum ConnectionMode { FOCUS, SPINE, ALL }
     private ConnectionMode connectionMode = ConnectionMode.FOCUS;
@@ -54,9 +54,9 @@ public final class AeRecipeGraphCanvas {
     private static final double OVERVIEW_MAX_DETAIL_ZOOM = 0.64;
     private static final double OVERVIEW_FULL_LINK_ZOOM = 0.52;
     private static final int MINIMAP_MAX_MARKERS = 1_200;
-    private static final int TEXT = Ae2UiStyle.TEXT;
-    private static final int SECONDARY = Ae2UiStyle.SECONDARY;
-    private static final int ACCENT = Ae2UiStyle.ACCENT;
+    private static final int TEXT = LdlibUiStyle.TEXT;
+    private static final int SECONDARY = LdlibUiStyle.SECONDARY;
+    private static final int ACCENT = LdlibUiStyle.ACCENT;
     private static final int SHARED_LINK = 0xFF5E83A8;
     private static final DecimalFormat NUMBER = new DecimalFormat("0.##");
     private static final Map<String, ItemStack> ITEM_ICON_CACHE = new LinkedHashMap<>(512, 0.75F, true) {
@@ -808,7 +808,7 @@ public final class AeRecipeGraphCanvas {
         this.width = Math.max(20, width);
         this.height = Math.max(20, height);
         if (fitPending || resized && rootPosition != null) fit();
-        Ae2UiStyle.drawPanelBackground(graphics, x, y, width, height);
+        LdlibUiStyle.drawPanelBackground(graphics, x, y, width, height);
         if (rootPosition == null) {
             if (canvasOnly) {
                 graphics.drawString(font, PlayerText.tr("Esc 退出全屏"), x + 12, y + 9, SECONDARY, false);
@@ -909,7 +909,7 @@ public final class AeRecipeGraphCanvas {
     private void drawZoomScale(GuiGraphics graphics, Font font, int x, int y, int width) {
         String scale = Math.round(zoom * 100) + "%";
         int scaleWidth = font.width(scale) + 8;
-        Ae2UiStyle.drawButtonBackground(graphics, x + width - scaleWidth - 6, y + 5,
+        LdlibUiStyle.drawButtonBackground(graphics, x + width - scaleWidth - 6, y + 5,
                 scaleWidth, 16, false);
         graphics.drawString(font, scale, x + width - font.width(scale) - 9, y + 9, SECONDARY, false);
     }
@@ -1071,7 +1071,7 @@ public final class AeRecipeGraphCanvas {
             drawMaterialIcon(graphics, font, root.node().material(), 0, 0);
             graphics.pose().popPose();
         } else {
-            graphics.fill(markerX - 1, markerY - 1, markerX + markerSize + 1, markerY + markerSize + 1, Ae2UiStyle.FRAME);
+            graphics.fill(markerX - 1, markerY - 1, markerX + markerSize + 1, markerY + markerSize + 1, LdlibUiStyle.FRAME);
             graphics.fill(markerX, markerY, markerX + markerSize, markerY + markerSize, stateColor(root.node().state()));
         }
         if (matched || selected || hovered) {
@@ -1103,7 +1103,7 @@ public final class AeRecipeGraphCanvas {
         int mapY = miniMapY();
         int mapWidth = miniMapBounds().width();
         int mapHeight = miniMapBounds().height();
-        Ae2UiStyle.drawPanelBackground(graphics, mapX, mapY, mapWidth, mapHeight);
+        LdlibUiStyle.drawPanelBackground(graphics, mapX, mapY, mapWidth, mapHeight);
         boolean rootOverview = allRootsMode && overviewRoots.size() >= MINIMAP_MIN_ROOTS;
         List<Positioned> mapNodes = rootOverview ? overviewRoots : positioned;
         String mapLabel = PlayerText.tr("导航 · ") + (rootOverview ? overviewRoots.size() : positioned.size());
@@ -1138,7 +1138,7 @@ public final class AeRecipeGraphCanvas {
         boxRight = Math.clamp(Math.max(boxLeft + 2, boxRight), boxLeft + 2, innerX + innerWidth);
         boxBottom = Math.clamp(Math.max(boxTop + 2, boxBottom), boxTop + 2, innerY + innerHeight);
         graphics.fill(boxLeft + 1, boxTop + 1, boxRight - 1, boxBottom - 1, 0x559CD3FF);
-        graphics.renderOutline(boxLeft, boxTop, boxRight - boxLeft, boxBottom - boxTop, Ae2UiStyle.HOVER);
+        graphics.renderOutline(boxLeft, boxTop, boxRight - boxLeft, boxBottom - boxTop, LdlibUiStyle.HOVER);
     }
 
     private void drawMiniMapTooltip(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
@@ -1151,7 +1151,7 @@ public final class AeRecipeGraphCanvas {
         int tooltipY = Math.clamp(mouseY + 12, y + 4, Math.max(y + 4, y + height - tooltipHeight - 4));
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, 800);
-        Ae2UiStyle.drawPanelBackground(graphics, tooltipX, tooltipY, tooltipWidth, tooltipHeight);
+        LdlibUiStyle.drawPanelBackground(graphics, tooltipX, tooltipY, tooltipWidth, tooltipHeight);
         for (int index = 0; index < lines.size(); index++) {
             graphics.drawString(font, lines.get(index), tooltipX + 6, tooltipY + 4 + index * 10,
                     index == 0 ? TEXT : SECONDARY, false);
@@ -1173,9 +1173,9 @@ public final class AeRecipeGraphCanvas {
         return switch (state) {
             case CYCLE -> 0xFFFF7A86;
             case PROBABILISTIC -> 0xFFFFD16A;
-            case LIMIT, UNKNOWN -> Ae2UiStyle.SLOT;
-            case RAW -> Ae2UiStyle.ACTIVE;
-            case RECIPE -> Ae2UiStyle.GRID;
+            case LIMIT, UNKNOWN -> LdlibUiStyle.SLOT;
+            case RAW -> LdlibUiStyle.ACTIVE;
+            case RECIPE -> LdlibUiStyle.GRID;
         };
     }
 
@@ -1196,7 +1196,7 @@ public final class AeRecipeGraphCanvas {
         int top = Math.min(y1, y2);
         int right = Math.max(x1, x2) + 2;
         int bottom = Math.max(y1, y2) + 2;
-        graphics.fill(left - 1, top - 1, right + 1, bottom + 1, Ae2UiStyle.FACE);
+        graphics.fill(left - 1, top - 1, right + 1, bottom + 1, LdlibUiStyle.FACE);
         graphics.fill(left, top, right, bottom, ACCENT);
     }
 
@@ -1236,7 +1236,7 @@ public final class AeRecipeGraphCanvas {
     }
 
     private void drawMaterialIcon(GuiGraphics graphics, Font font, Material material, int x, int y) {
-        Ae2UiStyle.drawSlotBackground(graphics, x, y, 18, 18, false);
+        LdlibUiStyle.drawSlotBackground(graphics, x, y, 18, 18, false);
         Material iconMaterial = material;
         if (!material.alternatives().isEmpty()) {
             int index = (int)Math.floorMod(System.currentTimeMillis() / 1000, material.alternatives().size());
@@ -1268,7 +1268,7 @@ public final class AeRecipeGraphCanvas {
             graphics.fill(x - 1, y - 2, x + 8, y + 8, ACCENT);
             graphics.drawString(font, "#", x, y - 1, 0xFFFFFFFF, false);
         } else if (!material.alternatives().isEmpty()) {
-            graphics.fill(x - 1, y - 2, x + 9, y + 8, Ae2UiStyle.HOVER);
+            graphics.fill(x - 1, y - 2, x + 9, y + 8, LdlibUiStyle.HOVER);
             graphics.drawString(font, "∨", x, y - 1, TEXT, false);
         }
     }
@@ -1514,7 +1514,7 @@ public final class AeRecipeGraphCanvas {
         int tooltipY = Math.clamp(mouseY + 12, y + 6, Math.max(y + 6, y + height - tooltipHeight - 6));
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, 800);
-        Ae2UiStyle.drawPanelBackground(graphics, tooltipX, tooltipY, tooltipWidth, tooltipHeight);
+        LdlibUiStyle.drawPanelBackground(graphics, tooltipX, tooltipY, tooltipWidth, tooltipHeight);
         for (int index = 0; index < lines.size(); index++) graphics.drawString(font, lines.get(index),
                 tooltipX + 6, tooltipY + 5 + index * 10, index == 0 ? TEXT : SECONDARY, false);
         graphics.pose().popPose();
@@ -1712,7 +1712,7 @@ public final class AeRecipeGraphCanvas {
         int tooltipY = y + 27;
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, 800);
-        Ae2UiStyle.drawPanelBackground(graphics, tooltipX, tooltipY, tooltipWidth, 18);
+        LdlibUiStyle.drawPanelBackground(graphics, tooltipX, tooltipY, tooltipWidth, 18);
         graphics.drawString(font, clipped(font, text, tooltipWidth - 12), tooltipX + 6, tooltipY + 5, TEXT, false);
         graphics.pose().popPose();
     }

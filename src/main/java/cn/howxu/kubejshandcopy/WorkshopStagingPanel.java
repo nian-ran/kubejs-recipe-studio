@@ -60,7 +60,7 @@ final class WorkshopStagingPanel {
             RecipeCreatorOverlay.paintStagePreview(graphics, WorkshopWidgets.font());
             graphics.pose().popPose();
         });
-        divider.style(style -> style.background(new ColorRectTexture(Ae2UiStyle.BOTTOM)));
+        divider.style(style -> style.background(new ColorRectTexture(LdlibUiStyle.BOTTOM)));
         divider.addEventListener(UIEvents.MOUSE_DOWN, event -> {
             if (event.button == 0) RecipeCreatorOverlay.stageBeginDividerDrag(event.x);
             event.stopPropagation();

@@ -29,7 +29,7 @@ final class WorkshopTypeListPanel {
     private final UIElement listContent = new UIElement().setAllowHitTest(false);
     private final Label emptyLabel = new Label();
     private final WorkshopWidgets.PaintElement footerPaint = new WorkshopWidgets.PaintElement();
-    private final UIElement footerLine = WorkshopWidgets.colorRect(Ae2UiStyle.BOTTOM);
+    private final UIElement footerLine = WorkshopWidgets.colorRect(LdlibUiStyle.BOTTOM);
     private final UIElement scrollbarTrack = new UIElement();
     private final UIElement scrollbarHandle = new UIElement();
     private String lastKey = "";
@@ -103,7 +103,7 @@ final class WorkshopTypeListPanel {
         WorkshopWidgets.abs(body, 0, 0, formWidth, Math.max(1, panelHeight - 42));
 
         searchLabel.setText(RecipeCreatorOverlay.chromeText("type.search"));
-        searchLabel.textStyle(style -> style.textColor(Ae2UiStyle.TEXT));
+        searchLabel.textStyle(style -> style.textColor(LdlibUiStyle.TEXT));
         WorkshopWidgets.abs(searchLabel, 16, 7, 40, 9);
 
         int searchX = RecipeCreatorOverlay.typeSearchX() - RecipeCreatorOverlay.uiLeft();
@@ -239,7 +239,7 @@ final class WorkshopTypeListPanel {
             event.stopPropagation();
         });
         WorkshopWidgets.abs(header, 0, y, listWidth, height);
-        UIElement accent = WorkshopWidgets.colorRect(Ae2UiStyle.ACCENT);
+        UIElement accent = WorkshopWidgets.colorRect(LdlibUiStyle.ACCENT);
         WorkshopWidgets.abs(accent, 0, 3, 3, 11);
         header.addChild(accent);
         String title = RecipeCreatorOverlay.typeGroupTitle(group.key());
@@ -249,16 +249,16 @@ final class WorkshopTypeListPanel {
         Label titleLabel = new Label();
         titleLabel.setAllowHitTest(false);
         titleLabel.setText(WorkshopWidgets.clipped(title, Math.max(1, countX - 18)));
-        titleLabel.textStyle(style -> style.textColor(Ae2UiStyle.TEXT));
+        titleLabel.textStyle(style -> style.textColor(LdlibUiStyle.TEXT));
         WorkshopWidgets.abs(titleLabel, 9, 4, Math.max(1, countX - 18), 9);
         header.addChild(titleLabel);
         Label countLabel = new Label();
         countLabel.setAllowHitTest(false);
         countLabel.setText(count);
-        countLabel.textStyle(style -> style.textColor(Ae2UiStyle.SECONDARY));
+        countLabel.textStyle(style -> style.textColor(LdlibUiStyle.SECONDARY));
         WorkshopWidgets.abs(countLabel, countX, 4, countW, 9);
         header.addChild(countLabel);
-        UIElement rule = WorkshopWidgets.colorRect(Ae2UiStyle.BOTTOM);
+        UIElement rule = WorkshopWidgets.colorRect(LdlibUiStyle.BOTTOM);
         WorkshopWidgets.abs(rule, 0, 15, Math.max(1, listWidth - 34), 2);
         header.addChild(rule);
         boolean collapsed = RecipeCreatorOverlay.typeListGroupCollapsed(group.key());
@@ -292,7 +292,7 @@ final class WorkshopTypeListPanel {
         Label name = new Label();
         name.setAllowHitTest(false);
         name.setText(WorkshopWidgets.clipped(type.label(), width - 40));
-        name.textStyle(style -> style.textColor(Ae2UiStyle.TEXT));
+        name.textStyle(style -> style.textColor(LdlibUiStyle.TEXT));
         WorkshopWidgets.abs(name, 10, 10, Math.max(1, width - 40), 9);
         card.addChild(name);
         Button star = WorkshopWidgets.button(() -> {

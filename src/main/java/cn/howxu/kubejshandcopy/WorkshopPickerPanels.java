@@ -50,7 +50,7 @@ final class WorkshopPickerPanels {
         defaultHint.setAllowHitTest(false);
         defaultTitle.setText(PlayerText.tr("选择机械动力过渡物品"));
         defaultHint.setText(PlayerText.tr("Esc 取消 · 仍可从 JEI 选择其他物品"));
-        defaultHint.textStyle(style -> style.textColor(Ae2UiStyle.SECONDARY).adaptiveWidth(false));
+        defaultHint.textStyle(style -> style.textColor(LdlibUiStyle.SECONDARY).adaptiveWidth(false));
         defaultDialog.style(style -> style.background(Sprites.BORDER));
         defaultDialog.addChild(defaultTitle);
         defaultDialog.addChild(defaultRows);
@@ -66,7 +66,7 @@ final class WorkshopPickerPanels {
         registerIdLabel.setText(PlayerText.tr("物品 ID"));
         registerNameLabel.setText(PlayerText.tr("显示名称"));
         registerHint.setText(PlayerText.tr("仅支持 kubejs: 命名空间。注册后需重启游戏，再从 JEI 选择它。"));
-        registerHint.textStyle(style -> style.textColor(Ae2UiStyle.SECONDARY).adaptiveWidth(false));
+        registerHint.textStyle(style -> style.textColor(LdlibUiStyle.SECONDARY).adaptiveWidth(false));
         registerButton.setText(PlayerText.tr("注册"));
         cancelButton.setText(PlayerText.tr("取消"));
         idField.setTextResponder(RecipeCreatorOverlay::applySequenceItemId);
@@ -124,7 +124,7 @@ final class WorkshopPickerPanels {
                     Label empty = new Label();
                     empty.setAllowHitTest(false);
                     empty.setText(PlayerText.tr("未找到机械动力默认物品"));
-                    empty.textStyle(style -> style.textColor(Ae2UiStyle.SECONDARY).adaptiveWidth(false));
+                    empty.textStyle(style -> style.textColor(LdlibUiStyle.SECONDARY).adaptiveWidth(false));
                     WorkshopWidgets.abs(empty, 4, 14, 252, 12);
                     defaultRows.addChild(empty);
                 }
@@ -166,10 +166,10 @@ final class WorkshopPickerPanels {
     }
 
     private static void paintDefaultRow(GuiGraphics graphics, ItemStack item, int x, int y, int width, int height) {
-        Ae2UiStyle.drawButtonBackground(graphics, x, y, width, height, false);
+        LdlibUiStyle.drawButtonBackground(graphics, x, y, width, height, false);
         graphics.renderItem(item, x + 4, y + 3);
         graphics.drawString(WorkshopWidgets.font(),
                 WorkshopWidgets.clipped(item.getHoverName().getString(), width - 40),
-                x + 26, y + 7, Ae2UiStyle.TEXT, false);
+                x + 26, y + 7, LdlibUiStyle.TEXT, false);
     }
 }

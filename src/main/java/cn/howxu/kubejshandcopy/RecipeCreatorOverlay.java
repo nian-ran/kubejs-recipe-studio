@@ -80,15 +80,15 @@ public final class RecipeCreatorOverlay {
     private static final int MAX_ASSEMBLY_STEPS = 16;
     private static final int VISIBLE_ASSEMBLY_STEPS = 4;
     private static final int ASSEMBLY_STEP_ROW_HEIGHT = 21;
-    private static final int COLOR_FRAME = Ae2UiStyle.FRAME;
-    private static final int COLOR_FACE = Ae2UiStyle.FACE;
-    private static final int COLOR_SLOT = Ae2UiStyle.SLOT;
-    private static final int COLOR_SHADOW = Ae2UiStyle.BOTTOM;
-    private static final int COLOR_GRID_LINE = Ae2UiStyle.GRID;
-    private static final int COLOR_TEXT = Ae2UiStyle.TEXT;
-    private static final int COLOR_SECONDARY = Ae2UiStyle.SECONDARY;
-    private static final int COLOR_ACCENT = Ae2UiStyle.ACCENT;
-    private static final int COLOR_ACTIVE = Ae2UiStyle.ACTIVE;
+    private static final int COLOR_FRAME = LdlibUiStyle.FRAME;
+    private static final int COLOR_FACE = LdlibUiStyle.FACE;
+    private static final int COLOR_SLOT = LdlibUiStyle.SLOT;
+    private static final int COLOR_SHADOW = LdlibUiStyle.BOTTOM;
+    private static final int COLOR_GRID_LINE = LdlibUiStyle.GRID;
+    private static final int COLOR_TEXT = LdlibUiStyle.TEXT;
+    private static final int COLOR_SECONDARY = LdlibUiStyle.SECONDARY;
+    private static final int COLOR_ACCENT = LdlibUiStyle.ACCENT;
+    private static final int COLOR_ACTIVE = LdlibUiStyle.ACTIVE;
     private static final Predicate<String> SINGLE_LINE_INPUT = value -> !value.contains("\n") && !value.contains("\r");
     private static final Predicate<String> INTEGER_INPUT = value -> value.isEmpty()
             || value.chars().allMatch(Character::isDigit);
@@ -552,7 +552,7 @@ public final class RecipeCreatorOverlay {
         int x = left + (panelWidth - toastWidth) / 2;
         int y = top + 48;
         int accent = scriptReloadToastSuccess ? 0xFF3A8B5A : 0xFFB64B4B;
-        Ae2UiStyle.drawPanelBackground(graphics, x, y, toastWidth, 31);
+        LdlibUiStyle.drawPanelBackground(graphics, x, y, toastWidth, 31);
         graphics.fill(x + 5, y + 5, x + 8, y + 26, accent);
         String label = font.width(scriptReloadToastText) > toastWidth - 24
                 ? font.plainSubstrByWidth(scriptReloadToastText, toastWidth - 38) + "…" : scriptReloadToastText;
@@ -562,24 +562,24 @@ public final class RecipeCreatorOverlay {
 
     private static void drawWindowTooltips(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
         if (inside(mouseX, mouseY, headerZoomOutX(), top + 8, ZOOM_BUTTON_WIDTH, HEADER_BUTTON_HEIGHT)) {
-            Ae2UiStyle.drawTooltip(graphics, font, Component.translatable("screen.kubejs_hand_copy.ui.scale_down",
+            LdlibUiStyle.drawTooltip(graphics, font, Component.translatable("screen.kubejs_hand_copy.ui.scale_down",
                     Math.round(effectiveZoom() * 100) + "%"), mouseX, mouseY, left, top, panelWidth, panelHeight);
         } else if (inside(mouseX, mouseY, headerZoomInX(), top + 8, ZOOM_BUTTON_WIDTH, HEADER_BUTTON_HEIGHT)) {
-            Ae2UiStyle.drawTooltip(graphics, font, Component.translatable("screen.kubejs_hand_copy.ui.scale_up",
+            LdlibUiStyle.drawTooltip(graphics, font, Component.translatable("screen.kubejs_hand_copy.ui.scale_up",
                     Math.round(effectiveZoom() * 100) + "%"), mouseX, mouseY, left, top, panelWidth, panelHeight);
         } else if (inside(mouseX, mouseY, headerZoomResetX(), top + 8, ZOOM_RESET_WIDTH, HEADER_BUTTON_HEIGHT)) {
-            Ae2UiStyle.drawTooltip(graphics, font, Component.translatable("screen.kubejs_hand_copy.ui.scale_reset"),
+            LdlibUiStyle.drawTooltip(graphics, font, Component.translatable("screen.kubejs_hand_copy.ui.scale_reset"),
                     mouseX, mouseY, left, top, panelWidth, panelHeight);
         } else if (currentRecipePanel.isOpen()
                 && inside(mouseX, mouseY, treeFullscreenButtonX(), top + 8, treeFullscreenButtonWidth(), HEADER_BUTTON_HEIGHT)) {
-            Ae2UiStyle.drawTooltip(graphics, font, Component.translatable("screen.kubejs_hand_copy.recipe_tree.fullscreen"),
+            LdlibUiStyle.drawTooltip(graphics, font, Component.translatable("screen.kubejs_hand_copy.recipe_tree.fullscreen"),
                     mouseX, mouseY, editorLeft(), top, formWidth(), panelHeight);
         } else if (showMbd2Button() && inside(mouseX, mouseY, left + 106, top + 8, 76, HEADER_BUTTON_HEIGHT)) {
-            Ae2UiStyle.drawTooltip(graphics, font, Component.translatable("screen.kubejs_hand_copy.header.mbd2_tooltip"),
+            LdlibUiStyle.drawTooltip(graphics, font, Component.translatable("screen.kubejs_hand_copy.header.mbd2_tooltip"),
                     mouseX, mouseY, left, top, panelWidth, panelHeight);
         } else if (inside(mouseX, mouseY, headerCloseX(), top + 8, CLOSE_BUTTON_WIDTH, HEADER_BUTTON_HEIGHT)) {
             String shortcut = ClientKeyRegistration.OPEN_RECIPE_CREATOR.getTranslatedKeyMessage().getString();
-            Ae2UiStyle.drawTooltip(graphics, font,
+            LdlibUiStyle.drawTooltip(graphics, font,
                     Component.translatable("screen.kubejs_hand_copy.header.close_tooltip", shortcut),
                     mouseX, mouseY, left, top, panelWidth, panelHeight);
         }
@@ -630,7 +630,7 @@ public final class RecipeCreatorOverlay {
         int searchY = top + 44;
         ensureTypeSearch(font);
         positionTypeSearch(searchX, searchY, searchWidth);
-        Ae2UiStyle.drawTextFieldBackground(graphics, searchX, searchY,
+        LdlibUiStyle.drawTextFieldBackground(graphics, searchX, searchY,
                 searchWidth, 20, typeSearchBox.isFocused());
         typeSearchBox.render(graphics, mouseX, mouseY, 0.0F);
         typeSearchFocused = typeSearchBox.isFocused();
@@ -640,7 +640,7 @@ public final class RecipeCreatorOverlay {
         drawButton(graphics, font, typeGroupToggleButtonX(), top + 44, 48, 20,
                 allVisibleGroupsCollapsed ? tr("type.expand") : tr("type.collapse"), mouseX, mouseY, false);
         if (inside(mouseX, mouseY, typeGroupToggleButtonX(), top + 44, 48, 20)) {
-            Ae2UiStyle.drawTooltip(graphics, font, Component.literal(allVisibleGroupsCollapsed
+            LdlibUiStyle.drawTooltip(graphics, font, Component.literal(allVisibleGroupsCollapsed
                     ? tr("type.expand_all_tooltip") : tr("type.collapse_all_tooltip")), mouseX, mouseY,
                     left, top, formWidth(), panelHeight);
         }
@@ -673,7 +673,7 @@ public final class RecipeCreatorOverlay {
                 drawButton(graphics, font, listX + listWidth - 29, headerY + 1, 18, 16,
                         collapsed ? "+" : "−", mouseX, mouseY, false);
                 if (inside(mouseX, mouseY, listX + listWidth - 29, headerY + 1, 18, 16)) {
-                    Ae2UiStyle.drawTooltip(graphics, font,
+                    LdlibUiStyle.drawTooltip(graphics, font,
                             Component.literal(collapsed ? tr("type.expand_group") : tr("type.collapse_group")), mouseX, mouseY,
                             left, top, formWidth(), panelHeight);
                 }
@@ -714,9 +714,9 @@ public final class RecipeCreatorOverlay {
                                      RecipeSnippetGenerator.Type type, int x, int y, int width,
                                      boolean keyboardSelected) {
         boolean hovered = inside(mouseX, mouseY, x, y, width, TYPE_CARD_HEIGHT);
-        Ae2UiStyle.drawFlatPanel(graphics, x, y, width, TYPE_CARD_HEIGHT);
+        LdlibUiStyle.drawFlatPanel(graphics, x, y, width, TYPE_CARD_HEIGHT);
         graphics.fill(x + 3, y + 3, x + width - 3, y + TYPE_CARD_HEIGHT - 3,
-                hovered || keyboardSelected ? 0xFFD8E7F1 : 0xFFD4D7E1);
+                hovered || keyboardSelected ? 0xFF3A3A3A : 0xFF2A2A2A);
         if (hovered || keyboardSelected) graphics.fill(x + 3, y + 4, x + 5, y + TYPE_CARD_HEIGHT - 4, COLOR_ACCENT);
         if (keyboardSelected) graphics.renderOutline(x + 1, y + 1, width - 2, TYPE_CARD_HEIGHT - 2, COLOR_ACCENT);
         boolean favorite = favoriteRecipeTypes.contains(type);
@@ -727,11 +727,11 @@ public final class RecipeCreatorOverlay {
                 favorite ? COLOR_ACCENT : COLOR_SECONDARY);
         graphics.drawString(font, clipped(font, type.label(), width - 40), x + 10, y + 10, COLOR_TEXT, false);
         if (starHovered) {
-            Ae2UiStyle.drawTooltip(graphics, font,
+            LdlibUiStyle.drawTooltip(graphics, font,
                     Component.literal(favorite ? tr("type.unfavorite") : tr("type.favorite")), mouseX, mouseY,
                     left, top, formWidth(), panelHeight);
         } else if (hovered) {
-            Ae2UiStyle.drawTooltip(graphics, font, Component.literal(type.label() + " · "
+            LdlibUiStyle.drawTooltip(graphics, font, Component.literal(type.label() + " · "
                     + typeGroupTitle(typeGroupKey(type))), mouseX, mouseY, left, top, formWidth(), panelHeight);
         }
     }
@@ -743,12 +743,12 @@ public final class RecipeCreatorOverlay {
         boolean dividerHovered = inside(mouseX, mouseY, dividerX - 4, top + 42, 8, panelHeight - 44);
         int gripY = top + panelHeight / 2;
         int gripX = dividerX - 3;
-        Ae2UiStyle.drawSmallScroller(graphics, gripX, gripY - 7, true);
+        LdlibUiStyle.drawSmallScroller(graphics, gripX, gripY - 7, true);
         if (stageDividerDragging || inside(mouseX, mouseY, gripX - 2, gripY - 9, 11, 19)) {
             graphics.renderOutline(gripX - 1, gripY - 8, 9, 17, COLOR_ACTIVE);
         }
         if (dividerHovered) {
-            Ae2UiStyle.drawTooltip(graphics, font,
+            LdlibUiStyle.drawTooltip(graphics, font,
                     Component.translatable("screen.kubejs_hand_copy.stage.resize_tooltip"), mouseX, mouseY,
                     stageLeft(), top, stageWidth(), panelHeight);
         }
@@ -760,7 +760,7 @@ public final class RecipeCreatorOverlay {
         drawButton(graphics, font, x + 10, top + 92, stageWidth() - 20, 22,
                 tr("stage.filter", filter), mouseX, mouseY, false);
         if (inside(mouseX, mouseY, x + 10, top + 92, stageWidth() - 20, 22)) {
-            Ae2UiStyle.drawTooltip(graphics, font,
+            LdlibUiStyle.drawTooltip(graphics, font,
                     Component.translatable("screen.kubejs_hand_copy.stage.filter_tooltip"),
                     mouseX, mouseY, stageLeft(), top, stageWidth(), panelHeight);
         }
@@ -777,7 +777,7 @@ public final class RecipeCreatorOverlay {
 
         int previewTop = stagePreviewTop();
         int previewBottom = stagePreviewBottom();
-        Ae2UiStyle.drawTextAreaBackground(graphics, x + 9, previewTop, stageWidth() - 18,
+        LdlibUiStyle.drawTextAreaBackground(graphics, x + 9, previewTop, stageWidth() - 18,
                 previewBottom - previewTop, false);
         if (stageRemoveMode) drawStageRecipeList(graphics, font, x, previewTop, previewBottom, mouseX, mouseY);
         else drawStageCode(graphics, font, x, previewTop, previewBottom);
@@ -786,11 +786,11 @@ public final class RecipeCreatorOverlay {
         drawButton(graphics, font, stageFooterActionX(1), top + panelHeight - 70, stageFooterActionWidth(), 22,
                 organizeStageOutput ? tr("stage.organize_on") : tr("stage.organize"), mouseX, mouseY, organizeStageOutput);
         if (inside(mouseX, mouseY, stageFooterActionX(0), top + panelHeight - 70, stageFooterActionWidth(), 22)) {
-            Ae2UiStyle.drawTooltip(graphics, font,
+            LdlibUiStyle.drawTooltip(graphics, font,
                     Component.translatable("screen.kubejs_hand_copy.stage.copy_tooltip"), mouseX, mouseY,
                     stageLeft(), top, stageWidth(), panelHeight);
         } else if (inside(mouseX, mouseY, stageFooterActionX(1), top + panelHeight - 70, stageFooterActionWidth(), 22)) {
-            Ae2UiStyle.drawTooltip(graphics, font,
+            LdlibUiStyle.drawTooltip(graphics, font,
                     Component.translatable("screen.kubejs_hand_copy.stage.organize_tooltip"), mouseX, mouseY,
                     stageLeft(), top, stageWidth(), panelHeight);
         }
@@ -801,18 +801,18 @@ public final class RecipeCreatorOverlay {
         drawButton(graphics, font, stageActionX(2), top + panelHeight - 42, stageActionWidth(), 22,
                 tr("stage.clear"), mouseX, mouseY, false);
         if (inside(mouseX, mouseY, stageActionX(0), top + panelHeight - 42, stageActionWidth(), 22)) {
-            Ae2UiStyle.drawTooltip(graphics, font, Component.literal(lastRemovedStageEntry == null
+            LdlibUiStyle.drawTooltip(graphics, font, Component.literal(lastRemovedStageEntry == null
                     ? tr("stage.undo_tooltip") : tr("stage.restore_tooltip")), mouseX, mouseY,
                     stageLeft(), top, stageWidth(), panelHeight);
         } else if (inside(mouseX, mouseY, stageActionX(1), top + panelHeight - 42,
                 stageActionWidth(), 22)) {
-            Ae2UiStyle.drawTooltip(graphics, font, Component.literal(stageRemoveMode
+            LdlibUiStyle.drawTooltip(graphics, font, Component.literal(stageRemoveMode
                     ? tr("stage.manage_open_tooltip")
                     : tr("stage.manage_tooltip")), mouseX, mouseY,
                     stageLeft(), top, stageWidth(), panelHeight);
         } else if (!scriptInsertPanel.isOpen()
                 && inside(mouseX, mouseY, stageActionX(2), top + 119, stageActionWidth(), 22)) {
-            Ae2UiStyle.drawTooltip(graphics, font,
+            LdlibUiStyle.drawTooltip(graphics, font,
                     Component.translatable("screen.kubejs_hand_copy.stage.reload_tooltip"),
                     mouseX, mouseY, stageLeft(), top, stageWidth(), panelHeight);
         }
@@ -857,8 +857,8 @@ public final class RecipeCreatorOverlay {
         int searchWidth = stageWidth() - 22;
         if (!ldlibStageSearch) {
             ensureStageSearch(font);
-            Ae2UiStyle.positionTextField(stageSearchBox, searchX, searchY, searchWidth, 18);
-            Ae2UiStyle.drawTextFieldBackground(graphics, searchX, searchY,
+            LdlibUiStyle.positionTextField(stageSearchBox, searchX, searchY, searchWidth, 18);
+            LdlibUiStyle.drawTextFieldBackground(graphics, searchX, searchY,
                     searchWidth, 18, stageSearchBox.isFocused());
             stageSearchBox.render(graphics, mouseX, mouseY, 0.0F);
             stageSearchFocused = stageSearchBox.isFocused();
@@ -889,7 +889,7 @@ public final class RecipeCreatorOverlay {
             int rowWidth = stageWidth() - 34;
             boolean hovered = inside(mouseX, mouseY, rowX, rowY, rowWidth, rowHeight - 2);
             if (hovered) hoveredIndex = index;
-            Ae2UiStyle.drawButtonBackground(graphics, rowX, rowY, rowWidth, rowHeight - 2,
+            LdlibUiStyle.drawButtonBackground(graphics, rowX, rowY, rowWidth, rowHeight - 2,
                     hovered || matchIndex == stageListCursor);
             String label = stagedRecipeSummary(index);
             int upX = stageRowUpX(rowX, rowWidth);
@@ -898,7 +898,7 @@ public final class RecipeCreatorOverlay {
             int copyX = stageRowCopyX(rowX, rowWidth);
             int deleteX = stageRowDeleteX(rowX, rowWidth);
             boolean canRestore = canRestoreStagedRecipe(index);
-            Ae2UiStyle.drawButtonLabel(graphics, font, label, rowX + 4, rowY,
+            LdlibUiStyle.drawButtonLabel(graphics, font, label, rowX + 4, rowY,
                     rowWidth - 134, rowHeight - 2, hovered || matchIndex == stageListCursor, true, false);
             drawButton(graphics, font, upX, rowY + 1, 16, 18, "↑", mouseX, mouseY, index > 0);
             drawButton(graphics, font, downX, rowY + 1, 16, 18, "↓", mouseX, mouseY,
@@ -926,7 +926,7 @@ public final class RecipeCreatorOverlay {
                     ? tr("stage.restore_existing_unsupported")
                     : tr("stage.restore_missing")
                     : stagedRecipeSummary(hoveredIndex);
-            Ae2UiStyle.drawTooltip(graphics, font, Component.literal(tooltip), mouseX, mouseY,
+            LdlibUiStyle.drawTooltip(graphics, font, Component.literal(tooltip), mouseX, mouseY,
                     stageLeft(), top, stageWidth(), panelHeight);
         }
         drawStageScrollbar(graphics, listTop, previewBottom - 2, matches.size() - visibleRows, stageRemoveScroll);
@@ -944,10 +944,10 @@ public final class RecipeCreatorOverlay {
         stageSearchBox = new EditBox(font, 0, 0, 100, 18, Component.literal(PlayerText.tr("搜索暂存配方")));
         stageSearchBox.setMaxLength(120);
         stageSearchBox.setBordered(false);
-        stageSearchBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
+        stageSearchBox.setTextColor(LdlibUiStyle.TEXT_FIELD_TEXT);
         stageSearchBox.setTextShadow(false);
         stageSearchBox.setValue(stageSearchQuery);
-        stageSearchBox.setHint(Ae2UiStyle.textFieldHint(tr("stage.search_hint")));
+        stageSearchBox.setHint(LdlibUiStyle.textFieldHint(tr("stage.search_hint")));
         stageSearchBox.setResponder(value -> {
             stageSearchQuery = value;
             stageRemoveScroll = 0;
@@ -961,10 +961,10 @@ public final class RecipeCreatorOverlay {
         typeSearchBox = new EditBox(font, 0, 0, 100, 12, Component.literal(PlayerText.tr("搜索配方类型")));
         typeSearchBox.setMaxLength(80);
         typeSearchBox.setBordered(false);
-        typeSearchBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
+        typeSearchBox.setTextColor(LdlibUiStyle.TEXT_FIELD_TEXT);
         typeSearchBox.setTextShadow(false);
         typeSearchBox.setValue(typeSearch);
-        typeSearchBox.setHint(Ae2UiStyle.textFieldHint(tr("type.search_hint")));
+        typeSearchBox.setHint(LdlibUiStyle.textFieldHint(tr("type.search_hint")));
         typeSearchBox.setResponder(value -> {
             if (!typeSearch.equals(value)) {
                 typeScroll = 0;
@@ -977,7 +977,7 @@ public final class RecipeCreatorOverlay {
     }
 
     private static void positionTypeSearch(int x, int y, int width) {
-        Ae2UiStyle.positionTextField(typeSearchBox, x, y, width, 20);
+        LdlibUiStyle.positionTextField(typeSearchBox, x, y, width, 20);
     }
 
     static int typeSearchX() {
@@ -1026,11 +1026,11 @@ public final class RecipeCreatorOverlay {
         recipeIdBox = new EditBox(font, 0, 0, 100, 12, Component.translatable("screen.kubejs_hand_copy.editor.recipe_id"));
         recipeIdBox.setMaxLength(256);
         recipeIdBox.setBordered(false);
-        recipeIdBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
+        recipeIdBox.setTextColor(LdlibUiStyle.TEXT_FIELD_TEXT);
         recipeIdBox.setTextShadow(false);
         recipeIdBox.setFilter(value -> !value.contains("\n") && !value.contains("\r"));
         recipeIdBox.setValue(recipeId);
-        recipeIdBox.setHint(Ae2UiStyle.textFieldHint(tr("editor.recipe_id_hint")));
+        recipeIdBox.setHint(LdlibUiStyle.textFieldHint(tr("editor.recipe_id_hint")));
         recipeIdBox.setResponder(value -> {
             if (value.equals(recipeId)) return;
             recipeId = value;
@@ -1046,8 +1046,8 @@ public final class RecipeCreatorOverlay {
             return;
         }
         ensureRecipeIdBox(font);
-        Ae2UiStyle.positionTextField(recipeIdBox, x, y, width, height);
-        Ae2UiStyle.drawTextFieldBackground(graphics, x, y, width, height, recipeIdBox.isFocused());
+        LdlibUiStyle.positionTextField(recipeIdBox, x, y, width, height);
+        LdlibUiStyle.drawTextFieldBackground(graphics, x, y, width, height, recipeIdBox.isFocused());
         recipeIdBox.render(graphics, mouseX, mouseY, 0.0F);
         idFocused = recipeIdBox.isFocused();
     }
@@ -1069,7 +1069,7 @@ public final class RecipeCreatorOverlay {
             box = new EditBox(font, 0, 0, 100, 12, Component.literal(key));
             box.setMaxLength(512);
             box.setBordered(false);
-            box.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
+            box.setTextColor(LdlibUiStyle.TEXT_FIELD_TEXT);
             box.setTextShadow(false);
             box.setFilter(filter);
             box.setValue(value);
@@ -1081,8 +1081,8 @@ public final class RecipeCreatorOverlay {
         } else if (!box.isFocused() && !box.getValue().equals(value)) {
             box.setValue(value);
         }
-        Ae2UiStyle.positionTextField(box, x, y, width, height);
-        Ae2UiStyle.drawTextFieldBackground(graphics, x, y, width, height, box.isFocused());
+        LdlibUiStyle.positionTextField(box, x, y, width, height);
+        LdlibUiStyle.drawTextFieldBackground(graphics, x, y, width, height, box.isFocused());
         box.render(graphics, mouseX, mouseY, 0.0F);
     }
 
@@ -1274,7 +1274,7 @@ public final class RecipeCreatorOverlay {
         if (maxScroll > 0 && travel > 0) {
             handleY += Math.round(travel * (Mth.clamp(scroll, 0, maxScroll) / (float) maxScroll));
         }
-        Ae2UiStyle.drawSmallScroller(graphics, stageLeft() + stageWidth() - 18, handleY, maxScroll > 0);
+        LdlibUiStyle.drawSmallScroller(graphics, stageLeft() + stageWidth() - 18, handleY, maxScroll > 0);
     }
 
     private static boolean handleStageScrollbarClick(double mouseX, double mouseY,
@@ -1857,6 +1857,15 @@ public final class RecipeCreatorOverlay {
         }
     }
 
+    private static int drawHintLines(GuiGraphics graphics, Font font, String text, int x, int y, int width, int color) {
+        int lineY = y;
+        for (String line : WorkshopWidgets.wrapped(font, text, width)) {
+            graphics.drawString(font, line, x, lineY, color, false);
+            lineY += 11;
+        }
+        return lineY;
+    }
+
     private static void drawEditor(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
         boolean jeiRecipeAction = type == RecipeSnippetGenerator.Type.REMOVE;
         if (!jeiRecipeAction) {
@@ -1912,57 +1921,49 @@ public final class RecipeCreatorOverlay {
                         : usesFluidInput() ? tr("editor.hint.items_or_fluids")
                         : tr("editor.hint.items");
                 if (inputSlotCount() > 0) selectHint += tr("editor.hint.multi");
-                graphics.drawString(font, clipped(font, selectHint, Math.max(1, formWidth() - 32)), left + 16, hintY,
-                        COLOR_SECONDARY, false);
+                int hintWidth = Math.max(1, formWidth() - 32);
+                int hintLineY = drawHintLines(graphics, font, selectHint, left + 16, hintY, hintWidth, COLOR_SECONDARY);
                 if (LtxRecipeCompatibility.supports(type)) {
-                    graphics.drawString(font, clipped(font, tr("editor.hint.ltx_amount"),
-                                    Math.max(1, formWidth() - 32)), left + 16, hintY + 14, COLOR_SECONDARY, false);
-                    graphics.drawString(font, clipped(font, tr("editor.hint.ltx_chance"),
-                                    Math.max(1, formWidth() - 32)), left + 16, hintY + 28, COLOR_SECONDARY, false);
+                    hintLineY = drawHintLines(graphics, font, tr("editor.hint.ltx_amount"), left + 16, hintLineY, hintWidth, COLOR_SECONDARY);
+                    hintLineY = drawHintLines(graphics, font, tr("editor.hint.ltx_chance"), left + 16, hintLineY, hintWidth, COLOR_SECONDARY);
                 } else if (Ae2csRecipeCompatibility.supports(type) && !Ae2csRecipeCompatibility.special(type)) {
-                    graphics.drawString(font, clipped(font, tr("editor.hint.scroll_both"),
-                                    Math.max(1, formWidth() - 32)), left + 16, hintY + 14, COLOR_SECONDARY, false);
+                    hintLineY = drawHintLines(graphics, font, tr("editor.hint.scroll_both"), left + 16, hintLineY, hintWidth, COLOR_SECONDARY);
                 } else if (BotaniaRecipeCompatibility.supports(type)) {
                     String botaniaHint = BotaniaRecipeCompatibility.stateType(type)
                             ? tr("editor.hint.botania_state")
                             : BotaniaRecipeCompatibility.info(type).inputSlots() == 0
                             ? tr("editor.hint.special_empty")
                             : tr("editor.hint.botania_unordered");
-                    graphics.drawString(font, clipped(font, botaniaHint, Math.max(1, formWidth() - 32)),
-                            left + 16, hintY + 14, COLOR_SECONDARY, false);
+                    hintLineY = drawHintLines(graphics, font, botaniaHint, left + 16, hintLineY, hintWidth, COLOR_SECONDARY);
                     if (type == RecipeSnippetGenerator.Type.BOTANIA_MANA_INFUSION) {
-                        graphics.drawString(font, clipped(font, tr("editor.hint.botania_catalyst"),
-                                        Math.max(1, formWidth() - 32)), left + 16, hintY + 28, COLOR_SECONDARY, false);
+                        hintLineY = drawHintLines(graphics, font, tr("editor.hint.botania_catalyst"), left + 16, hintLineY, hintWidth, COLOR_SECONDARY);
                     }
                 } else if (isCreateProcessingType()) {
                     String countHint = supportsSizedItemInput()
                             ? tr("editor.hint.create_sized")
                             : tr("editor.hint.create_output");
-                    graphics.drawString(font, countHint, left + 16, hintY + 14,
-                            COLOR_SECONDARY, false);
+                    hintLineY = drawHintLines(graphics, font, countHint, left + 16, hintLineY, hintWidth, COLOR_SECONDARY);
                 } else if (isMekanismType() && (inputSlotCount() > 0 || outputSlotCount() > 0)) {
-                    graphics.drawString(font, tr("editor.hint.mek_scroll"), left + 16, hintY + 14, COLOR_SECONDARY, false);
+                    hintLineY = drawHintLines(graphics, font, tr("editor.hint.mek_scroll"), left + 16, hintLineY, hintWidth, COLOR_SECONDARY);
                 } else if (isLycheeType()) {
                     String quantityHint = Component.translatable(inputSlotCount() > 0
                             ? "screen.kubejs_hand_copy.lychee.hint.quantity_and_chance"
                             : "screen.kubejs_hand_copy.lychee.hint.chance_only").getString();
-                    graphics.drawString(font, quantityHint, left + 16, hintY + 14, COLOR_SECONDARY, false);
+                    hintLineY = drawHintLines(graphics, font, quantityHint, left + 16, hintLineY, hintWidth, COLOR_SECONDARY);
                     if (hasLycheePredicateFields()) {
-                        graphics.drawString(font,
+                        hintLineY = drawHintLines(graphics, font,
                                 Component.translatable("screen.kubejs_hand_copy.lychee.hint.predicate").getString(),
-                                left + 16, hintY + 28, COLOR_SECONDARY, false);
+                                left + 16, hintLineY, hintWidth, COLOR_SECONDARY);
                     }
                 }
                 if (!LtxRecipeCompatibility.supports(type)
                         && (supportsFluids() && !isMIMachineType() || isPneumaticType() && usesFluidInput()
                         || AdditionalRecipeCompatibility.supports(type) && (!AdditionalRecipeCompatibility.spec(type).fluidIn().isEmpty()
                         || !AdditionalRecipeCompatibility.spec(type).fluidOut().isEmpty()))) {
-                    graphics.drawString(font, tr("editor.hint.fluid_scroll"), left + 16, hintY + 28,
-                            COLOR_SECONDARY, false);
+                    hintLineY = drawHintLines(graphics, font, tr("editor.hint.fluid_scroll"), left + 16, hintLineY, hintWidth, COLOR_SECONDARY);
                 }
                 if (type == RecipeSnippetGenerator.Type.APPLIED_TRANSFORM_FLUID) {
-                    graphics.drawString(font, tr("editor.hint.transform_fluid"),
-                            left + 16, hintY + 14, COLOR_SECONDARY, false);
+                    hintLineY = drawHintLines(graphics, font, tr("editor.hint.transform_fluid"), left + 16, hintLineY, hintWidth, COLOR_SECONDARY);
                 }
             }
             drawOldRecipeControls(graphics, font, mouseX, mouseY);
@@ -1996,7 +1997,7 @@ public final class RecipeCreatorOverlay {
         drawButton(graphics, font, left + formWidth() - 224, top + panelHeight - 35, 126, 23,
                 primaryAction, mouseX, mouseY, true);
         if (inside(mouseX, mouseY, left + formWidth() - 224, top + panelHeight - 35, 126, 23)) {
-            Ae2UiStyle.drawTooltip(graphics, font, Component.translatable("screen.kubejs_hand_copy.editor.generate_shortcut"), mouseX, mouseY,
+            LdlibUiStyle.drawTooltip(graphics, font, Component.translatable("screen.kubejs_hand_copy.editor.generate_shortcut"), mouseX, mouseY,
                     left, top, formWidth(), panelHeight);
         }
         drawButton(graphics, font, left + formWidth() - 88, top + panelHeight - 35, 72, 23,
@@ -2026,7 +2027,7 @@ public final class RecipeCreatorOverlay {
         int x = oldRecipeControlsX();
         int y = oldRecipeControlsY();
         boolean checkboxHovered = inside(mouseX, mouseY, x, y, OLD_RECIPE_CHECKBOX_WIDTH, 20);
-        Ae2UiStyle.drawCheckbox(graphics, x + 2, y + 4, disableOldRecipe, checkboxHovered);
+        LdlibUiStyle.drawCheckbox(graphics, x + 2, y + 4, disableOldRecipe, checkboxHovered);
         graphics.drawString(font, tr("editor.old_recipe"), x + 28, y + 6,
                 checkboxHovered ? COLOR_ACCENT : COLOR_TEXT, false);
         String selection = oldRecipeIdsToRemove.isEmpty() ? tr("editor.old_recipe_pick")
@@ -2038,17 +2039,17 @@ public final class RecipeCreatorOverlay {
         drawButton(graphics, font, clearX, y, OLD_RECIPE_CLEAR_WIDTH, 20, "×", mouseX, mouseY,
                 !oldRecipeIdsToRemove.isEmpty());
         if (checkboxHovered) {
-            Ae2UiStyle.drawTooltip(graphics, font,
+            LdlibUiStyle.drawTooltip(graphics, font,
                     Component.translatable("screen.kubejs_hand_copy.editor.old_recipe_tooltip"),
                     mouseX, mouseY, left, top, formWidth(), panelHeight);
         } else if (inside(mouseX, mouseY, selectX, y, OLD_RECIPE_SELECT_WIDTH, 20)) {
-            Ae2UiStyle.drawTooltip(graphics, font,
+            LdlibUiStyle.drawTooltip(graphics, font,
                     Component.translatable(oldRecipeTargetStack().isEmpty()
                             ? "screen.kubejs_hand_copy.editor.old_recipe_need_output"
                             : "screen.kubejs_hand_copy.editor.old_recipe_select"),
                     mouseX, mouseY, left, top, formWidth(), panelHeight);
         } else if (inside(mouseX, mouseY, clearX, y, OLD_RECIPE_CLEAR_WIDTH, 20)) {
-            Ae2UiStyle.drawTooltip(graphics, font,
+            LdlibUiStyle.drawTooltip(graphics, font,
                     Component.translatable("screen.kubejs_hand_copy.editor.old_recipe_clear"),
                     mouseX, mouseY, left, top, formWidth(), panelHeight);
         }
@@ -2532,7 +2533,7 @@ public final class RecipeCreatorOverlay {
         drawEditorTextField(graphics, font, "ie:" + index, value, updated -> ieFields[index] = updated,
                 filter, fieldX, y, fieldWidth, 20, mouseX, mouseY);
         if (index == 5 && inside(mouseX, mouseY, x, y, groupWidth, 20)) {
-            Ae2UiStyle.drawTooltip(graphics, font,
+            LdlibUiStyle.drawTooltip(graphics, font,
                     Component.translatable("screen.kubejs_hand_copy.mi.adjacent_position.hint"),
                     mouseX, mouseY, left, top, panelWidth, panelHeight);
         }
@@ -3034,7 +3035,7 @@ public final class RecipeCreatorOverlay {
                     || (layout == InputLayout.APPLIED_TRANSFORM_FLUID && index == 9)) {
                 drawSlot(graphics, x, y, slotSize, slotSize, isSlotHighlighted(false, index));
             } else if (isSlotHighlighted(false, index)) {
-                Ae2UiStyle.drawAe2SlotHighlight(graphics, x, y, slotSize, slotSize);
+                LdlibUiStyle.drawSlotHighlight(graphics, x, y, slotSize, slotSize);
             }
             double inputChance = RecipeSnippetGenerator.ieInputChance(type, index) ? outputChances[index] : 1.0;
             drawIngredient(graphics, font, inputs[index], x, y, slotSize, inputChance);
@@ -3237,15 +3238,15 @@ public final class RecipeCreatorOverlay {
             drawButton(graphics, font, assemblyStepMoveDownX(), rowY + 1, 18, 18, "↓", mouseX, mouseY, false);
             drawButton(graphics, font, assemblyStepRemoveX(), rowY + 1, 22, 18, "×", mouseX, mouseY, false);
             if (inside(mouseX, mouseY, assemblyStepDuplicateX(), rowY + 1, 32, 18)) {
-                Ae2UiStyle.drawTooltip(graphics, font, Component.literal(assemblySteps.size() >= MAX_ASSEMBLY_STEPS
+                LdlibUiStyle.drawTooltip(graphics, font, Component.literal(assemblySteps.size() >= MAX_ASSEMBLY_STEPS
                         ? PlayerText.tr("已达到步骤上限") : PlayerText.tr("复制此步骤到下一行")), mouseX, mouseY,
                         left, top, formWidth(), panelHeight);
             } else if (inside(mouseX, mouseY, assemblyStepMoveUpX(), rowY + 1, 18, 18)) {
-                Ae2UiStyle.drawTooltip(graphics, font,
+                LdlibUiStyle.drawTooltip(graphics, font,
                         Component.literal(index == 0 ? PlayerText.tr("已是第一步") : PlayerText.tr("上移步骤")), mouseX, mouseY,
                         left, top, formWidth(), panelHeight);
             } else if (inside(mouseX, mouseY, assemblyStepMoveDownX(), rowY + 1, 18, 18)) {
-                Ae2UiStyle.drawTooltip(graphics, font, Component.literal(index == assemblySteps.size() - 1
+                LdlibUiStyle.drawTooltip(graphics, font, Component.literal(index == assemblySteps.size() - 1
                         ? PlayerText.tr("已是最后一步") : PlayerText.tr("下移步骤")), mouseX, mouseY,
                         left, top, formWidth(), panelHeight);
             }
@@ -3346,19 +3347,19 @@ public final class RecipeCreatorOverlay {
             sequenceItemIdBox = new EditBox(font, 0, 0, 100, 12, Component.literal(PlayerText.tr("物品 ID")));
             sequenceItemIdBox.setMaxLength(128);
             sequenceItemIdBox.setBordered(false);
-            sequenceItemIdBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
+            sequenceItemIdBox.setTextColor(LdlibUiStyle.TEXT_FIELD_TEXT);
             sequenceItemIdBox.setTextShadow(false);
             sequenceItemIdBox.setFilter(SINGLE_LINE_INPUT);
-            sequenceItemIdBox.setHint(Ae2UiStyle.textFieldHint("kubejs:incomplete_component"));
+            sequenceItemIdBox.setHint(LdlibUiStyle.textFieldHint("kubejs:incomplete_component"));
         }
         if (sequenceItemNameBox == null) {
             sequenceItemNameBox = new EditBox(font, 0, 0, 100, 12, Component.literal(PlayerText.tr("显示名称")));
             sequenceItemNameBox.setMaxLength(128);
             sequenceItemNameBox.setBordered(false);
-            sequenceItemNameBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
+            sequenceItemNameBox.setTextColor(LdlibUiStyle.TEXT_FIELD_TEXT);
             sequenceItemNameBox.setTextShadow(false);
             sequenceItemNameBox.setFilter(SINGLE_LINE_INPUT);
-            sequenceItemNameBox.setHint(Ae2UiStyle.textFieldHint(PlayerText.tr("未完成构件")));
+            sequenceItemNameBox.setHint(LdlibUiStyle.textFieldHint(PlayerText.tr("未完成构件")));
         }
     }
 
@@ -3387,10 +3388,10 @@ public final class RecipeCreatorOverlay {
         graphics.drawString(font, PlayerText.tr("物品 ID"), x + 14, y + 43, COLOR_TEXT, false);
         graphics.drawString(font, PlayerText.tr("显示名称"), x + 14, y + 72, COLOR_TEXT, false);
         ensureSequenceItemRegistrationBoxes(font);
-        Ae2UiStyle.positionTextField(sequenceItemIdBox, x + 75, y + 35, width - 90, 20);
-        Ae2UiStyle.positionTextField(sequenceItemNameBox, x + 75, y + 64, width - 90, 20);
-        Ae2UiStyle.drawTextFieldBackground(graphics, x + 75, y + 35, width - 90, 20, sequenceItemIdBox.isFocused());
-        Ae2UiStyle.drawTextFieldBackground(graphics, x + 75, y + 64, width - 90, 20, sequenceItemNameBox.isFocused());
+        LdlibUiStyle.positionTextField(sequenceItemIdBox, x + 75, y + 35, width - 90, 20);
+        LdlibUiStyle.positionTextField(sequenceItemNameBox, x + 75, y + 64, width - 90, 20);
+        LdlibUiStyle.drawTextFieldBackground(graphics, x + 75, y + 35, width - 90, 20, sequenceItemIdBox.isFocused());
+        LdlibUiStyle.drawTextFieldBackground(graphics, x + 75, y + 64, width - 90, 20, sequenceItemNameBox.isFocused());
         sequenceItemIdBox.render(graphics, mouseX, mouseY, 0.0F);
         sequenceItemNameBox.render(graphics, mouseX, mouseY, 0.0F);
         graphics.drawString(font, PlayerText.tr("仅支持 kubejs: 命名空间。注册后需重启游戏，再从 JEI 选择它。"),
@@ -3706,7 +3707,7 @@ public final class RecipeCreatorOverlay {
                 int y = top + 44;
                 int width = recipeIdFieldWidth();
                 int height = 26;
-                Ae2UiStyle.positionTextField(recipeIdBox, x, y, width, height);
+                LdlibUiStyle.positionTextField(recipeIdBox, x, y, width, height);
                 recipeIdBox.mouseClicked(mouseX, mouseY, button);
                 recipeIdBox.setFocused(true);
                 idFocused = true;
@@ -5368,11 +5369,11 @@ public final class RecipeCreatorOverlay {
         int height = inputTagPickerHeight();
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, 7000);
-        Ae2UiStyle.drawPanelBackground(graphics, x, y, width, height);
+        LdlibUiStyle.drawPanelBackground(graphics, x, y, width, height);
         graphics.drawString(font, PlayerText.tr("选择输入物品标签"), x + 7, y + 7, COLOR_ACCENT, false);
         String count = PlayerText.tr("%s 个标签", inputTagOptions.size());
         graphics.drawString(font, count, x + width - font.width(count) - 7, y + 7, COLOR_SECONDARY, false);
-        graphics.fill(x + 5, y + 23, x + width - 5, y + 24, Ae2UiStyle.FRAME);
+        graphics.fill(x + 5, y + 23, x + width - 5, y + 24, LdlibUiStyle.FRAME);
         int rows = inputTagVisibleRows();
         int listY = y + 31;
         for (int visible = 0; visible < rows; visible++) {
@@ -6293,7 +6294,7 @@ public final class RecipeCreatorOverlay {
         if (maxScroll > 0) {
             handleY += Math.round(availableTravel * (typeScroll / (float) maxScroll));
         }
-        Ae2UiStyle.drawSmallScroller(graphics, x, handleY, maxScroll > 0);
+        LdlibUiStyle.drawSmallScroller(graphics, x, handleY, maxScroll > 0);
     }
 
     private static boolean handleTypeScrollbarClick(double mouseX, double mouseY) {
@@ -6679,12 +6680,12 @@ public final class RecipeCreatorOverlay {
         int y = 8;
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, 6000);
-        Ae2UiStyle.drawPanelBackground(graphics, x, y, boxWidth, boxHeight);
+        LdlibUiStyle.drawPanelBackground(graphics, x, y, boxWidth, boxHeight);
         int titleX = x + 7;
         int countX = x + boxWidth - font.width(selectedCount) - 7;
         graphics.drawString(font, title, titleX, y + 5, COLOR_ACCENT, false);
         graphics.drawString(font, selectedCount, countX, y + 5, COLOR_SECONDARY, false);
-        graphics.fill(x + 5, y + 15, x + boxWidth - 5, y + 16, Ae2UiStyle.FRAME);
+        graphics.fill(x + 5, y + 15, x + boxWidth - 5, y + 16, LdlibUiStyle.FRAME);
         graphics.drawString(font, clipped(font, prompt, boxWidth - 14), x + 7, y + 21,
                 COLOR_TEXT, false);
         IRecipeLayoutDrawable<?> hovered = oldRecipeLayoutAt(screen, mouseX, mouseY);
@@ -6858,7 +6859,7 @@ public final class RecipeCreatorOverlay {
     }
 
     private static void drawSlot(GuiGraphics graphics, int x, int y, int width, int height, boolean active) {
-        Ae2UiStyle.drawSlotBackground(graphics, x, y, width, height, active);
+        LdlibUiStyle.drawSlotBackground(graphics, x, y, width, height, active);
     }
 
     private static void drawGridFrame(GuiGraphics graphics, int x, int y, int size, int slotSize) {
@@ -6868,7 +6869,7 @@ public final class RecipeCreatorOverlay {
     private static void drawGridFrame(GuiGraphics graphics, int x, int y, int size, int slotSize, int step) {
         int extent = size * slotSize + (size - 1) * (step - slotSize);
         int frameSize = extent + 12;
-        Ae2UiStyle.drawPanelBackground(graphics, x, y, frameSize, frameSize);
+        LdlibUiStyle.drawPanelBackground(graphics, x, y, frameSize, frameSize);
         int innerX = x + 6;
         int innerY = y + 6;
 
@@ -6889,7 +6890,7 @@ public final class RecipeCreatorOverlay {
         }
         boolean hovered = inside(mouseX, mouseY, x, y, width, height);
         drawButtonBackground(graphics, x, y, width, height, hovered || primary);
-        Ae2UiStyle.drawButtonText(graphics, font, text, x, y, width, height, hovered || primary, true);
+        LdlibUiStyle.drawButtonText(graphics, font, text, x, y, width, height, hovered || primary, true);
     }
 
     private static void drawSeparator(GuiGraphics graphics, int x, int y, int width) {
@@ -6898,12 +6899,12 @@ public final class RecipeCreatorOverlay {
     }
 
     private static void drawPanelTexture(GuiGraphics graphics, int x, int y, int width, int height) {
-        Ae2UiStyle.drawPanelBackground(graphics, x, y, width, height);
+        LdlibUiStyle.drawPanelBackground(graphics, x, y, width, height);
     }
 
     private static void drawButtonBackground(GuiGraphics graphics, int x, int y, int width, int height,
                                              boolean hovered) {
-        Ae2UiStyle.drawButtonBackground(graphics, x, y, width, height, hovered);
+        LdlibUiStyle.drawButtonBackground(graphics, x, y, width, height, hovered);
     }
 
     private static void drawCentered(Font font, GuiGraphics graphics, String text, int x, int y,

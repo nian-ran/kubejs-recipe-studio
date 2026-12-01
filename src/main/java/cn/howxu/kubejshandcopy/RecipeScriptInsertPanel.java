@@ -42,9 +42,9 @@ public final class RecipeScriptInsertPanel {
         }
     }
 
-    private static final int TEXT = Ae2UiStyle.TEXT;
-    private static final int SECONDARY = Ae2UiStyle.SECONDARY;
-    private static final int ACCENT = Ae2UiStyle.ACCENT;
+    private static final int TEXT = LdlibUiStyle.TEXT;
+    private static final int SECONDARY = LdlibUiStyle.SECONDARY;
+    private static final int ACCENT = LdlibUiStyle.ACCENT;
     private static final int LINE_HEIGHT = 14;
     private static final int FILE_ROW_HEIGHT = 20;
     private static final int SCROLLER_HEIGHT = 15;
@@ -280,7 +280,7 @@ public final class RecipeScriptInsertPanel {
         pathBox = new EditBox(font, 0, 0, 100, 18, Component.literal(PlayerText.tr("目标脚本路径")));
         pathBox.setMaxLength(2048);
         pathBox.setBordered(false);
-        pathBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
+        pathBox.setTextColor(LdlibUiStyle.TEXT_FIELD_TEXT);
         pathBox.setTextShadow(false);
         pathBox.setValue(pathText);
         pathBox.setResponder(value -> {
@@ -295,7 +295,7 @@ public final class RecipeScriptInsertPanel {
         lineBox = new EditBox(font, 0, 0, 60, 18, Component.literal(PlayerText.tr("插入行号")));
         lineBox.setMaxLength(9);
         lineBox.setBordered(false);
-        lineBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
+        lineBox.setTextColor(LdlibUiStyle.TEXT_FIELD_TEXT);
         lineBox.setTextShadow(false);
         lineBox.setFilter(value -> value.isEmpty() || value.chars().allMatch(Character::isDigit));
         lineBox.setValue(lineText);
@@ -303,7 +303,7 @@ public final class RecipeScriptInsertPanel {
         searchBox = new EditBox(font, 0, 0, 100, 18, Component.literal(PlayerText.tr("搜索脚本文件")));
         searchBox.setMaxLength(256);
         searchBox.setBordered(false);
-        searchBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
+        searchBox.setTextColor(LdlibUiStyle.TEXT_FIELD_TEXT);
         searchBox.setTextShadow(false);
         searchBox.setResponder(value -> {
             searchText = value;
@@ -312,7 +312,7 @@ public final class RecipeScriptInsertPanel {
         findBox = new EditBox(font, 0, 0, 100, 18, Component.literal(PlayerText.tr("查找脚本内容")));
         findBox.setMaxLength(512);
         findBox.setBordered(false);
-        findBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
+        findBox.setTextColor(LdlibUiStyle.TEXT_FIELD_TEXT);
         findBox.setTextShadow(false);
         findBox.setValue(findText);
         findBox.setResponder(value -> {
@@ -384,7 +384,7 @@ public final class RecipeScriptInsertPanel {
     private void drawFilePicker(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
         int y = previewTop();
         int bottom = previewBottom();
-        Ae2UiStyle.drawPanelBackground(graphics, left + 13, y, width - 26, bottom - y);
+        LdlibUiStyle.drawPanelBackground(graphics, left + 13, y, width - 26, bottom - y);
         fileScroll = Math.clamp(fileScroll, 0, Math.max(0, visibleFiles.size() - visibleFileRows()));
         if (visibleFiles.isEmpty()) {
             graphics.drawString(font, scriptFiles.isEmpty() ? PlayerText.tr("此目录中没有可选脚本。") : PlayerText.tr("没有匹配的脚本文件。"),
@@ -396,7 +396,7 @@ public final class RecipeScriptInsertPanel {
             int index = fileScroll + row;
             int rowY = y + 4 + row * FILE_ROW_HEIGHT;
             boolean hovered = inside(mouseX, mouseY, left + 15, rowY, width - 42, FILE_ROW_HEIGHT);
-            Ae2UiStyle.drawButtonBackground(graphics, left + 15, rowY, width - 42,
+            LdlibUiStyle.drawButtonBackground(graphics, left + 15, rowY, width - 42,
                     FILE_ROW_HEIGHT - 1, hovered || selectedFile == index);
             graphics.drawString(font, clipped(font, fileName(visibleFiles.get(index)), width - 60),
                     left + 23, rowY + 6, TEXT, false);
@@ -409,7 +409,7 @@ public final class RecipeScriptInsertPanel {
     private void drawFilePreview(GuiGraphics graphics, Font font) {
         int y = previewTop();
         int bottom = previewBottom();
-        Ae2UiStyle.drawPanelBackground(graphics, left + 13, y, width - 26, bottom - y);
+        LdlibUiStyle.drawPanelBackground(graphics, left + 13, y, width - 26, bottom - y);
         if (document == null) {
             graphics.drawString(font, PlayerText.tr("请先读取目标脚本。"), left + 22, y + 8, SECONDARY, false);
             drawPreviewScroller(graphics, 0, 0);
@@ -1234,7 +1234,7 @@ public final class RecipeScriptInsertPanel {
         if (maxScroll > 0 && travel > 0) {
             handleY += Math.round(travel * (Math.clamp(currentScroll, 0, maxScroll) / (float) maxScroll));
         }
-        Ae2UiStyle.drawSmallScroller(graphics, scrollerX(), handleY, maxScroll > 0);
+        LdlibUiStyle.drawSmallScroller(graphics, scrollerX(), handleY, maxScroll > 0);
     }
 
     private boolean handlePreviewScrollerClick(double mouseX, double mouseY) {
@@ -1375,8 +1375,8 @@ public final class RecipeScriptInsertPanel {
             painting.recordInsertField(box, x, y, width, height);
             return;
         }
-        Ae2UiStyle.positionTextField(box, x, y, width, height);
-        Ae2UiStyle.drawTextFieldBackground(graphics, x, y, width, height, box.isFocused());
+        LdlibUiStyle.positionTextField(box, x, y, width, height);
+        LdlibUiStyle.drawTextFieldBackground(graphics, x, y, width, height, box.isFocused());
         box.render(graphics, mouseX, mouseY, 0.0F);
     }
 
@@ -1391,8 +1391,8 @@ public final class RecipeScriptInsertPanel {
             return;
         }
         boolean hovered = enabled && inside(mouseX, mouseY, x, y, width, height);
-        Ae2UiStyle.drawButtonBackground(graphics, x, y, width, height, hovered, enabled);
-        Ae2UiStyle.drawButtonText(graphics, font, text, x, y, width, height, hovered, enabled);
+        LdlibUiStyle.drawButtonBackground(graphics, x, y, width, height, hovered, enabled);
+        LdlibUiStyle.drawButtonText(graphics, font, text, x, y, width, height, hovered, enabled);
     }
 
     private static boolean inside(double mouseX, double mouseY, int x, int y, int width, int height) {

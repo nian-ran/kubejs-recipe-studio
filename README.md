@@ -16,7 +16,7 @@ A NeoForge 1.21.1 client helper for editing KubeJS recipes visually and generati
 - Visual editors for many tech and magic mod recipe types
 - Generates native `event.custom` recipes without calling addon APIs
 - Stages recipes, inserts them into `kubejs/server_scripts`, and can reload in singleplayer
-- AE-style recipe tree for browsing dependencies and inspecting effective recipes
+- Recipe tree for browsing dependencies and inspecting effective recipes
 - Restores drafts without losing item components, chances, or machine parameters
 
 ## Supported mods
@@ -51,7 +51,7 @@ Useful controls:
 
 - Scroll to change item counts. Over a fluid, scroll adjusts mB (Shift for 100, Ctrl for 1000).
 - Shift+scroll sets consume or output chance where the recipe supports it.
-- **配方树** opens an AE-style material graph. Precise “added or changed” filtering works in singleplayer; it is not synced to remote servers yet.
+- **配方树** opens a material graph. Precise “added or changed” filtering works in singleplayer; it is not synced to remote servers yet.
 
 Staging, favorites, UI scale, and insert position are remembered in the config folder.
 
