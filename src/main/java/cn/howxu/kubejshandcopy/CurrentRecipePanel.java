@@ -242,9 +242,8 @@ public final class CurrentRecipePanel {
                 : choosingRoot ? PlayerText.tr("配方 ") + PlayerText.tr("%s · 搜索支持 ID / 类型 / 产物", rootRange())
                 : allTreesView ? PlayerText.tr("总览默认聚焦连线；单击固定焦点，右上角折叠；L 切换连线，A 切换单树。")
                 : tr("recipe_tree.hint");
-        graphics.drawString(font, clipped(font, hint, width - 28), left + 14, top + height - 63, SECONDARY, false);
         String status = !busy && !choosingRoot && (graph.hasRoot() || allTreesView) ? graph.statusText() : message;
-        graphics.drawString(font, clipped(font, status, width - 28), left + 14, top + height - 50, ACCENT, false);
+        drawGraphFooterText(graphics, font, hint, status);
         int unit = graphButtonWidth();
         drawButton(graphics, font, graphButtonX(0), top + height - 32, unit, 23, tr("recipe_tree.zoom_out"), mouseX, mouseY, graph.hasRoot());
         drawButton(graphics, font, graphButtonX(1), top + height - 32, unit, 23, tr("recipe_tree.fit"), mouseX, mouseY, graph.hasRoot());
@@ -1081,7 +1080,32 @@ public final class CurrentRecipePanel {
     private int sourceTabsY() { return top + (fullscreen ? 68 : 94); }
     private int rootSelectorY() { return top + (fullscreen ? 96 : 122); }
     private int graphTop() { return top + (fullscreen ? 124 : 150); }
-    private int graphHeight() { return Math.max(70, height - (fullscreen ? 192 : 218)); }
+    private int footerButtonsY() { return top + height - 32; }
+    /** Three wrapped hint lines + two status lines above the button row. */
+    private int footerTextTop() { return footerButtonsY() - 8 - 33 - 2 - 22; }
+    private int graphHeight() { return Math.max(70, footerTextTop() - graphTop()); }
+
+    private void drawGraphFooterText(GuiGraphics graphics, Font font, String hint, String status) {
+        int textWidth = Math.max(1, width - 28);
+        var hintLines = WorkshopWidgets.wrapped(font, hint == null ? "" : hint, textWidth);
+        var statusLines = WorkshopWidgets.wrapped(font, status == null ? "" : status, textWidth);
+        if (hintLines.size() > 3) hintLines = hintLines.subList(0, 3);
+        if (statusLines.size() > 2) statusLines = statusLines.subList(0, 2);
+        int y = footerButtonsY() - 8 - statusLines.size() * 11;
+        int statusY = y;
+        if (!statusLines.isEmpty()) y -= 2;
+        y -= hintLines.size() * 11;
+        for (String line : hintLines) {
+            graphics.drawString(font, line, left + 14, y, SECONDARY, false);
+            y += 11;
+        }
+        y = statusY;
+        for (String line : statusLines) {
+            graphics.drawString(font, line, left + 14, y, ACCENT, false);
+            y += 11;
+        }
+    }
+
     private int graphButtonWidth() { return Math.max(1, (width - 48) / 6); }
     private int graphButtonX(int index) { return left + 14 + index * (graphButtonWidth() + 4); }
     private int visibleRootRows() { return Math.max(1, (graphHeight() - 8) / ROW_HEIGHT); }

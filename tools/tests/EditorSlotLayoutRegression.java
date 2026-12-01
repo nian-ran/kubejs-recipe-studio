@@ -38,7 +38,7 @@ public final class EditorSlotLayoutRegression {
                 }
             }
             if((boolean)call("hasOldRecipeControls")) {
-                Rect controls=new Rect((int)call("oldRecipeControlsX"),(int)call("oldRecipeControlsY"),192,20,"old recipe controls");
+                Rect controls=new Rect((int)call("oldRecipeControlsX"),(int)call("oldRecipeControlsY"),(int)call("oldRecipeControlsWidth"),20,"old recipe controls");
                 for(Rect r:slots)check(!r.intersects(controls),"controls cover slot "+type+" width "+width+" "+r);
                 if(type==RecipeSnippetGenerator.Type.EIDOLON_CRUCIBLE)for(int i=0;i<4;i++)check(!controls.intersects(new Rect(211,101+i*42,42,21,"stirs")),"controls cover crucible stir field");
                 if(type==RecipeSnippetGenerator.Type.EIDOLON_WORKTABLE)check(!controls.intersects(new Rect(136,88,124,9,"reagents heading")),"controls cover worktable heading");

@@ -63,12 +63,12 @@ public final class RecipeCreatorOverlay {
     private static final int ZOOM_RESET_WIDTH = 50;
     private static final WorkshopModularChrome workshopChrome = new WorkshopModularChrome();
     private static final WorkshopScreenOverlays workshopScreenOverlays = new WorkshopScreenOverlays();
-    private static final int OLD_RECIPE_CHECKBOX_WIDTH = 76;
+    // Checkbox column must fit the 12px box plus "Remove old" / "禁用旧配方".
+    // 76px used to clip the English label under the adjacent "JEI recipes" button.
+    private static final int OLD_RECIPE_CHECKBOX_MIN_WIDTH = 96;
     private static final int OLD_RECIPE_SELECT_WIDTH = 70;
     private static final int OLD_RECIPE_CLEAR_WIDTH = 20;
     private static final int OLD_RECIPE_CONTROL_GAP = 4;
-    private static final int OLD_RECIPE_CONTROLS_WIDTH = OLD_RECIPE_CHECKBOX_WIDTH
-            + OLD_RECIPE_SELECT_WIDTH + OLD_RECIPE_CLEAR_WIDTH + OLD_RECIPE_CONTROL_GAP * 2;
     private static final int TYPE_CARD_HEIGHT = 28;
     private static final int TYPE_CARD_GAP = 6;
     private static final int TYPE_GROUP_HEADER_HEIGHT = 20;
@@ -2026,13 +2026,13 @@ public final class RecipeCreatorOverlay {
                 || outputSlotCount() == 0 && type != RecipeSnippetGenerator.Type.IE_MINERAL_MIX) return;
         int x = oldRecipeControlsX();
         int y = oldRecipeControlsY();
-        boolean checkboxHovered = inside(mouseX, mouseY, x, y, OLD_RECIPE_CHECKBOX_WIDTH, 20);
+        boolean checkboxHovered = inside(mouseX, mouseY, x, y, oldRecipeCheckboxWidth(), 20);
         LdlibUiStyle.drawCheckbox(graphics, x + 2, y + 4, disableOldRecipe, checkboxHovered);
         graphics.drawString(font, tr("editor.old_recipe"), x + 28, y + 6,
                 checkboxHovered ? COLOR_ACCENT : COLOR_TEXT, false);
         String selection = oldRecipeIdsToRemove.isEmpty() ? tr("editor.old_recipe_pick")
                 : tr("editor.old_recipe_count", oldRecipeIdsToRemove.size());
-        int selectX = x + OLD_RECIPE_CHECKBOX_WIDTH + OLD_RECIPE_CONTROL_GAP;
+        int selectX = x + oldRecipeCheckboxWidth() + OLD_RECIPE_CONTROL_GAP;
         int clearX = selectX + OLD_RECIPE_SELECT_WIDTH + OLD_RECIPE_CONTROL_GAP;
         drawButton(graphics, font, selectX, y, OLD_RECIPE_SELECT_WIDTH, 20, selection, mouseX, mouseY,
                 !oldRecipeTargetStack().isEmpty());
@@ -2062,7 +2062,25 @@ public final class RecipeCreatorOverlay {
     }
 
     private static int oldRecipeControlsX() {
-        return left + formWidth() - OLD_RECIPE_CONTROLS_WIDTH;
+        return left + formWidth() - oldRecipeControlsWidth();
+    }
+
+    static int oldRecipeCheckboxWidth() {
+        int label = 0;
+        try {
+            var minecraft = Minecraft.getInstance();
+            if (minecraft != null && minecraft.font != null) {
+                label = minecraft.font.width(tr("editor.old_recipe"));
+            }
+        } catch (RuntimeException ignored) {
+            // Headless layout tests still use the minimum width.
+        }
+        return Math.max(OLD_RECIPE_CHECKBOX_MIN_WIDTH, 28 + label + 6);
+    }
+
+    static int oldRecipeControlsWidth() {
+        return oldRecipeCheckboxWidth() + OLD_RECIPE_SELECT_WIDTH + OLD_RECIPE_CLEAR_WIDTH
+                + OLD_RECIPE_CONTROL_GAP * 2;
     }
 
     private static int oldRecipeControlsY() {
@@ -2070,7 +2088,7 @@ public final class RecipeCreatorOverlay {
     }
 
     private static int recipeIdFieldWidth() {
-        int rightInset = hasOldRecipeControls() ? OLD_RECIPE_CONTROLS_WIDTH + 10 : 18;
+        int rightInset = hasOldRecipeControls() ? oldRecipeControlsWidth() + 10 : 18;
         int availableWidth = formWidth() - 122 - rightInset;
         return Math.max(70, availableWidth);
     }
@@ -3724,7 +3742,7 @@ public final class RecipeCreatorOverlay {
         if (hasOldRecipeControls()) {
             int controlsX = oldRecipeControlsX();
             int controlsY = oldRecipeControlsY();
-            if (inside(mouseX, mouseY, controlsX, controlsY, OLD_RECIPE_CHECKBOX_WIDTH, 20)) {
+            if (inside(mouseX, mouseY, controlsX, controlsY, oldRecipeCheckboxWidth(), 20)) {
                 if (button == 0) {
                     disableOldRecipe = !disableOldRecipe;
                     markEditorDraftDirty();
@@ -3732,7 +3750,7 @@ public final class RecipeCreatorOverlay {
                 }
                 return true;
             }
-            int selectX = controlsX + OLD_RECIPE_CHECKBOX_WIDTH + OLD_RECIPE_CONTROL_GAP;
+            int selectX = controlsX + oldRecipeCheckboxWidth() + OLD_RECIPE_CONTROL_GAP;
             int clearX = selectX + OLD_RECIPE_SELECT_WIDTH + OLD_RECIPE_CONTROL_GAP;
             if (inside(mouseX, mouseY, selectX, controlsY, OLD_RECIPE_SELECT_WIDTH, 20)) {
                 if (button == 0) openOldRecipeSelector();
