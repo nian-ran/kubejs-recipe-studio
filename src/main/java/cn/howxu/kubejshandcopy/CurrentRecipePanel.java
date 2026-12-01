@@ -47,9 +47,9 @@ public final class CurrentRecipePanel {
             this(title, mod, recipeType, fragment, recipeId, null);
         }
         public StagedEntry {
-            title = Objects.requireNonNullElse(title, "暂存配方");
-            mod = Objects.requireNonNullElse(mod, "其他");
-            recipeType = Objects.requireNonNullElse(recipeType, "未知类型");
+            title = Objects.requireNonNullElse(title, PlayerText.tr("暂存配方"));
+            mod = Objects.requireNonNullElse(mod, PlayerText.tr("其他"));
+            recipeType = Objects.requireNonNullElse(recipeType, PlayerText.tr("未知类型"));
             fragment = Objects.requireNonNullElse(fragment, "");
             recipeId = Objects.requireNonNullElse(recipeId, "");
         }
@@ -76,7 +76,7 @@ public final class CurrentRecipePanel {
     private String codeText = "";
     private boolean codeScrollerDragging;
     private int codeScrollerDragOffset;
-    private String message = "仅显示 KubeJS 新增或修改配方之间的材料关系。";
+    private String message =PlayerText.tr("仅显示 KubeJS 新增或修改配方之间的材料关系。");
     private List<CurrentRecipeReader.Entry> entries = List.of();
     private List<StagedEntry> staged = List.of();
     private Map<String, RecipeDependencyModel.Definition> liveDefinitions = Map.of();
@@ -176,7 +176,7 @@ public final class CurrentRecipePanel {
     }
     private void ensureSearch(Font font) {
         if (searchBox != null) return;
-        searchBox = new EditBox(font, 0, 0, 100, 18, Component.literal("搜索根配方"));
+        searchBox = new EditBox(font, 0, 0, 100, 18, Component.literal(PlayerText.tr("搜索根配方")));
         searchBox.setMaxLength(512); searchBox.setBordered(false);
         searchBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT); searchBox.setTextShadow(false); searchBox.setValue(query);
         searchBox.setResponder(value -> {
@@ -194,47 +194,47 @@ public final class CurrentRecipePanel {
         });
     }
     private void drawGraph(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
-        if (!fullscreen) graphics.drawString(font, "AE 配方关系图 · 产物与原料依赖", left + 14, top + 49, TEXT, false);
+        if (!fullscreen) graphics.drawString(font, tr("recipe_tree.title"), left + 14, top + 49, TEXT, false);
         drawSearch(graphics, mouseX, mouseY);
         drawButton(graphics, font, refreshButtonX(), toolbarY(), 60, 22,
-                busy ? "读取中…" : "刷新", mouseX, mouseY, !busy);
+                busy ? tr("recipe_tree.loading") : tr("recipe_tree.refresh"), mouseX, mouseY, !busy);
         drawSourceTab(graphics, font, searchModeButtonX(), toolbarY(), 56, 22,
-                nodeSearchMode ? "物品" : "根配方", mouseX, mouseY, nodeSearchMode);
+                nodeSearchMode ? tr("recipe_tree.search_items") : tr("recipe_tree.search_roots"), mouseX, mouseY, nodeSearchMode);
         drawSourceTab(graphics, font, allTreesButtonX(), toolbarY(), 52, 22,
-                allTreesView ? "单树" : "总览", mouseX, mouseY, allTreesView);
+                allTreesView ? tr("recipe_tree.single") : tr("recipe_tree.overview"), mouseX, mouseY, allTreesView);
         int half = (width - 34) / 2;
         drawSourceTab(graphics, font, left + 14, sourceTabsY(), half, 22,
-                "已生效修改 " + entries.size(), mouseX, mouseY, !stagedSource);
+                tr("recipe_tree.live_count", entries.size()), mouseX, mouseY, !stagedSource);
         drawSourceTab(graphics, font, left + 20 + half, sourceTabsY(), half, 22,
-                "暂存修改 " + staged.size(), mouseX, mouseY, stagedSource);
+                tr("recipe_tree.staged_count", staged.size()), mouseX, mouseY, stagedSource);
         ensureGraph();
         RootChoice selected = currentRoot();
         String selector = allTreesView
-                ? "总览全部配方树 · " + roots.size() + " 棵（点击选择单个根配方）"
-                : (choosingRoot ? "▲ " : "▼ ") + (selected == null ? "选择根配方…" : selected.text());
+                ? PlayerText.tr("总览全部配方树 · ") + PlayerText.tr("%s 棵（点击选择单个根配方）", roots.size())
+                : (choosingRoot ? "▲ " : "▼ ") + (selected == null ? PlayerText.tr("选择根配方…") : selected.text());
         drawButton(graphics, font, left + 14, rootSelectorY(), width - 28, 22,
                 clipped(font, selector, width - 48),
                 mouseX, mouseY, true);
         if (choosingRoot) drawRootPicker(graphics, font, mouseX, mouseY);
         else graph.render(graphics, font, left + 14, graphTop(), width - 28, graphHeight(), mouseX, mouseY);
         String hint = nodeSearchMode ? choosingRoot
-                ? query.isBlank() ? "输入物品名称或 ID，搜索当前来源中包含该物品的配方。"
-                : "找到 " + roots.size() + " 条相关配方；选择一条后可在树中定位物品节点。"
-                : query.isBlank() ? "物品搜索：输入物品名称或 ID，查找配方原料与产物。"
-                : "物品搜索：" + graph.searchSummary() + " · Enter 下一个，Shift+Enter 上一个 · 折叠分支会自动展开。"
-                : choosingRoot ? "配方 " + rootRange() + " · 搜索支持 ID / 类型 / 产物"
-                : allTreesView ? "总览默认聚焦连线；单击固定焦点，右上角折叠；L 切换连线，A 切换单树。"
-                : "左键展开 / 收起，右键看配方；拖拽平移，滚轮或 +/- 缩放，F 适应，A 总览。";
+                ? query.isBlank() ? PlayerText.tr("输入物品名称或 ID，搜索当前来源中包含该物品的配方。")
+                : PlayerText.tr("找到 ") + PlayerText.tr("%s 条相关配方；选择一条后可在树中定位物品节点。", roots.size())
+                : query.isBlank() ? PlayerText.tr("物品搜索：输入物品名称或 ID，查找配方原料与产物。")
+                : PlayerText.tr("物品搜索：") + PlayerText.tr("%s · Enter 下一个，Shift+Enter 上一个 · 折叠分支会自动展开。", graph.searchSummary())
+                : choosingRoot ? PlayerText.tr("配方 ") + PlayerText.tr("%s · 搜索支持 ID / 类型 / 产物", rootRange())
+                : allTreesView ? PlayerText.tr("总览默认聚焦连线；单击固定焦点，右上角折叠；L 切换连线，A 切换单树。")
+                : tr("recipe_tree.hint");
         graphics.drawString(font, clipped(font, hint, width - 28), left + 14, top + height - 63, SECONDARY, false);
         String status = !busy && !choosingRoot && (graph.hasRoot() || allTreesView) ? graph.statusText() : message;
         graphics.drawString(font, clipped(font, status, width - 28), left + 14, top + height - 50, ACCENT, false);
         int unit = graphButtonWidth();
-        drawButton(graphics, font, graphButtonX(0), top + height - 32, unit, 23, "缩小", mouseX, mouseY, graph.hasRoot());
-        drawButton(graphics, font, graphButtonX(1), top + height - 32, unit, 23, "适应", mouseX, mouseY, graph.hasRoot());
-        drawButton(graphics, font, graphButtonX(2), top + height - 32, unit, 23, "放大", mouseX, mouseY, graph.hasRoot());
-        drawButton(graphics, font, graphButtonX(3), top + height - 32, unit, 23, "展开", mouseX, mouseY, graph.hasRoot());
-        drawButton(graphics, font, graphButtonX(4), top + height - 32, unit, 23, "收起", mouseX, mouseY, graph.hasRoot());
-        drawButton(graphics, font, graphButtonX(5), top + height - 32, unit, 23, "配方详情", mouseX, mouseY, selected != null);
+        drawButton(graphics, font, graphButtonX(0), top + height - 32, unit, 23, tr("recipe_tree.zoom_out"), mouseX, mouseY, graph.hasRoot());
+        drawButton(graphics, font, graphButtonX(1), top + height - 32, unit, 23, tr("recipe_tree.fit"), mouseX, mouseY, graph.hasRoot());
+        drawButton(graphics, font, graphButtonX(2), top + height - 32, unit, 23, tr("recipe_tree.zoom_in"), mouseX, mouseY, graph.hasRoot());
+        drawButton(graphics, font, graphButtonX(3), top + height - 32, unit, 23, tr("recipe_tree.expand"), mouseX, mouseY, graph.hasRoot());
+        drawButton(graphics, font, graphButtonX(4), top + height - 32, unit, 23, tr("recipe_tree.collapse"), mouseX, mouseY, graph.hasRoot());
+        drawButton(graphics, font, graphButtonX(5), top + height - 32, unit, 23, tr("recipe_tree.detail"), mouseX, mouseY, selected != null);
         drawGraphControlTooltip(graphics, font, mouseX, mouseY, half, unit);
     }
 
@@ -277,7 +277,7 @@ public final class CurrentRecipePanel {
         Ae2UiStyle.positionTextField(searchBox, x, y, fieldWidth, 22);
         Ae2UiStyle.drawTextFieldBackground(graphics, x, y, fieldWidth, 22, searchBox.isFocused());
         searchBox.setHint(Ae2UiStyle.textFieldHint(nodeSearchMode
-                ? "搜索物品名称或 ID" : "搜索根配方 ID / 类型 / 产物"));
+                ? PlayerText.tr("搜索物品名称或 ID") : PlayerText.tr("搜索根配方 ID / 类型 / 产物")));
         searchBox.render(graphics, mouseX, mouseY, 0.0F);
     }
     private void rebuildRoots() {
@@ -313,7 +313,7 @@ public final class CurrentRecipePanel {
                 String id = stagedId(entry, index);
                 RecipeDependencyModel.Definition projected = entry.definition();
                 if (projected == null) projected = new RecipeDependencyModel.Definition(id, entry.recipeType(),
-                        List.of(), List.of(), "此暂存片段没有材料快照；可查看完整配方代码。");
+                        List.of(), List.of(), PlayerText.tr("此暂存片段没有材料快照；可查看完整配方代码。"));
                 if (!id.equals(projected.id())) projected = new RecipeDependencyModel.Definition(id, projected.type(),
                         projected.inputs(), projected.outputs(), projected.note(), projected.displayMaterial());
                 definitions.put(id, projected);
@@ -337,10 +337,10 @@ public final class CurrentRecipePanel {
                     .collect(java.util.stream.Collectors.joining(" / ")) + " · " + entry.title();
         }
         if (entry.definition() != null && !entry.definition().inputs().isEmpty()) {
-            return "产物未确定 · 代表：" + materialTitle(entry.definition().inputs().getFirst()) + " · " + entry.title();
+            return PlayerText.tr("产物未确定 · 代表：") + materialTitle(entry.definition().inputs().getFirst()) + " · " + entry.title();
         }
         if (entry.definition() != null && entry.definition().displayMaterial() != null) {
-            return "产物未确定 · 代表：" + materialTitle(entry.definition().displayMaterial()) + " · " + entry.title();
+            return PlayerText.tr("产物未确定 · 代表：") + materialTitle(entry.definition().displayMaterial()) + " · " + entry.title();
         }
         return entry.title() + " · " + entry.recipeType();
     }
@@ -352,10 +352,10 @@ public final class CurrentRecipePanel {
                     .collect(java.util.stream.Collectors.joining(" / "));
         }
         if (!definition.inputs().isEmpty()) {
-            return "产物未确定 · 代表：" + materialTitle(definition.inputs().getFirst());
+            return PlayerText.tr("产物未确定 · 代表：") + materialTitle(definition.inputs().getFirst());
         }
         if (definition.displayMaterial() != null) {
-            return "产物未确定 · 代表：" + materialTitle(definition.displayMaterial());
+            return PlayerText.tr("产物未确定 · 代表：") + materialTitle(definition.displayMaterial());
         }
         return entry.outputName();
     }
@@ -449,7 +449,7 @@ public final class CurrentRecipePanel {
     private void drawRootPicker(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
         Ae2UiStyle.drawPanelBackground(graphics, left + 13, graphTop(), width - 26, graphHeight());
         if (roots.isEmpty()) {
-            graphics.drawString(font, "没有匹配的配方。", left + 22, graphTop() + 10, SECONDARY, false);
+            graphics.drawString(font, PlayerText.tr("没有匹配的配方。"), left + 22, graphTop() + 10, SECONDARY, false);
             drawRootScroller(graphics, 0, 0);
             return;
         }
@@ -468,8 +468,8 @@ public final class CurrentRecipePanel {
         drawRootScroller(graphics, roots.size() - visibleRootRows(), rootScroll);
         if (hoveredChoice != null) {
             String recipeType = hoveredChoice.entry() != null ? hoveredChoice.entry().type()
-                    : hoveredChoice.staged() != null ? hoveredChoice.staged().recipeType() : "未知类型";
-            String details = hoveredChoice.text() + "\n类型：" + recipeType + "\nID：" + hoveredChoice.id();
+                    : hoveredChoice.staged() != null ? hoveredChoice.staged().recipeType() : PlayerText.tr("未知类型");
+            String details = PlayerText.tr("%s\n类型：%s\nID：%s", hoveredChoice.text(), recipeType, hoveredChoice.id());
             Ae2UiStyle.drawTooltip(graphics, font, Component.literal(details), mouseX, mouseY,
                     left, top, width, height);
         }
@@ -547,7 +547,7 @@ public final class CurrentRecipePanel {
         if (searchBox != null) {
             searchBox.setValue("");
             searchBox.setHint(Ae2UiStyle.textFieldHint(nodeSearchMode
-                    ? "搜索物品名称或 ID" : "搜索根配方 ID / 类型 / 产物"));
+                    ? PlayerText.tr("搜索物品名称或 ID") : PlayerText.tr("搜索根配方 ID / 类型 / 产物")));
         }
         clearFocus();
         ensureGraph();
@@ -571,15 +571,14 @@ public final class CurrentRecipePanel {
         synchronized (MATERIAL_SEARCH_TEXT) { MATERIAL_SEARCH_TEXT.clear(); }
         long request = ++requestVersion;
         busy = true; entries = List.of(); liveDefinitions = Map.of(); rootsDirty = graphDirty = true;
-        message = "正在读取 KubeJS 新增或修改的配方…";
+        message =PlayerText.tr("正在读取 KubeJS 新增或修改的配方…");
         CurrentRecipeReader.readAllAsync().thenCompose(CurrentRecipeReader::encodeAllAsync)
                 .whenComplete((encoded, failure) -> Minecraft.getInstance().execute(() -> {
             if (!open || request != requestVersion) return;
             busy = false;
-            if (failure != null) { message = "读取失败：" + failureMessage(failure); return; }
+            if (failure != null) { message =PlayerText.tr("读取失败：%s", failureMessage(failure)); return; }
             installEncoded(encoded);
-            message = entries.isEmpty() ? "没有已生效的 KubeJS 新增或修改配方。"
-                    : "已读取 " + entries.size() + " 个修改配方；原料叶仅展开已修改配方。";
+            message =entries.isEmpty() ? PlayerText.tr("没有已生效的 KubeJS 新增或修改配方。") : PlayerText.tr("已读取 %s 个修改配方；原料叶仅展开已修改配方。", entries.size());
         }));
     }
     private void installEncoded(List<CurrentRecipeReader.EncodedEntry> encoded) {
@@ -590,11 +589,11 @@ public final class CurrentRecipePanel {
             RecipeDependencyModel.Definition definition;
             try {
                 definition = item.json() == null ? new RecipeDependencyModel.Definition(entry.id(), entry.type(),
-                        List.of(), List.of(), "无法读取配方结构：" + item.error())
+                        List.of(), List.of(), PlayerText.tr("无法读取配方结构：") + item.error())
                         : RecipeDependencyModel.fromJson(entry.id(), entry.type(), item.json());
             } catch (RuntimeException exception) {
                 definition = new RecipeDependencyModel.Definition(entry.id(), entry.type(), List.of(), List.of(),
-                        "无法解析材料关系：" + exception.getMessage());
+                        PlayerText.tr("无法解析材料关系：") + exception.getMessage());
             }
             definitions.put(entry.id(), withRuntimeMaterials(definition, item.runtimeDefinition()));
         }
@@ -610,8 +609,8 @@ public final class CurrentRecipePanel {
                 ? runtime.displayMaterial() : definition.displayMaterial();
         if (!useInputs && !useOutputs && display == definition.displayMaterial()) return definition;
         String note = definition.note();
-        if (useOutputs) note = note.replace("未提取到固定物品或流体产出", "");
-        if (useInputs || useOutputs) note += "；部分材料由配方运行时接口补全，已有 JSON 材料优先";
+        if (useOutputs) note = note.replace(PlayerText.tr("未提取到固定物品或流体产出"), "");
+        if (useInputs || useOutputs) note += PlayerText.tr("；部分材料由配方运行时接口补全，已有 JSON 材料优先");
         if (!runtime.note().isBlank()) note += "；" + runtime.note();
         return new RecipeDependencyModel.Definition(definition.id(), definition.type(),
                 useInputs ? runtime.inputs() : definition.inputs(), useOutputs ? runtime.outputs() : definition.outputs(),
@@ -630,11 +629,11 @@ public final class CurrentRecipePanel {
         detail = true; choosingRoot = false; selectedEntry = entry; selectedStaged = null; clearFocus(); setCode(""); loadEntry(entry);
     }
     private void loadEntry(CurrentRecipeReader.Entry entry) {
-        long request = ++requestVersion; busy = true; message = "正在读取配方完整定义…";
+        long request = ++requestVersion; busy = true; message =PlayerText.tr("正在读取配方完整定义…");
         CurrentRecipeReader.serializeAsync(entry).whenComplete((json, failure) -> Minecraft.getInstance().execute(() -> {
             if (!open || !detail || request != requestVersion) return;
             busy = false;
-            if (failure != null) { message = "此配方无法读取：" + failureMessage(failure); return; }
+            if (failure != null) { message =PlayerText.tr("此配方无法读取：%s", failureMessage(failure)); return; }
             setCode(GSON.toJson(json));
             if (!entry.kubeJsOrigin()) {
                 try {
@@ -642,11 +641,11 @@ public final class CurrentRecipePanel {
                     liveDefinitions = Map.of(entry.id(), definition);
                 } catch (RuntimeException exception) {
                     liveDefinitions = Map.of(entry.id(), new RecipeDependencyModel.Definition(entry.id(), entry.type(),
-                            List.of(), List.of(), "无法预览材料关系：" + exception.getMessage()));
+                            List.of(), List.of(), PlayerText.tr("无法预览材料关系：") + exception.getMessage()));
                 }
                 rootsDirty = graphDirty = true;
             }
-            message = "已读取完整 JSON；可编辑后加入暂存，原配方 ID 会保留。";
+            message =PlayerText.tr("已读取完整 JSON；可编辑后加入暂存，原配方 ID 会保留。");
         }));
     }
     private void reloadSelected() {
@@ -654,13 +653,13 @@ public final class CurrentRecipePanel {
         String id = selectedEntry.id(); long request = ++requestVersion;
         if (!selectedEntry.kubeJsOrigin()) {
             busy = true;
-            message = "正在重新读取 JEI 中的当前配方…";
+            message =PlayerText.tr("正在重新读取 JEI 中的当前配方…");
             CurrentRecipeReader.readByIdAsync(ResourceLocation.parse(id)).whenComplete((latest, failure) ->
                     Minecraft.getInstance().execute(() -> {
                         if (!open || !detail || request != requestVersion) return;
                         busy = false;
                         if (failure != null) {
-                            message = "重新读取失败：" + failureMessage(failure);
+                            message =PlayerText.tr("重新读取失败：%s", failureMessage(failure));
                             return;
                         }
                         selectedEntry = latest;
@@ -672,54 +671,54 @@ public final class CurrentRecipePanel {
             return;
         }
         busy = true; entries = List.of(); liveDefinitions = Map.of(); rootsDirty = graphDirty = true;
-        message = "正在重新读取最新的生效配方…";
+        message =PlayerText.tr("正在重新读取最新的生效配方…");
         CurrentRecipeReader.readAllAsync().thenCompose(CurrentRecipeReader::encodeAllAsync)
                 .whenComplete((encoded, failure) -> Minecraft.getInstance().execute(() -> {
             if (!open || !detail || request != requestVersion) return;
             busy = false;
-            if (failure != null) { message = "重新读取失败：" + failureMessage(failure); return; }
+            if (failure != null) { message =PlayerText.tr("重新读取失败：%s", failureMessage(failure)); return; }
             installEncoded(encoded);
             CurrentRecipeReader.Entry latest = entries.stream().filter(entry -> entry.id().equals(id)).findFirst().orElse(null);
-            if (latest == null) { returnToTree(); message = "此配方不再属于 KubeJS 已生效修改。"; return; }
+            if (latest == null) { returnToTree(); message =PlayerText.tr("此配方不再属于 KubeJS 已生效修改。"); return; }
             selectedEntry = latest; loadEntry(latest);
         }));
     }
     private void openStaged(StagedEntry entry) {
         codeScrollerDragging = false;
         requestVersion++; busy = false; detail = true; choosingRoot = false;
-        selectedEntry = null; selectedStaged = entry; clearFocus(); setCode(entry.fragment()); message = "暂存修改快照；可复制完整代码。";
+        selectedEntry = null; selectedStaged = entry; clearFocus(); setCode(entry.fragment()); message =PlayerText.tr("暂存修改快照；可复制完整代码。");
     }
     private void returnToTree() {
         codeScrollerDragging = false;
         requestVersion++; busy = false; detail = false; clearFocus();
-        message = "右键配方节点查看定义；材料关系图不会改变配方代码。";
+        message =PlayerText.tr("右键配方节点查看定义；材料关系图不会改变配方代码。");
     }
     private void setCode(String value) { codeText = value; codeBox = null; }
     private void drawDetail(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
         String id = selectedEntry != null ? selectedEntry.id() : selectedStaged.title();
         String type = selectedEntry != null ? selectedEntry.type() : selectedStaged.recipeType();
         graphics.drawString(font, clipped(font, id, width - 28), left + 14, top + 49, TEXT, false);
-        graphics.drawString(font, clipped(font, "类型：" + type, width - 28), left + 14, top + 64, SECONDARY, false);
-        String source = selectedEntry != null ? selectedEntry.sourceLabel() : "来源：本模组暂存修改（只读代码快照）";
+        graphics.drawString(font, clipped(font, PlayerText.tr("类型：") + type, width - 28), left + 14, top + 64, SECONDARY, false);
+        String source = selectedEntry != null ? selectedEntry.sourceLabel() : PlayerText.tr("来源：本模组暂存修改（只读代码快照）");
         graphics.drawString(font, clipped(font, source, width - 28), left + 14, top + 79, ACCENT, false);
         ensureCodeBox(font);
         codeBox.render(graphics, mouseX, mouseY, 0.0F);
         drawCodeScroller(graphics);
-        graphics.drawString(font, selectedEntry == null ? "暂存快照可选中、复制；返回关系图查看其他修改。"
-                : "修改会保留原 ID；加入暂存后再复制或插入脚本。", left + 14, top + height - 67, SECONDARY, false);
+        graphics.drawString(font, selectedEntry == null ? PlayerText.tr("暂存快照可选中、复制；返回关系图查看其他修改。")
+                : PlayerText.tr("修改会保留原 ID；加入暂存后再复制或插入脚本。"), left + 14, top + height - 67, SECONDARY, false);
         graphics.drawString(font, clipped(font, message, width - 28), left + 14, top + height - 52, ACCENT, false);
         int buttonWidth = detailButtonWidth();
         drawButton(graphics, font, detailButtonX(0), top + height - 32, buttonWidth, 23,
-                "返回图", mouseX, mouseY, true);
+                PlayerText.tr("返回图"), mouseX, mouseY, true);
         drawButton(graphics, font, detailButtonX(1), top + height - 32, buttonWidth, 23,
-                "复制 ID", mouseX, mouseY, hasExplicitRecipeId());
+                PlayerText.tr("复制 ID"), mouseX, mouseY, hasExplicitRecipeId());
         drawButton(graphics, font, detailButtonX(2), top + height - 32, buttonWidth, 23,
-                "复制代码", mouseX, mouseY, !busy && !codeText.isBlank());
+                PlayerText.tr("复制代码"), mouseX, mouseY, !busy && !codeText.isBlank());
         if (selectedEntry != null) {
             drawButton(graphics, font, detailButtonX(3), top + height - 32, buttonWidth, 23,
-                    "重新读取", mouseX, mouseY, !busy);
+                    PlayerText.tr("重新读取"), mouseX, mouseY, !busy);
             drawButton(graphics, font, detailButtonX(4), top + height - 32, buttonWidth, 23,
-                    busy ? "处理中…" : "加入暂存", mouseX, mouseY, !busy && !codeText.isBlank());
+                    busy ? PlayerText.tr("处理中…") : PlayerText.tr("加入暂存"), mouseX, mouseY, !busy && !codeText.isBlank());
         }
     }
 
@@ -793,12 +792,12 @@ public final class CurrentRecipePanel {
         String submitted = codeText;
         long request = ++requestVersion;
         busy = true;
-        message = "正在校验配方 JSON…";
+        message =PlayerText.tr("正在校验配方 JSON…");
         CurrentRecipeReader.validateJsonAsync(submitted, source).whenComplete((json, failure) -> Minecraft.getInstance().execute(() -> {
             if (!open || !detail || request != requestVersion) return;
             busy = false;
-            if (failure != null) { message = "配方校验失败：" + failureMessage(failure); return; }
-            if (!submitted.equals(codeText)) { message = "校验时 JSON 已变动，请重新提交。"; return; }
+            if (failure != null) { message =PlayerText.tr("配方校验失败：%s", failureMessage(failure)); return; }
+            if (!submitted.equals(codeText)) { message =PlayerText.tr("校验时 JSON 已变动，请重新提交。"); return; }
             String type = json.get("type").getAsString();
             String fragment = "event.remove({ id: '" + escape(source.id()) + "' })\n"
                     + "event.addedRecipes.forEach(recipe => { if (String(recipe.getId()) === '"
@@ -806,17 +805,17 @@ public final class CurrentRecipePanel {
                     + "event.custom(" + GSON.toJson(json) + ").id('" + escape(source.id()) + "')";
             if (copyOnly) {
                 Minecraft.getInstance().keyboardHandler.setClipboard(fragment);
-                message = "已复制配方代码，包含原配方 ID。";
+                message =PlayerText.tr("已复制配方代码，包含原配方 ID。");
             } else {
                 RecipeDependencyModel.Definition projection;
                 try {
                     projection = RecipeDependencyModel.fromJson(source.id(), type, json);
                 } catch (RuntimeException exception) {
                     projection = new RecipeDependencyModel.Definition(source.id(), type, List.of(), List.of(),
-                            "无法预览材料关系：" + exception.getMessage());
+                            PlayerText.tr("无法预览材料关系：") + exception.getMessage());
                 }
                 callback.accept(new LoadedRecipe(fragment, source.id(), type, projection));
-                message = "已加入暂存区；同 ID 的旧暂存修改会被更新。";
+                message =PlayerText.tr("已加入暂存区；同 ID 的旧暂存修改会被更新。");
             }
         }));
     }
@@ -843,7 +842,7 @@ public final class CurrentRecipePanel {
             if (inside(mouseX, mouseY, detailButtonX(0), top + height - 32, detailButtonWidth(), 23)) returnToTree();
             else if (inside(mouseX, mouseY, detailButtonX(1), top + height - 32, detailButtonWidth(), 23)) copyRecipeId();
             else if (inside(mouseX, mouseY, detailButtonX(2), top + height - 32, detailButtonWidth(), 23)) {
-                if (selectedEntry == null) { Minecraft.getInstance().keyboardHandler.setClipboard(codeText); message = "已复制暂存修改代码。"; }
+                if (selectedEntry == null) { Minecraft.getInstance().keyboardHandler.setClipboard(codeText); message =PlayerText.tr("已复制暂存修改代码。"); }
                 else submit(callback, true);
             } else if (selectedEntry != null && inside(mouseX, mouseY, detailButtonX(3), top + height - 32, detailButtonWidth(), 23)) reloadSelected();
             else if (selectedEntry != null && inside(mouseX, mouseY, detailButtonX(4), top + height - 32, detailButtonWidth(), 23)) submit(callback, false);
@@ -883,14 +882,14 @@ public final class CurrentRecipePanel {
     private void openJeiUses(RecipeDependencyModel.Material source) {
         var jei = JeiCopyPlugin.runtime();
         if (jei == null) {
-            message = "JEI 尚未就绪，无法查看材料用途。";
+            message =PlayerText.tr("JEI 尚未就绪，无法查看材料用途。");
             return;
         }
         RecipeDependencyModel.Material material = source;
         while (!material.alternatives().isEmpty()) material = material.alternatives().getFirst();
         ResourceLocation id = ResourceLocation.tryParse(material.id());
         if (id == null) {
-            message = "此材料没有可查询的注册表 ID。";
+            message =PlayerText.tr("此材料没有可查询的注册表 ID。");
             return;
         }
         try {
@@ -905,7 +904,7 @@ public final class CurrentRecipePanel {
                             ? new ItemStack(BuiltInRegistries.ITEM.get(id)) : ItemStack.EMPTY;
                 }
                 if (stack.isEmpty()) {
-                    message = "JEI 中没有找到此物品或标签的代表物。";
+                    message =PlayerText.tr("JEI 中没有找到此物品或标签的代表物。");
                     return;
                 }
                 stack.setCount((int)Math.max(1, Math.min(64, Math.round(material.amount()))));
@@ -922,7 +921,7 @@ public final class CurrentRecipePanel {
                     fluid = BuiltInRegistries.FLUID.containsKey(id) ? BuiltInRegistries.FLUID.get(id) : null;
                 }
                 if (fluid == null) {
-                    message = "JEI 中没有找到此流体或标签的代表物。";
+                    message =PlayerText.tr("JEI 中没有找到此流体或标签的代表物。");
                     return;
                 }
                 int amount = (int)Math.max(1, Math.min(Integer.MAX_VALUE, Math.round(material.amount())));
@@ -931,12 +930,12 @@ public final class CurrentRecipePanel {
                         .createFocus(RecipeIngredientRole.INPUT, NeoForgeTypes.FLUID_STACK, stack);
                 jei.getRecipesGui().show(focus);
             } else {
-                message = "此节点不是可在 JEI 中查询的物品或流体。";
+                message =PlayerText.tr("此节点不是可在 JEI 中查询的物品或流体。");
                 return;
             }
-            message = "已在 JEI 中打开此材料的用途。";
+            message =PlayerText.tr("已在 JEI 中打开此材料的用途。");
         } catch (RuntimeException exception) {
-            message = "无法打开 JEI 用途：" + exception.getClass().getSimpleName();
+            message =PlayerText.tr("无法打开 JEI 用途：%s", exception.getClass().getSimpleName());
         }
     }
     public void keyPressed(int key, int scanCode, int modifiers, Consumer<LoadedRecipe> callback) {
@@ -1083,12 +1082,12 @@ public final class CurrentRecipePanel {
     }
     private void copyRecipeId() {
         if (!hasExplicitRecipeId()) {
-            message = "此暂存配方没有显式 ID，无法复制真实配方 ID。";
+            message =PlayerText.tr("此暂存配方没有显式 ID，无法复制真实配方 ID。");
             return;
         }
         String id = selectedEntry != null ? selectedEntry.id() : selectedStaged.recipeId();
         Minecraft.getInstance().keyboardHandler.setClipboard(id);
-        message = "已复制配方 ID：" + id;
+        message =PlayerText.tr("已复制配方 ID：%s", id);
     }
     private static String escape(String value) { return value.replace("\\", "\\\\").replace("'", "\\'"); }
 
@@ -1120,6 +1119,10 @@ public final class CurrentRecipePanel {
         return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
     }
 
+    private static String tr(String key, Object... args) {
+        return Component.translatable("screen.kubejs_hand_copy." + key, args).getString();
+    }
+
     private static String clipped(Font font, String text, int maxWidth) {
         if (font.width(text) <= maxWidth) return text;
         return font.plainSubstrByWidth(text, Math.max(0, maxWidth - font.width("…"))) + "…";
@@ -1127,7 +1130,7 @@ public final class CurrentRecipePanel {
 
     private static final class AeCodeBox extends MultiLineEditBox {
         private AeCodeBox(Font font, int x, int y, int width, int height) {
-            super(font, x, y, width, height, Component.literal("配方 JSON"), Component.literal("配方定义"));
+            super(font, x, y, width, height, Component.literal(PlayerText.tr("配方 JSON")), Component.literal(PlayerText.tr("配方定义")));
         }
 
         @Override

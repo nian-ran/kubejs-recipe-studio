@@ -124,7 +124,7 @@ final class BotaniaRecipeCompatibility {
 
     static Info info(RecipeSnippetGenerator.Type type) {
         Info info = type == null ? null : TYPES.get(type);
-        if (info == null) throw new IllegalArgumentException("不是 Botania Revived 配方类型。");
+        if (info == null) throw new IllegalArgumentException(PlayerText.tr("不是 Botania Revived 配方类型。"));
         return info;
     }
 
@@ -138,11 +138,11 @@ final class BotaniaRecipeCompatibility {
 
     static String label(RecipeSnippetGenerator.Type type) {
         Info info = info(type);
-        String base = Component.translatableWithFallback(info.titleKey(), info.title()).getString();
+        String base = Component.translatableWithFallback(info.titleKey(), PlayerText.tr(info.title())).getString();
         return base + switch (info.kind()) {
-            case COPYING_DAISY -> "（复制方块状态）";
-            case RUNIC_ALTAR_HEAD -> "（头颅）";
-            case ELVEN_TRADE_LEXICON -> "（辞典）";
+            case COPYING_DAISY -> PlayerText.tr("（复制方块状态）");
+            case RUNIC_ALTAR_HEAD -> PlayerText.tr("（头颅）");
+            case ELVEN_TRADE_LEXICON -> PlayerText.tr("（辞典）");
             default -> "";
         };
     }
@@ -187,15 +187,15 @@ final class BotaniaRecipeCompatibility {
             case ELVEN_TRADE -> {
                 JsonObject json = base(info);
                 JsonArray ingredients = ingredients(request, 6);
-                if (ingredients.isEmpty()) throw new IllegalArgumentException("精灵交易需要至少一个物品输入。");
+                if (ingredients.isEmpty()) throw new IllegalArgumentException(PlayerText.tr("精灵交易需要至少一个物品输入。"));
                 JsonArray outputs = new JsonArray();
                 for (int index = 0; index < 6; index++) {
                     HoveredIngredient value = request.output(index);
                     if (value == null) continue;
-                    if (value.isTag()) throw new IllegalArgumentException("配方产物必须是具体物品，不能使用物品标签。");
+                    if (value.isTag()) throw new IllegalArgumentException(PlayerText.tr("配方产物必须是具体物品，不能使用物品标签。"));
                     outputs.add(request.item(value));
                 }
-                if (outputs.isEmpty()) throw new IllegalArgumentException("请至少选择一个物品产物。");
+                if (outputs.isEmpty()) throw new IllegalArgumentException(PlayerText.tr("请至少选择一个物品产物。"));
                 json.add("ingredients", ingredients);
                 json.add("output", outputs.size() == 1 ? outputs.get(0) : outputs);
                 return json;
@@ -203,7 +203,7 @@ final class BotaniaRecipeCompatibility {
             case BREW -> {
                 JsonObject json = base(info);
                 JsonArray ingredients = ingredients(request, 6);
-                if (ingredients.isEmpty()) throw new IllegalArgumentException("植物酿造需要至少一个物品输入。");
+                if (ingredients.isEmpty()) throw new IllegalArgumentException(PlayerText.tr("植物酿造需要至少一个物品输入。"));
                 json.addProperty("brew", brewId(request.field(0)));
                 json.add("ingredients", ingredients);
                 return json;
@@ -222,7 +222,7 @@ final class BotaniaRecipeCompatibility {
                 JsonObject json = base(info);
                 HoveredIngredient output = requireOutput(request, 0, "符文祭坛需要一个物品产物。");
                 JsonArray ingredients = ingredients(request, 16);
-                if (ingredients.isEmpty()) throw new IllegalArgumentException("符文祭坛需要至少一个物品输入。");
+                if (ingredients.isEmpty()) throw new IllegalArgumentException(PlayerText.tr("符文祭坛需要至少一个物品输入。"));
                 json.add("output", request.item(output));
                 json.addProperty("mana", integer(request.field(0), 0, Integer.MAX_VALUE, "魔力消耗需要是不小于 0 的整数。"));
                 json.add("ingredients", ingredients);
@@ -232,7 +232,7 @@ final class BotaniaRecipeCompatibility {
                 JsonObject json = base(info);
                 HoveredIngredient output = requireOutput(request, 0, "泰拉凝聚板需要一个物品产物。");
                 JsonArray ingredients = ingredients(request, 16);
-                if (ingredients.isEmpty()) throw new IllegalArgumentException("泰拉凝聚板需要至少一个物品输入。");
+                if (ingredients.isEmpty()) throw new IllegalArgumentException(PlayerText.tr("泰拉凝聚板需要至少一个物品输入。"));
                 json.addProperty("mana", integer(request.field(0), 0, Integer.MAX_VALUE, "魔力消耗需要是不小于 0 的整数。"));
                 json.add("ingredients", ingredients);
                 json.add("result", request.item(output));
@@ -242,7 +242,7 @@ final class BotaniaRecipeCompatibility {
                 JsonObject json = base(info);
                 json.add("input", stateIngredient(requireInput(request, 0, "白雏菊需要一个方块输入。")));
                 HoveredIngredient output = requireStateOutput(request, 0, "白雏菊需要一个方块产物。");
-                if (output.isTag()) throw new IllegalArgumentException("白雏菊产物必须是具体方块，不能使用方块标签。");
+                if (output.isTag()) throw new IllegalArgumentException(PlayerText.tr("白雏菊产物必须是具体方块，不能使用方块标签。"));
                 json.add("output", blockState(output));
                 int time = integer(request.field(0), 0, Integer.MAX_VALUE, "转化时间需要是不小于 0 的整数。");
                 if (time != 150) json.addProperty("time", time);
@@ -252,7 +252,7 @@ final class BotaniaRecipeCompatibility {
                 JsonObject json = base(info);
                 json.add("input", stateIngredient(requireInput(request, 0, "白雏菊需要一个方块输入。")));
                 HoveredIngredient output = requireStateOutput(request, 0, "白雏菊需要一个方块产物。");
-                if (output.isTag()) throw new IllegalArgumentException("白雏菊产物必须是具体方块，不能使用方块标签。");
+                if (output.isTag()) throw new IllegalArgumentException(PlayerText.tr("白雏菊产物必须是具体方块，不能使用方块标签。"));
                 json.addProperty("output", blockId(output));
                 int time = integer(request.field(0), 0, Integer.MAX_VALUE, "转化时间需要是不小于 0 的整数。");
                 if (time != 150) json.addProperty("time", time);
@@ -271,7 +271,7 @@ final class BotaniaRecipeCompatibility {
                 json.add("output", stateIngredient(requireStateOutput(request, 0, "异构花需要一个方块产物。")));
                 int weight = integer(request.field(0), 1, Integer.MAX_VALUE, "权重需要是不小于 1 的整数。");
                 int bonus = integer(request.field(1), 0, Integer.MAX_VALUE, "群系加成需要是不小于 0 的整数。");
-                if (weight + bonus <= 0) throw new IllegalArgumentException("权重与群系加成之和需要大于 0。");
+                if (weight + bonus <= 0) throw new IllegalArgumentException(PlayerText.tr("权重与群系加成之和需要大于 0。"));
                 json.addProperty("weight", weight);
                 if (bonus != 0) json.addProperty("biome_bonus", bonus);
                 json.addProperty("biome_bonus_tag", biomeTag(request.field(2)));
@@ -292,23 +292,23 @@ final class BotaniaRecipeCompatibility {
 
     private static HoveredIngredient requireInput(NativeRecipeJson.Request request, int index, String message) {
         HoveredIngredient value = request.input(index);
-        if (value == null) throw new IllegalArgumentException(message);
-        if (value.isFluid()) throw new IllegalArgumentException("此配方类型的输入必须是物品或方块。");
+        if (value == null) throw new IllegalArgumentException(PlayerText.tr(message));
+        if (value.isFluid()) throw new IllegalArgumentException(PlayerText.tr("此配方类型的输入必须是物品或方块。"));
         return value;
     }
 
     private static HoveredIngredient requireOutput(NativeRecipeJson.Request request, int index, String message) {
         HoveredIngredient value = request.output(index);
-        if (value == null) throw new IllegalArgumentException(message);
-        if (value.isFluid()) throw new IllegalArgumentException("此配方类型的产物必须是物品或方块。");
-        if (value.isTag()) throw new IllegalArgumentException("配方产物必须是具体物品，不能使用物品标签。");
+        if (value == null) throw new IllegalArgumentException(PlayerText.tr(message));
+        if (value.isFluid()) throw new IllegalArgumentException(PlayerText.tr("此配方类型的产物必须是物品或方块。"));
+        if (value.isTag()) throw new IllegalArgumentException(PlayerText.tr("配方产物必须是具体物品，不能使用物品标签。"));
         return value;
     }
 
     private static HoveredIngredient requireStateOutput(NativeRecipeJson.Request request, int index, String message) {
         HoveredIngredient value = request.output(index);
-        if (value == null) throw new IllegalArgumentException(message);
-        if (value.isFluid()) throw new IllegalArgumentException("此配方类型的产物必须是方块。");
+        if (value == null) throw new IllegalArgumentException(PlayerText.tr(message));
+        if (value.isFluid()) throw new IllegalArgumentException(PlayerText.tr("此配方类型的产物必须是方块。"));
         return value;
     }
 
@@ -317,7 +317,7 @@ final class BotaniaRecipeCompatibility {
         for (int index = 0; index < slots; index++) {
             HoveredIngredient value = request.input(index);
             if (value == null) continue;
-            if (value.isFluid()) throw new IllegalArgumentException("此配方类型的输入必须是物品。");
+            if (value.isFluid()) throw new IllegalArgumentException(PlayerText.tr("此配方类型的输入必须是物品。"));
             array.add(request.ing(value));
         }
         return array;
@@ -343,7 +343,7 @@ final class BotaniaRecipeCompatibility {
 
     private static String blockId(HoveredIngredient value) {
         if (!(value.itemStack().getItem() instanceof BlockItem blockItem)) {
-            throw new IllegalArgumentException("此槽位需要方块物品，例如 minecraft:stone。");
+            throw new IllegalArgumentException(PlayerText.tr("此槽位需要方块物品，例如 minecraft:stone。"));
         }
         return BuiltInRegistries.BLOCK.getKey(blockItem.getBlock()).toString();
     }
@@ -360,7 +360,7 @@ final class BotaniaRecipeCompatibility {
 
     private static String brewId(String raw) {
         String value = raw == null ? "" : raw.trim();
-        if (value.isEmpty()) throw new IllegalArgumentException("请填写酿造效果 ID，例如 botania:speed。");
+        if (value.isEmpty()) throw new IllegalArgumentException(PlayerText.tr("请填写酿造效果 ID，例如 botania:speed。"));
         if (!value.contains(":")) value = "botania:" + value;
         return resourceId(value, "酿造效果");
     }
@@ -368,14 +368,14 @@ final class BotaniaRecipeCompatibility {
     private static String biomeTag(String raw) {
         String value = raw == null ? "" : raw.trim();
         if (value.startsWith("#")) value = value.substring(1);
-        if (value.isEmpty()) throw new IllegalArgumentException("请填写群系标签，例如 botania:marimorphosis_bonus。");
+        if (value.isEmpty()) throw new IllegalArgumentException(PlayerText.tr("请填写群系标签，例如 botania:marimorphosis_bonus。"));
         return resourceId(value, "群系标签");
     }
 
     private static String resourceId(String raw, String label) {
         String value = raw == null ? "" : raw.trim();
         if (ResourceLocation.tryParse(value) == null) {
-            throw new IllegalArgumentException(label + "需要是有效 ID，例如 minecraft:stone。");
+            throw new IllegalArgumentException(PlayerText.tr("%s需要是有效 ID，例如 minecraft:stone。", PlayerText.tr(label)));
         }
         return value;
     }
@@ -387,7 +387,7 @@ final class BotaniaRecipeCompatibility {
         } catch (NumberFormatException ignored) {
             // Fall through to the shared message.
         }
-        throw new IllegalArgumentException(message);
+        throw new IllegalArgumentException(PlayerText.tr(message));
     }
 
     /** Restores a form draft only when re-generating the identical JSON keeps every value. */

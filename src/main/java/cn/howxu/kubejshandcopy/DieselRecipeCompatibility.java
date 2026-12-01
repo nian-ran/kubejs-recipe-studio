@@ -26,13 +26,13 @@ public final class DieselRecipeCompatibility {
     }
     public static String label(RecipeSnippetGenerator.Type type) {
         String fallback = switch (type) {
-            case DIESEL_BASIN_FERMENTING -> "发酵";
-            case DIESEL_BULK_FERMENTING -> "批量发酵";
-            case DIESEL_DISTILLATION -> "分馏";
-            case DIESEL_CASTING -> "铸造";
-            case DIESEL_COMPRESSION_MOLDING -> "铸模冲压";
-            case DIESEL_HAMMERING -> "锤击";
-            case DIESEL_WIRE_CUTTING -> "剪线";
+            case DIESEL_BASIN_FERMENTING -> PlayerText.tr("发酵");
+            case DIESEL_BULK_FERMENTING -> PlayerText.tr("批量发酵");
+            case DIESEL_DISTILLATION -> PlayerText.tr("分馏");
+            case DIESEL_CASTING -> PlayerText.tr("铸造");
+            case DIESEL_COMPRESSION_MOLDING -> PlayerText.tr("铸模冲压");
+            case DIESEL_HAMMERING -> PlayerText.tr("锤击");
+            case DIESEL_WIRE_CUTTING -> PlayerText.tr("剪线");
             default -> throw new IllegalArgumentException("Not a diesel recipe");
         };
         return Component.translatableWithFallback("createdieselgenerators.recipe." + path(type), fallback).getString();
@@ -67,7 +67,7 @@ public final class DieselRecipeCompatibility {
         String code = "event.custom(" + new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create()
                 .toJson(createJson(type, inputs, outputs, chances, ticks, heat, fields, registries)) + ")";
         if (id != null && !id.isBlank()) {
-            if (ResourceLocation.tryParse(id.trim()) == null) throw new IllegalArgumentException("配方 ID 格式无效。");
+            if (ResourceLocation.tryParse(id.trim()) == null) throw new IllegalArgumentException(PlayerText.tr("配方 ID 格式无效。"));
             code += ".id('" + id.trim() + "')";
         }
         return code;
@@ -87,12 +87,12 @@ public final class DieselRecipeCompatibility {
                 var value = values.get(index);
                 if (value == null || value.itemStack().isEmpty() && value.fluidStack().isEmpty()) continue;
                 if (index >= slots(type, output) || value.isFluid() != fluidSlot(type, output, index))
-                    throw new IllegalArgumentException("柴油动力配方的物品/流体槽位不匹配。");
+                    throw new IllegalArgumentException(PlayerText.tr("柴油动力配方的物品/流体槽位不匹配。"));
                 JsonObject encoded;
                 if (value.isFluid()) {
                     if (output) {
                         if (chances != null && index < chances.length && chances[index] != 1)
-                            throw new IllegalArgumentException("柴油动力流体产物不支持概率输出。");
+                            throw new IllegalArgumentException(PlayerText.tr("柴油动力流体产物不支持概率输出。"));
                         encoded = FluidStack.CODEC.encodeStart(ops, value.fluidStack()).getOrThrow().getAsJsonObject();
                     }
                     else {
@@ -100,12 +100,12 @@ public final class DieselRecipeCompatibility {
                         encoded.addProperty("fluid", BuiltInRegistries.FLUID.getKey(value.fluidStack().getFluid()).toString());
                         encoded.addProperty("amount", value.fluidStack().getAmount());
                         if (!value.fluidStack().getComponentsPatch().isEmpty())
-                            throw new IllegalArgumentException("Create 流体输入只匹配流体类型，不能保留流体组件条件。");
+                            throw new IllegalArgumentException(PlayerText.tr("Create 流体输入只匹配流体类型，不能保留流体组件条件。"));
                     }
                 } else if (output) {
                     encoded = ItemStack.CODEC.encodeStart(ops, value.itemStack()).getOrThrow().getAsJsonObject();
                     double chance = chances == null || index >= chances.length ? 1 : chances[index];
-                    if (!Double.isFinite(chance) || chance <= 0 || chance > 1) throw new IllegalArgumentException("产出概率需要大于 0% 且不超过 100%。");
+                    if (!Double.isFinite(chance) || chance <= 0 || chance > 1) throw new IllegalArgumentException(PlayerText.tr("产出概率需要大于 0% 且不超过 100%。"));
                     if (chance != 1) encoded.addProperty("chance", chance);
                 } else {
                     if (value.isTag()) {
@@ -118,25 +118,25 @@ public final class DieselRecipeCompatibility {
                     }
                     int count = value.itemStack().getCount();
                     itemCount += count;
-                    if (itemCount > itemInputs(type)) throw new IllegalArgumentException("此配方物品输入总数最多 " + itemInputs(type) + " 个；数量也计入上限。");
+                    if (itemCount > itemInputs(type)) throw new IllegalArgumentException(PlayerText.tr("此配方物品输入总数最多 %s 个；数量也计入上限。", itemInputs(type)));
                     for (int n = 0; n < count; n++) ingredients.add(encoded.deepCopy());
                     continue;
                 }
                 (output ? results : ingredients).add(encoded);
             }
         }
-        if (ingredients.isEmpty() || results.isEmpty()) throw new IllegalArgumentException("请填写配方的输入和输出。");
+        if (ingredients.isEmpty() || results.isEmpty()) throw new IllegalArgumentException(PlayerText.tr("请填写配方的输入和输出。"));
         json.add("ingredients", ingredients); json.add("results", results);
         if (heat(type)) {
-            if (ticks <= 0) throw new IllegalArgumentException("加工时间需要大于 0 刻。");
-            if (heat < 0 || heat > 2) throw new IllegalArgumentException("加热条件无效。");
+            if (ticks <= 0) throw new IllegalArgumentException(PlayerText.tr("加工时间需要大于 0 刻。"));
+            if (heat < 0 || heat > 2) throw new IllegalArgumentException(PlayerText.tr("加热条件无效。"));
             json.addProperty("processing_time", ticks);
             json.addProperty("heat_requirement", new String[]{"none", "heated", "superheated"}[heat]);
         }
         if (mold(type)) {
             String mold = fields == null || fields.length == 0 || fields[0] == null ? "" : fields[0].trim();
             if (!mold.contains(":")) mold = "createdieselgenerators:" + mold;
-            if (ResourceLocation.tryParse(mold) == null) throw new IllegalArgumentException("请填写有效模具 ID，例如 createdieselgenerators:bar。");
+            if (ResourceLocation.tryParse(mold) == null) throw new IllegalArgumentException(PlayerText.tr("请填写有效模具 ID，例如 createdieselgenerators:bar。"));
             json.addProperty("mold", mold);
         }
         return json;
@@ -187,6 +187,16 @@ public final class DieselRecipeCompatibility {
             String[] fields = new String[24]; Arrays.fill(fields, "");
             if (json.has("mold")) fields[0] = json.get("mold").getAsString();
             int heat = json.has("heat_requirement") ? switch (json.get("heat_requirement").getAsString()) { case "heated" -> 1; case "superheated" -> 2; default -> 0; } : 0;
+            int ticks = json.has("processing_time") ? json.get("processing_time").getAsInt() : 200;
+            List<HoveredIngredient> restoredIn = new ArrayList<>(Collections.nCopies(inputs.length, null));
+            List<HoveredIngredient> restoredOut = new ArrayList<>(Collections.nCopies(outputs.length, null));
+            for (int index = 0; index < inputs.length; index++) {
+                if (inputs[index] != null) restoredIn.set(index, inputs[index].restore(registries));
+            }
+            for (int index = 0; index < outputs.length; index++) {
+                if (outputs[index] != null) restoredOut.set(index, outputs[index].restore(registries));
+            }
+            if (!json.equals(createJson(type, restoredIn, restoredOut, chances, ticks, heat, fields, registries))) return null;
             return new RecipeEditorDraft(type.name(), id, inputs, outputs, chances,
                     json.has("processing_time") ? json.get("processing_time").getAsString() : "200", "5", "1",
                     new String[7], new String[4], new String[12], fields, heat,

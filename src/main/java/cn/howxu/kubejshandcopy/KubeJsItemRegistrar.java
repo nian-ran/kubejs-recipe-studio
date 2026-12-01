@@ -24,7 +24,7 @@ public final class KubeJsItemRegistrar {
     public static Registration register(Path gameDirectory, String requestedId, String displayName) throws IOException {
         ResourceLocation id = normalizeId(requestedId);
         String path = id.getPath();
-        String name = displayName == null || displayName.isBlank() ? "未完成构件" : displayName.trim();
+        String name = displayName == null || displayName.isBlank() ? PlayerText.tr("未完成构件") : displayName.trim();
         Path file = gameDirectory.resolve("kubejs").resolve("startup_scripts").resolve(FILE_NAME);
         Files.createDirectories(file.getParent());
 
@@ -44,11 +44,11 @@ public final class KubeJsItemRegistrar {
 
     private static ResourceLocation normalizeId(String raw) {
         String candidate = raw == null ? "" : raw.trim();
-        if (candidate.isEmpty()) throw new IllegalArgumentException("请填写物品 ID，例如 kubejs:incomplete_widget。");
+        if (candidate.isEmpty()) throw new IllegalArgumentException(PlayerText.tr("请填写物品 ID，例如 kubejs:incomplete_widget。"));
         if (!candidate.contains(":")) candidate = "kubejs:" + candidate;
         ResourceLocation id = ResourceLocation.tryParse(candidate);
         if (id == null || !id.getNamespace().equals("kubejs")) {
-            throw new IllegalArgumentException("注册物品只能使用 kubejs 命名空间，例如 kubejs:incomplete_widget。");
+            throw new IllegalArgumentException(PlayerText.tr("注册物品只能使用 kubejs 命名空间，例如 kubejs:incomplete_widget。"));
         }
         return id;
     }

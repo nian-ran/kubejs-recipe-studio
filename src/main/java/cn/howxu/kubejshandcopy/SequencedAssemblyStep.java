@@ -1,11 +1,13 @@
 package cn.howxu.kubejshandcopy;
 
+import net.minecraft.network.chat.Component;
+
 public final class SequencedAssemblyStep {
     public enum Operation {
-        PRESSING("压制", false, false),
-        DEPLOYING("部署", true, false),
-        FILLING("注液", true, true),
-        CUTTING("切割", false, false);
+        PRESSING("screen.kubejs_hand_copy.assembly.pressing", false, false),
+        DEPLOYING("screen.kubejs_hand_copy.assembly.deploying", true, false),
+        FILLING("screen.kubejs_hand_copy.assembly.filling", true, true),
+        CUTTING("screen.kubejs_hand_copy.assembly.cutting", false, false);
 
         private final String label;
         private final boolean ingredientRequired;
@@ -18,7 +20,7 @@ public final class SequencedAssemblyStep {
         }
 
         public String label() {
-            return label;
+            return Component.translatable(label).getString();
         }
 
         public boolean ingredientRequired() {

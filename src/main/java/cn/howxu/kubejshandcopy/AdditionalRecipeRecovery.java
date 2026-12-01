@@ -20,12 +20,12 @@ final class AdditionalRecipeRecovery {
     private final RecipeSnippetGenerator.Type type;
     private AdditionalRecipeRecovery(JsonObject j,RegistryAccess registries){
         this.j=j;this.registries=registries;
-        var t=AdditionalRecipeCompatibility.typeFor(j.get("type").getAsString());
-        if(t==RecipeSnippetGenerator.Type.MEK_ROTARY_TO_CHEMICAL&&j.has("fluid_output"))t=RecipeSnippetGenerator.Type.MEK_ROTARY_TO_FLUID;
+        var t=AdditionalRecipeCompatibility.typeFor(j.get("type").getAsString(), j);
+        if(t==null)throw new IllegalArgumentException("Unresolved recipe type");
         this.type=t;Arrays.fill(chances,1);AdditionalRecipeCompatibility.reset(type,fields,chemicals);
     }
     static RecipeEditorDraft recover(JsonObject j,String id,RegistryAccess registries){
-        RecipeSnippetGenerator.Type type=AdditionalRecipeCompatibility.typeFor(j.get("type").getAsString());
+        RecipeSnippetGenerator.Type type=AdditionalRecipeCompatibility.typeFor(j.get("type").getAsString(), j);
         if(LtxRecipeCompatibility.supports(type))return LtxRecipeCompatibility.recover(j,id,registries);
         if(Ae2csRecipeCompatibility.supports(type))return Ae2csRecipeCompatibility.recover(j,id,registries);
         if(BotaniaRecipeCompatibility.supports(type))return BotaniaRecipeCompatibility.recover(j,id,registries);

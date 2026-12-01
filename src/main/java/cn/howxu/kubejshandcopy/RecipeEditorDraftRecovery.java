@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /** Reconstructs editor drafts for staged recipes saved before draft snapshots were added. */
 public final class RecipeEditorDraftRecovery {
@@ -34,9 +35,54 @@ public final class RecipeEditorDraftRecovery {
         if (type == RecipeSnippetGenerator.Type.EXISTING) {
             if ("mmcr:machine_recipe".equals(originalRecipeType) && definition != null
                     && MiAddRecipeCompatibility.typeForPool(definition.type()) != null) return true;
-            return definition != null && editorType(originalRecipeType) != null;
+            return definition != null && editorType(originalRecipeType, null) != null;
         }
         return canRecover(type, definition);
+    }
+
+    /** True when a staged row can be loaded back into the editor, including script blocks with no graph snapshot. */
+    public static boolean canRecover(RecipeSnippetGenerator.Type type, String originalRecipeType,
+                                     RecipeDependencyModel.Definition definition, String fragment) {
+        if (canRecover(type, originalRecipeType, definition)) return true;
+        JsonObject json = extractCustomRecipe(fragment);
+        if (json == null) return false;
+        String jsonType = string(json, "type", "");
+        RegistryAccess registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        // A type name alone is not enough: the restore button stays off unless the document
+        // loads a complete form. Incomplete JSON and fields the editor does not model return null.
+        if (AdditionalRecipeCompatibility.typeFor(jsonType, json) != null) {
+            return AdditionalRecipeRecovery.recover(json, "", registries) != null;
+        }
+        if (DieselRecipeCompatibility.editorType(jsonType) != null) {
+            return DieselRecipeCompatibility.recover(json, "", registries) != null;
+        }
+        if ("mmcr:machine_recipe".equals(jsonType)
+                && MiAddRecipeCompatibility.typeForPool(string(json, "recipe_pool", "")) != null) {
+            return MiAddRecipeCompatibility.recover(json, "", registries) != null;
+        }
+        if (CoreCustomRecipeRecovery.handles(json)) {
+            return CoreCustomRecipeRecovery.recover(json, "", registries) != null;
+        }
+        RecipeSnippetGenerator.Type resolved = editorType(jsonType, json);
+        if (resolved != null && isCreateProcessing(resolved)) return createProcessingRestorable(json, resolved);
+        return resolved != null && jsonRestoresSlots(resolved);
+    }
+
+    /** Types whose native JSON is read back into editor slots even without a graph snapshot. */
+    private static boolean jsonRestoresSlots(RecipeSnippetGenerator.Type type) {
+        return type == RecipeSnippetGenerator.Type.SHAPED
+                || type == RecipeSnippetGenerator.Type.CREATE_MECHANICAL
+                || type == RecipeSnippetGenerator.Type.SHAPELESS
+                || type == RecipeSnippetGenerator.Type.SMITHING
+                || type == RecipeSnippetGenerator.Type.SMELTING
+                || type == RecipeSnippetGenerator.Type.BLASTING
+                || type == RecipeSnippetGenerator.Type.SMOKING
+                || type == RecipeSnippetGenerator.Type.STONECUTTING
+                || type == RecipeSnippetGenerator.Type.LYCHEE_ITEM_EXPLODING
+                || type == RecipeSnippetGenerator.Type.LYCHEE_ITEM_BURNING
+                || type == RecipeSnippetGenerator.Type.LYCHEE_ANVIL_CRAFTING
+                || type == RecipeSnippetGenerator.Type.EIDOLON_WORKTABLE
+                || type == RecipeSnippetGenerator.Type.CREATE_SEQUENCED_ASSEMBLY;
     }
 
     public static RecipeEditorDraft recover(RecipeSnippetGenerator.Type type, String recipeId,
@@ -49,18 +95,23 @@ public final class RecipeEditorDraftRecovery {
                                             String recipeId, RecipeDependencyModel.Definition definition,
                                             String fragment, RegistryAccess registryAccess) {
         JsonObject json = extractCustomRecipe(fragment);
-        if (json != null && AdditionalRecipeCompatibility.typeFor(string(json, "type", "")) != null)
+        if (json != null && AdditionalRecipeCompatibility.typeFor(string(json, "type", ""), json) != null)
             return AdditionalRecipeRecovery.recover(json, recipeId, registryAccess);
         if (json != null && DieselRecipeCompatibility.editorType(string(json, "type", "")) != null)
             return DieselRecipeCompatibility.recover(json, recipeId, registryAccess);
         if (json != null && "mmcr:machine_recipe".equals(string(json, "type", ""))) {
             return MiAddRecipeCompatibility.recover(json, recipeId, registryAccess);
         }
-        RecipeSnippetGenerator.Type type = stagedType == RecipeSnippetGenerator.Type.EXISTING
-                ? editorType(originalRecipeType) : stagedType;
-        if (type == null || type == RecipeSnippetGenerator.Type.EXISTING || definition == null || registryAccess == null) {
+        if (json != null && CoreCustomRecipeRecovery.handles(json)) {
+            RecipeEditorDraft restored = CoreCustomRecipeRecovery.recover(json, recipeId, registryAccess);
+            if (restored != null || definition == null) return restored;
+        }
+        RecipeSnippetGenerator.Type type = resolveEditorType(stagedType, originalRecipeType, json);
+        if (type == null || type == RecipeSnippetGenerator.Type.EXISTING || registryAccess == null) {
             return null;
         }
+        // Imported script blocks have no graph snapshot. The recipe JSON is enough to rebuild the editor.
+        if (definition == null && json == null) return null;
 
         List<ItemStack> parsedInputs = extractStacks(fragment, "SizedIngredientWrapper.of", registryAccess, true);
         if (parsedInputs.isEmpty() && type == RecipeSnippetGenerator.Type.LYCHEE_ANVIL_CRAFTING) {
@@ -75,16 +126,18 @@ public final class RecipeEditorDraftRecovery {
         RecipeEditorDraft.IngredientData[] outputs = new RecipeEditorDraft.IngredientData[12];
         double[] chances = new double[12];
         Arrays.fill(chances, 1.0);
-        restoreMaterials(definition.inputs(), parsedInputs, inputs, registryAccess, chances);
-        restoreMaterials(definition.outputs(), parsedOutputs, outputs, registryAccess, chances);
+        restoreMaterials(definition == null ? List.of() : definition.inputs(), parsedInputs, inputs, registryAccess, chances);
+        restoreMaterials(definition == null ? List.of() : definition.outputs(), parsedOutputs, outputs, registryAccess, chances);
 
         if (json != null && (type == RecipeSnippetGenerator.Type.SHAPED
                 || type == RecipeSnippetGenerator.Type.CREATE_MECHANICAL)) {
             restoreShapedPattern(json, type, inputs, registryAccess);
+            restoreSingleResult(json, outputs, registryAccess);
         } else if (json != null && type == RecipeSnippetGenerator.Type.EIDOLON_WORKTABLE) {
             restoreWorktablePattern(json, inputs, registryAccess);
         } else if (json != null && type == RecipeSnippetGenerator.Type.SHAPELESS) {
             restoreJsonList(json.get("ingredients"), inputs, 0, registryAccess);
+            restoreSingleResult(json, outputs, registryAccess);
         } else if (json != null && type == RecipeSnippetGenerator.Type.SMITHING) {
             restoreJsonFields(json, List.of("template", "base", "addition"), inputs, registryAccess);
         } else if (json != null && type == RecipeSnippetGenerator.Type.LYCHEE_ITEM_EXPLODING) {
@@ -97,6 +150,7 @@ public final class RecipeEditorDraftRecovery {
                 RecipeSnippetGenerator.Type.BLASTING, RecipeSnippetGenerator.Type.SMOKING,
                 RecipeSnippetGenerator.Type.STONECUTTING).contains(type)) {
             restoreJsonList(json.get("ingredient"), inputs, 0, registryAccess);
+            restoreSingleResult(json, outputs, registryAccess);
         }
         if (json != null && (type == RecipeSnippetGenerator.Type.LYCHEE_ITEM_EXPLODING
                 || type == RecipeSnippetGenerator.Type.LYCHEE_ITEM_BURNING)) {
@@ -121,14 +175,315 @@ public final class RecipeEditorDraftRecovery {
             lycheeFields[2] = integerString(json, "level_cost", "1");
             lycheeFields[3] = integerString(json, "material_cost", "1");
         }
+        RecipeEditorDraft.AssemblyStepData[] assemblySteps = new RecipeEditorDraft.AssemblyStepData[0];
+        if (json != null && type == RecipeSnippetGenerator.Type.CREATE_SEQUENCED_ASSEMBLY) {
+            assemblySteps = restoreSequencedAssembly(json, inputs, outputs, chances, registryAccess);
+            loops = integerString(json, "loops", loops);
+        }
+        if (isCreateProcessing(type)) {
+            if (json == null || !restoreCreateProcessing(json, type, inputs, outputs, chances, registryAccess)) {
+                return null;
+            }
+        }
         return new RecipeEditorDraft(type.name(), recipeId, inputs, outputs, chances,
                 cookingTime, loops, "1.0", mekFields, lycheeFields, eidolonFields, ieFields,
-                heat, new RecipeEditorDraft.AssemblyStepData[0], false, new String[0], -1, "", miInputChances);
+                heat, assemblySteps, false, new String[0], -1, "", miInputChances);
     }
 
-    private static RecipeSnippetGenerator.Type editorType(String recipeType) {
+    private static RecipeSnippetGenerator.Type resolveEditorType(RecipeSnippetGenerator.Type stagedType,
+                                                                 String originalRecipeType, JsonObject json) {
+        if (stagedType != null && stagedType != RecipeSnippetGenerator.Type.EXISTING) return stagedType;
+        String jsonType = json == null ? "" : string(json, "type", "");
+        RecipeSnippetGenerator.Type fromJson = editorType(jsonType, json);
+        if (fromJson != null) return fromJson;
+        return editorType(originalRecipeType, null);
+    }
+
+    /** Create pressing, mixing, crushing, and the other basin or single-item processors. */
+    private static boolean isCreateProcessing(RecipeSnippetGenerator.Type type) {
+        return switch (type) {
+            case CREATE_PRESSING, CREATE_COMPACTING, CREATE_MIXING, CREATE_BASIN, CREATE_CRUSHING,
+                    CREATE_CUTTING, CREATE_MILLING, CREATE_SPLASHING -> true;
+            default -> false;
+        };
+    }
+
+    private static boolean createProcessingRestorable(JsonObject json, RecipeSnippetGenerator.Type type) {
+        RegistryAccess registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        return restoreCreateProcessing(json, type, new RecipeEditorDraft.IngredientData[81],
+                new RecipeEditorDraft.IngredientData[12], new double[12], registries);
+    }
+
+    /**
+     * Rebuilds editor slots from Create processing JSON. Returns false when the document cannot be
+     * represented without dropping or inventing an ingredient, result, chance, or heat value.
+     */
+    private static boolean restoreCreateProcessing(JsonObject json, RecipeSnippetGenerator.Type type,
+                                                   RecipeEditorDraft.IngredientData[] inputs,
+                                                   RecipeEditorDraft.IngredientData[] outputs, double[] chances,
+                                                   RegistryAccess registryAccess) {
+        if (json == null || registryAccess == null || !createProcessingKeys(json, type)) return false;
+        if (!(json.get("ingredients") instanceof JsonArray ingredients) || ingredients.isEmpty()) return false;
+        if (!(json.get("results") instanceof JsonArray results) || results.isEmpty()) return false;
+        boolean basin = isCreateBasin(type);
+        List<HoveredIngredient> itemInputs = new ArrayList<>();
+        List<HoveredIngredient> fluidInputs = new ArrayList<>();
+        for (JsonElement raw : ingredients) {
+            JsonElement element = singleChoice(raw);
+            if (element == null) return false;
+            if (isFluidValue(element, true)) {
+                if (!basin) return false;
+                HoveredIngredient fluid = decodeProcessingFluid(element.getAsJsonObject());
+                if (fluid == null) return false;
+                fluidInputs.add(fluid);
+            } else {
+                HoveredIngredient item = decodeProcessingItem(element, registryAccess, true);
+                if (item == null) return false;
+                mergeStackedItem(itemInputs, item);
+            }
+        }
+        List<HoveredIngredient> itemOutputs = new ArrayList<>();
+        List<HoveredIngredient> fluidOutputs = new ArrayList<>();
+        List<Double> itemChances = new ArrayList<>();
+        for (JsonElement raw : results) {
+            JsonElement element = singleChoice(raw);
+            if (element == null || !element.isJsonObject()) return false;
+            JsonObject object = element.getAsJsonObject();
+            if (isFluidValue(object, false)) {
+                if (!basin || object.has("chance")) return false;
+                HoveredIngredient fluid = decodeProcessingFluid(object);
+                if (fluid == null) return false;
+                fluidOutputs.add(fluid);
+            } else {
+                double chance = 1.0;
+                if (object.has("chance")) {
+                    JsonElement value = object.get("chance");
+                    if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) return false;
+                    chance = value.getAsDouble();
+                    if (!Double.isFinite(chance) || chance <= 0 || chance > 1) return false;
+                }
+                HoveredIngredient item = decodeProcessingItem(object, registryAccess, false);
+                if (item == null) return false;
+                itemOutputs.add(item);
+                itemChances.add(chance);
+            }
+        }
+        if (itemInputs.size() > itemInputSlots(type) || fluidInputs.size() > (basin ? 2 : 0)) return false;
+        if (itemOutputs.size() > itemOutputSlots(type) || fluidOutputs.size() > (basin ? 2 : 0)) return false;
+        if (itemInputs.isEmpty() && fluidInputs.isEmpty()) return false;
+        if (itemOutputs.isEmpty() && fluidOutputs.isEmpty()) return false;
+        Arrays.fill(inputs, null);
+        Arrays.fill(outputs, null);
+        Arrays.fill(chances, 1.0);
+        for (int index = 0; index < itemInputs.size(); index++) {
+            inputs[index] = RecipeEditorDraft.IngredientData.capture(itemInputs.get(index), registryAccess);
+        }
+        for (int index = 0; index < fluidInputs.size(); index++) {
+            inputs[9 + index] = RecipeEditorDraft.IngredientData.capture(fluidInputs.get(index), registryAccess);
+        }
+        for (int index = 0; index < itemOutputs.size(); index++) {
+            outputs[index] = RecipeEditorDraft.IngredientData.capture(itemOutputs.get(index), registryAccess);
+            chances[index] = itemChances.get(index);
+        }
+        for (int index = 0; index < fluidOutputs.size(); index++) {
+            outputs[4 + index] = RecipeEditorDraft.IngredientData.capture(fluidOutputs.get(index), registryAccess);
+        }
+        return true;
+    }
+
+    private static boolean createProcessingKeys(JsonObject json, RecipeSnippetGenerator.Type type) {
+        for (String key : json.keySet()) {
+            if (key.equals("type") || key.equals("ingredients") || key.equals("results")) continue;
+            if (isCreateBasin(type) && key.equals("heat_requirement")) {
+                String heat = string(json, "heat_requirement", "");
+                if (!heat.equals("none") && !heat.equals("heated") && !heat.equals("superheated")) return false;
+                continue;
+            }
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean isCreateBasin(RecipeSnippetGenerator.Type type) {
+        return type == RecipeSnippetGenerator.Type.CREATE_COMPACTING
+                || type == RecipeSnippetGenerator.Type.CREATE_MIXING
+                || type == RecipeSnippetGenerator.Type.CREATE_BASIN;
+    }
+
+    private static int itemInputSlots(RecipeSnippetGenerator.Type type) {
+        return isCreateBasin(type) ? 9 : 1;
+    }
+
+    private static int itemOutputSlots(RecipeSnippetGenerator.Type type) {
+        return switch (type) {
+            case CREATE_PRESSING -> 2;
+            case CREATE_CRUSHING -> 7;
+            case CREATE_CUTTING, CREATE_MILLING -> 4;
+            case CREATE_SPLASHING -> 12;
+            case CREATE_COMPACTING, CREATE_MIXING, CREATE_BASIN -> 4;
+            default -> 0;
+        };
+    }
+
+    private static JsonElement singleChoice(JsonElement element) {
+        if (element == null || element.isJsonNull()) return null;
+        if (!element.isJsonArray()) return element;
+        JsonArray choices = element.getAsJsonArray();
+        return choices.size() == 1 ? choices.get(0) : null;
+    }
+
+    private static boolean isFluidValue(JsonElement element, boolean ingredient) {
+        if (!element.isJsonObject()) return false;
+        JsonObject object = element.getAsJsonObject();
+        String valueType = string(object, "type", "");
+        if (valueType.endsWith("fluid_stack")) return true;
+        if (ingredient) return object.has("fluid") && !object.has("item") && !object.has("tag");
+        return object.has("amount") && !object.has("item") && !object.has("tag") && !object.has("count");
+    }
+
+    private static HoveredIngredient decodeProcessingFluid(JsonObject object) {
+        for (String key : object.keySet()) {
+            if (!Set.of("type", "fluid", "id", "amount", "components").contains(key)) return null;
+        }
+        if (object.has("components") && object.get("components").isJsonObject()
+                && !object.getAsJsonObject("components").isEmpty()) return null;
+        JsonElement idElement = object.has("fluid") ? object.get("fluid") : object.get("id");
+        if (idElement == null || !idElement.isJsonPrimitive() || !object.has("amount")
+                || !object.get("amount").isJsonPrimitive() || !object.get("amount").getAsJsonPrimitive().isNumber()) {
+            return null;
+        }
+        ResourceLocation id = ResourceLocation.tryParse(idElement.getAsString());
+        int amount = object.get("amount").getAsInt();
+        if (id == null || amount < 1 || !BuiltInRegistries.FLUID.containsKey(id)) return null;
+        return HoveredIngredient.fluid(new FluidStack(BuiltInRegistries.FLUID.get(id), amount));
+    }
+
+    private static HoveredIngredient decodeProcessingItem(JsonElement element, RegistryAccess registryAccess,
+                                                          boolean ingredient) {
+        if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()) {
+            ItemStack stack = firstItemStack(element, registryAccess);
+            return stack.isEmpty() ? null : HoveredIngredient.item(stack);
+        }
+        if (!element.isJsonObject()) return null;
+        JsonObject object = element.getAsJsonObject();
+        if (object.has("tag")) {
+            if (object.size() != 1 || !object.get("tag").isJsonPrimitive()) return null;
+            String tag = object.get("tag").getAsString();
+            ItemStack stack = firstTagStack(tag);
+            if (stack.isEmpty()) return null;
+            return HoveredIngredient.tag(stack, tag.startsWith("#") ? tag.substring(1) : tag);
+        }
+        Set<String> allowed = ingredient
+                ? Set.of("item", "id", "count", "components")
+                : Set.of("item", "id", "count", "components", "chance");
+        for (String key : object.keySet()) if (!allowed.contains(key)) return null;
+        if (!object.has("item") && !object.has("id")) return null;
+        JsonObject copy = object.deepCopy();
+        copy.remove("chance");
+        ItemStack stack = firstItemStack(copy, registryAccess);
+        return stack.isEmpty() ? null : HoveredIngredient.item(stack);
+    }
+
+    private static void mergeStackedItem(List<HoveredIngredient> items, HoveredIngredient next) {
+        if (!items.isEmpty()) {
+            HoveredIngredient last = items.get(items.size() - 1);
+            if (sameStackedItem(last, next)) {
+                ItemStack grown = last.itemStack().copy();
+                grown.setCount(last.itemStack().getCount() + next.itemStack().getCount());
+                items.set(items.size() - 1, last.isTag()
+                        ? HoveredIngredient.tag(grown, last.itemTag()) : HoveredIngredient.item(grown));
+                return;
+            }
+        }
+        items.add(next);
+    }
+
+    private static boolean sameStackedItem(HoveredIngredient left, HoveredIngredient right) {
+        if (left.isTag() != right.isTag()) return false;
+        if (left.isTag() && !left.itemTag().equals(right.itemTag())) return false;
+        if (!BuiltInRegistries.ITEM.getKey(left.itemStack().getItem())
+                .equals(BuiltInRegistries.ITEM.getKey(right.itemStack().getItem()))) return false;
+        return left.itemStack().getComponents().equals(right.itemStack().getComponents());
+    }
+
+    /** Restores Create sequenced assembly from native {@code event.custom} JSON, including every step. */
+    private static RecipeEditorDraft.AssemblyStepData[] restoreSequencedAssembly(
+            JsonObject json, RecipeEditorDraft.IngredientData[] inputs,
+            RecipeEditorDraft.IngredientData[] outputs, double[] chances, RegistryAccess registryAccess) {
+        Arrays.fill(inputs, null);
+        ItemStack ingredient = firstItemStack(json.get("ingredient"), registryAccess);
+        if (!ingredient.isEmpty()) inputs[0] = RecipeEditorDraft.IngredientData.capture(
+                HoveredIngredient.item(ingredient), registryAccess);
+        ItemStack transitional = firstItemStack(json.get("transitional_item"), registryAccess);
+        if (!transitional.isEmpty()) inputs[1] = RecipeEditorDraft.IngredientData.capture(
+                HoveredIngredient.item(transitional), registryAccess);
+        if (json.get("results") instanceof JsonArray results) {
+            Arrays.fill(outputs, null);
+            Arrays.fill(chances, 1.0);
+            int slot = 0;
+            for (JsonElement result : results) {
+                if (slot >= outputs.length) break;
+                ItemStack stack = firstItemStack(result, registryAccess);
+                if (stack.isEmpty()) continue;
+                outputs[slot] = RecipeEditorDraft.IngredientData.capture(
+                        HoveredIngredient.item(stack), registryAccess);
+                if (result.isJsonObject() && result.getAsJsonObject().has("chance")
+                        && result.getAsJsonObject().get("chance").isJsonPrimitive()) {
+                    chances[slot] = result.getAsJsonObject().get("chance").getAsDouble();
+                }
+                slot++;
+            }
+        }
+        if (!(json.get("sequence") instanceof JsonArray sequence)) {
+            return new RecipeEditorDraft.AssemblyStepData[0];
+        }
+        List<RecipeEditorDraft.AssemblyStepData> steps = new ArrayList<>();
+        for (JsonElement raw : sequence) {
+            if (!raw.isJsonObject()) continue;
+            JsonObject step = raw.getAsJsonObject();
+            String stepType = string(step, "type", "");
+            if (!stepType.startsWith("create:")) continue;
+            String operation = stepType.substring("create:".length()).toUpperCase(java.util.Locale.ROOT);
+            try {
+                SequencedAssemblyStep.Operation.valueOf(operation);
+            } catch (IllegalArgumentException ignored) {
+                continue;
+            }
+            RecipeEditorDraft.IngredientData stepIngredient = null;
+            if (step.get("ingredients") instanceof JsonArray ingredients && ingredients.size() > 1) {
+                JsonElement extra = ingredients.get(1);
+                if ("FILLING".equals(operation)) {
+                    FluidStack fluid = firstFluid(extra);
+                    if (!fluid.isEmpty()) stepIngredient = RecipeEditorDraft.IngredientData.capture(
+                            HoveredIngredient.fluid(fluid), registryAccess);
+                } else {
+                    ItemStack stack = firstItemStack(extra, registryAccess);
+                    if (!stack.isEmpty()) stepIngredient = RecipeEditorDraft.IngredientData.capture(
+                            HoveredIngredient.item(stack), registryAccess);
+                }
+            }
+            steps.add(new RecipeEditorDraft.AssemblyStepData(operation, stepIngredient));
+        }
+        return steps.toArray(RecipeEditorDraft.AssemblyStepData[]::new);
+    }
+
+    private static FluidStack firstFluid(JsonElement element) {
+        if (element == null || !element.isJsonObject()) return FluidStack.EMPTY;
+        JsonObject object = element.getAsJsonObject();
+        JsonElement idElement = object.has("fluid") ? object.get("fluid") : object.get("id");
+        if (idElement == null || !idElement.isJsonPrimitive()) return FluidStack.EMPTY;
+        ResourceLocation id = ResourceLocation.tryParse(idElement.getAsString());
+        if (id == null || !BuiltInRegistries.FLUID.containsKey(id)) return FluidStack.EMPTY;
+        int amount = 1000;
+        if (object.has("amount") && object.get("amount").isJsonPrimitive() && object.get("amount").getAsJsonPrimitive().isNumber()) {
+            amount = Math.max(1, object.get("amount").getAsInt());
+        }
+        return new FluidStack(BuiltInRegistries.FLUID.get(id), amount);
+    }
+
+    private static RecipeSnippetGenerator.Type editorType(String recipeType, JsonObject json) {
         if (recipeType == null) return null;
-        var additionalType = AdditionalRecipeCompatibility.typeFor(recipeType);
+        var additionalType = AdditionalRecipeCompatibility.typeFor(recipeType, json);
         if (additionalType != null) return additionalType;
         var dieselType = DieselRecipeCompatibility.editorType(recipeType);
         if (dieselType != null) return dieselType;
@@ -141,6 +496,7 @@ public final class RecipeEditorDraftRecovery {
             case "minecraft:stonecutting" -> RecipeSnippetGenerator.Type.STONECUTTING;
             case "minecraft:smithing_transform" -> RecipeSnippetGenerator.Type.SMITHING;
             case "create:pressing" -> RecipeSnippetGenerator.Type.CREATE_PRESSING;
+            case "create:sequenced_assembly" -> RecipeSnippetGenerator.Type.CREATE_SEQUENCED_ASSEMBLY;
             case "create:compacting" -> RecipeSnippetGenerator.Type.CREATE_COMPACTING;
             case "create:mechanical_crafting" -> RecipeSnippetGenerator.Type.CREATE_MECHANICAL;
             case "create:mixing" -> RecipeSnippetGenerator.Type.CREATE_MIXING;
@@ -175,6 +531,14 @@ public final class RecipeEditorDraftRecovery {
         } catch (RuntimeException ignored) {
             return null;
         }
+    }
+
+    private static void restoreSingleResult(JsonObject json, RecipeEditorDraft.IngredientData[] outputs,
+                                            RegistryAccess registryAccess) {
+        if (outputs.length == 0) return;
+        ItemStack result = firstItemStack(json.get("result"), registryAccess);
+        if (result.isEmpty()) return;
+        outputs[0] = RecipeEditorDraft.IngredientData.capture(HoveredIngredient.item(result), registryAccess);
     }
 
     private static void restoreShapedPattern(JsonObject json, RecipeSnippetGenerator.Type type,

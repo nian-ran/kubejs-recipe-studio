@@ -59,11 +59,11 @@ public final class RecipeScriptFiles {
         if (value.length() > 1 && value.startsWith("\"") && value.endsWith("\"")) {
             value = value.substring(1, value.length() - 1).trim();
         }
-        if (value.isEmpty()) throw new IllegalArgumentException("请填写目标脚本路径。");
+        if (value.isEmpty()) throw new IllegalArgumentException(PlayerText.tr("请填写目标脚本路径。"));
         Path entered = Path.of(value);
         if (entered.getFileName() == null
                 || !entered.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".js")) {
-            throw new IllegalArgumentException("目标文件必须是 .js 脚本。");
+            throw new IllegalArgumentException(PlayerText.tr("目标文件必须是 .js 脚本。"));
         }
         if (entered.isAbsolute()) return entered.toAbsolutePath().normalize();
 
@@ -78,7 +78,7 @@ public final class RecipeScriptFiles {
         }
         Path resolved = scripts.resolve(entered).normalize();
         if (!resolved.startsWith(scripts)) {
-            throw new IllegalArgumentException("相对路径应位于 kubejs/server_scripts 内；其他位置请填写完整绝对路径。");
+            throw new IllegalArgumentException(PlayerText.tr("相对路径应位于 kubejs/server_scripts 内；其他位置请填写完整绝对路径。"));
         }
         return resolved;
     }
@@ -111,11 +111,11 @@ public final class RecipeScriptFiles {
 
     public static InsertResult insert(Document expected, int beforeLine, String code) throws IOException {
         Objects.requireNonNull(expected);
-        if (code == null || code.isBlank()) throw new IllegalArgumentException("当前没有可以插入的暂存代码。");
+        if (code == null || code.isBlank()) throw new IllegalArgumentException(PlayerText.tr("当前没有可以插入的暂存代码。"));
         Document current = read(expected.path());
         requireUnchanged(expected, current);
         if (beforeLine < 1 || beforeLine > current.lines().size() + 1) {
-            throw new IllegalArgumentException("插入行号应在 1 到 " + (current.lines().size() + 1) + " 之间。");
+            throw new IllegalArgumentException(PlayerText.tr("插入行号应在 1 到 %s 之间。", (current.lines().size() + 1)));
         }
 
         String original = current.text();
@@ -123,7 +123,7 @@ public final class RecipeScriptFiles {
         String normalized = code.replace("\r\n", "\n").replace('\r', '\n');
         if (normalized.startsWith("\uFEFF")) normalized = normalized.substring(1);
         while (normalized.endsWith("\n")) normalized = normalized.substring(0, normalized.length() - 1);
-        if (normalized.isBlank()) throw new IllegalArgumentException("当前没有可以插入的暂存代码。");
+        if (normalized.isBlank()) throw new IllegalArgumentException(PlayerText.tr("当前没有可以插入的暂存代码。"));
         List<String> codeLines = List.of(normalized.split("\n", -1));
         String indent = indentationAt(current, beforeLine);
         String inserted = String.join(newline, codeLines.stream()
@@ -153,7 +153,7 @@ public final class RecipeScriptFiles {
         String normalized = replacement == null ? "" : replacement.replace("\r\n", "\n").replace('\r', '\n');
         if (normalized.startsWith("\uFEFF")) normalized = normalized.substring(1);
         while (normalized.endsWith("\n")) normalized = normalized.substring(0, normalized.length() - 1);
-        if (normalized.isBlank()) throw new IllegalArgumentException("代码块不能为空；如需删除，请使用删除按钮。");
+        if (normalized.isBlank()) throw new IllegalArgumentException(PlayerText.tr("代码块不能为空；如需删除，请使用删除按钮。"));
         int startOffset = offsetOfLine(original, startLine, current.lines().size());
         int endOffset = offsetOfLine(original, endLine + 1, current.lines().size());
         String prefix = original.substring(0, startOffset);
@@ -174,13 +174,13 @@ public final class RecipeScriptFiles {
         requireUnchanged(expected, current);
         List<int[]> ordered = new java.util.ArrayList<>(ranges);
         for (int[] range : ordered) {
-            if (range == null || range.length != 2) throw new IllegalArgumentException("行范围无效。");
+            if (range == null || range.length != 2) throw new IllegalArgumentException(PlayerText.tr("行范围无效。"));
             validateRange(current, range[0], range[1]);
         }
         ordered.sort(Comparator.comparingInt((int[] range) -> range[0]).reversed());
         for (int index = 1; index < ordered.size(); index++) {
             if (ordered.get(index - 1)[0] <= ordered.get(index)[1]) {
-                throw new IllegalArgumentException("配方代码块范围重叠，未修改脚本。");
+                throw new IllegalArgumentException(PlayerText.tr("配方代码块范围重叠，未修改脚本。"));
             }
         }
         String original = current.text();
@@ -330,9 +330,9 @@ public final class RecipeScriptFiles {
     }
 
     private static void validateRange(Document document, int startLine, int endLine) {
-        if (!document.exists()) throw new IllegalArgumentException("脚本文件不存在。");
+        if (!document.exists()) throw new IllegalArgumentException(PlayerText.tr("脚本文件不存在。"));
         if (startLine < 1 || endLine < startLine || endLine > document.lines().size()) {
-            throw new IllegalArgumentException("配方代码块的行范围无效，请重新读取文件。");
+            throw new IllegalArgumentException(PlayerText.tr("配方代码块的行范围无效，请重新读取文件。"));
         }
     }
 

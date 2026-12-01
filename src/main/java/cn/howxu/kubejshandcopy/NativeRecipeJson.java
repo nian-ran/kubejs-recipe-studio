@@ -23,7 +23,7 @@ public final class NativeRecipeJson {
         HoveredIngredient output(int n) { return n < out.size() ? out.get(n) : null; }
         String field(int n) { return text(fields,n); }
         JsonObject item(HoveredIngredient v) {
-            if (v.isTag()) throw new IllegalArgumentException("配方产物必须是具体物品，不能使用物品标签。");
+            if (v.isTag()) throw new IllegalArgumentException(PlayerText.tr("配方产物必须是具体物品，不能使用物品标签。"));
             return ItemStack.CODEC.encodeStart(registries.createSerializationContext(JsonOps.INSTANCE),v.itemStack()).getOrThrow().getAsJsonObject();
         }
         JsonObject fluid(HoveredIngredient v) { return FluidStack.CODEC.encodeStart(registries.createSerializationContext(JsonOps.INSTANCE),v.fluidStack()).getOrThrow().getAsJsonObject(); }
@@ -40,7 +40,7 @@ public final class NativeRecipeJson {
             return j;
         }
         JsonObject fluidIn(HoveredIngredient v) {
-            if(!v.fluidStack().getComponentsPatch().isEmpty()) throw new IllegalArgumentException("此机器的流体输入不支持组件条件。");
+            if(!v.fluidStack().getComponentsPatch().isEmpty()) throw new IllegalArgumentException(PlayerText.tr("此机器的流体输入不支持组件条件。"));
             return obj("fluid",BuiltInRegistries.FLUID.getKey(v.fluidStack().getFluid()).toString(),"amount",v.fluidStack().getAmount());
         }
         JsonArray items(List<HoveredIngredient> values, int start,int end, String format) {
@@ -60,7 +60,7 @@ public final class NativeRecipeJson {
         JsonObject json=create(r);
         if (r.type()==RecipeSnippetGenerator.Type.EIDOLON_RITUAL_BRAZIER_LOCATION && id!=null && !id.isBlank()) json.addProperty("id",id.trim());
         String code="event.custom("+new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(json)+")";
-        if(id!=null&&!id.isBlank()) {if(ResourceLocation.tryParse(id.trim())==null)throw new IllegalArgumentException("配方 ID 无效。");code+=".id('"+id.trim()+"')";}
+        if(id!=null&&!id.isBlank()) {if(ResourceLocation.tryParse(id.trim())==null)throw new IllegalArgumentException(PlayerText.tr("配方 ID 无效。"));code+=".id('"+id.trim()+"')";}
         return code;
     }
     public static JsonObject create(Request r) {
@@ -73,7 +73,7 @@ public final class NativeRecipeJson {
         if(RecipeSnippetGenerator.isImmersiveEngineering(r.type))return NativeSpecialRecipes.immersive(r);
         if(RecipeSnippetGenerator.isPneumaticCraft(r.type))return NativeSpecialRecipes.pneumatic(r);
         if(RecipeSnippetGenerator.isModernIndustrialization(r.type))return NativeSpecialRecipes.modern(r);
-        throw new IllegalArgumentException("不支持的原生配方类型："+r.type);
+        throw new IllegalArgumentException(PlayerText.tr("不支持的原生配方类型：%s", r.type));
     }
     static JsonObject createRecipe(Request r) {
         String path=suffix(r.type,7);
@@ -97,7 +97,7 @@ public final class NativeRecipeJson {
         JsonArray inputs=new JsonArray();int itemCount=0;
         for(var v:r.in)if(v!=null) {
             if(v.isFluid())inputs.add(createFluid(r,v));
-            else {itemCount+=v.itemStack().getCount();int limit=path.equals("mixing")||path.equals("compacting")||path.equals("basin")?9:1;if(itemCount>limit)throw new IllegalArgumentException("此 Create 配方物品输入总数最多 "+limit+" 个。");for(int i=0;i<v.itemStack().getCount();i++)inputs.add(r.ing(v));}
+            else {itemCount+=v.itemStack().getCount();int limit=path.equals("mixing")||path.equals("compacting")||path.equals("basin")?9:1;if(itemCount>limit)throw new IllegalArgumentException(PlayerText.tr("此 Create 配方物品输入总数最多 %s 个。", limit));for(int i=0;i<v.itemStack().getCount();i++)inputs.add(r.ing(v));}
         }
         JsonObject j=obj("type","create:"+path,"ingredients",inputs,"results",processingOutputs(r));
         if(path.equals("mixing")||path.equals("compacting")||path.equals("basin"))j.addProperty("heat_requirement",new String[]{"none","heated","superheated"}[r.heat]);
@@ -146,7 +146,7 @@ public final class NativeRecipeJson {
             default -> throw new IllegalArgumentException("Unknown AE2 type");
         }return j;
     }
-    static String blockId(HoveredIngredient v) {if(!(v.itemStack().getItem() instanceof BlockItem b))throw new IllegalArgumentException("此参数需要方块物品。");return BuiltInRegistries.BLOCK.getKey(b.getBlock()).toString();}
+    static String blockId(HoveredIngredient v) {if(!(v.itemStack().getItem() instanceof BlockItem b))throw new IllegalArgumentException(PlayerText.tr("此参数需要方块物品。"));return BuiltInRegistries.BLOCK.getKey(b.getBlock()).toString();}
     static String suffix(RecipeSnippetGenerator.Type t,int n){return t.name().substring(n).toLowerCase(Locale.ROOT);}
     static String text(String[] a,int n){return a!=null&&n<a.length&&a[n]!=null?a[n].trim():"";}
     static double chance(double[] a,int n){return a!=null&&n<a.length?a[n]:1;}

@@ -93,7 +93,7 @@ final class Ae2csRecipeCompatibility {
 
     static Info info(RecipeSnippetGenerator.Type type) {
         Info info = type == null ? null : TYPES.get(type);
-        if (info == null) throw new IllegalArgumentException("不是 AE2 Crystal Science 配方类型。");
+        if (info == null) throw new IllegalArgumentException(PlayerText.tr("不是 AE2 Crystal Science 配方类型。"));
         return info;
     }
 
@@ -103,8 +103,9 @@ final class Ae2csRecipeCompatibility {
 
     static String label(RecipeSnippetGenerator.Type type) {
         Info info = info(type);
-        return info.titleKey().isEmpty() ? info.title()
-                : Component.translatableWithFallback(info.titleKey(), info.title()).getString();
+        String fallback = PlayerText.tr(info.title());
+        return info.titleKey().isEmpty() ? fallback
+                : Component.translatableWithFallback(info.titleKey(), fallback).getString();
     }
 
     static List<AdditionalRecipeCompatibility.Parameter> parameters(RecipeSnippetGenerator.Type type) {
@@ -127,7 +128,7 @@ final class Ae2csRecipeCompatibility {
         int inputs = 0;
         if (info.kind() == Kind.PULVERIZER) {
             HoveredIngredient input = request.input(0);
-            if (input == null) throw new IllegalArgumentException("晶能粉碎机需要一个物品输入。");
+            if (input == null) throw new IllegalArgumentException(PlayerText.tr("晶能粉碎机需要一个物品输入。"));
             json.add("input", sized(request, input));
             inputs++;
         } else {
@@ -137,21 +138,21 @@ final class Ae2csRecipeCompatibility {
                 json.add(INPUT_FIELDS.get(index), sized(request, value));
                 inputs++;
             }
-            if (inputs == 0) throw new IllegalArgumentException("请至少选择一个物品输入。");
+            if (inputs == 0) throw new IllegalArgumentException(PlayerText.tr("请至少选择一个物品输入。"));
         }
         HoveredIngredient result = request.output(0);
-        if (result == null) throw new IllegalArgumentException("请选择一个物品产物。");
-        if (result.isTag()) throw new IllegalArgumentException("配方产物必须是具体物品，不能使用物品标签。");
-        if (result.itemStack().getCount() > 99) throw new IllegalArgumentException("单个物品产物数量最多 99。");
+        if (result == null) throw new IllegalArgumentException(PlayerText.tr("请选择一个物品产物。"));
+        if (result.isTag()) throw new IllegalArgumentException(PlayerText.tr("配方产物必须是具体物品，不能使用物品标签。"));
+        if (result.itemStack().getCount() > 99) throw new IllegalArgumentException(PlayerText.tr("单个物品产物数量最多 99。"));
         json.add("result", request.item(result));
         json.addProperty("energy_cost", energy(request.field(0), info.defaultEnergy()));
         return json;
     }
 
     private static JsonObject sized(NativeRecipeJson.Request request, HoveredIngredient value) {
-        if (value.isFluid()) throw new IllegalArgumentException("此配方类型的输入必须是物品。");
+        if (value.isFluid()) throw new IllegalArgumentException(PlayerText.tr("此配方类型的输入必须是物品。"));
         JsonElement encoded = request.ing(value);
-        if (!encoded.isJsonObject()) throw new IllegalArgumentException("此输入不能转换为 AE2 Crystal Science 配方。");
+        if (!encoded.isJsonObject()) throw new IllegalArgumentException(PlayerText.tr("此输入不能转换为 AE2 Crystal Science 配方。"));
         JsonObject json = encoded.getAsJsonObject().deepCopy();
         json.addProperty("count", Math.max(1, value.itemStack().getCount()));
         return json;
@@ -166,7 +167,7 @@ final class Ae2csRecipeCompatibility {
         } catch (NumberFormatException ignored) {
             // Fall through to the shared message.
         }
-        throw new IllegalArgumentException("能量消耗需要是不小于 0 的整数。");
+        throw new IllegalArgumentException(PlayerText.tr("能量消耗需要是不小于 0 的整数。"));
     }
 
     private static String category(String raw) {
@@ -175,7 +176,7 @@ final class Ae2csRecipeCompatibility {
         try {
             return CraftingBookCategory.valueOf(value.toUpperCase(Locale.ROOT)).getSerializedName();
         } catch (IllegalArgumentException ignored) {
-            throw new IllegalArgumentException("合成分类只能是 building、redstone、equipment 或 misc。");
+            throw new IllegalArgumentException(PlayerText.tr("合成分类只能是 building、redstone、equipment 或 misc。"));
         }
     }
 

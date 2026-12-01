@@ -75,7 +75,7 @@ public final class MiAddRecipeCompatibility {
         JsonObject json = createJson(type, inputs, outputs, outputChances, inputChances, ticks, fields, registries);
         String code = "event.custom(" + new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(json) + ")";
         if (id != null && !id.isBlank()) {
-            if (ResourceLocation.tryParse(id.trim()) == null) throw new IllegalArgumentException("配方 ID 格式无效。");
+            if (ResourceLocation.tryParse(id.trim()) == null) throw new IllegalArgumentException(PlayerText.tr("配方 ID 格式无效。"));
             code += ".id('" + id.trim() + "')";
         }
         return code;
@@ -84,7 +84,7 @@ public final class MiAddRecipeCompatibility {
     public static JsonObject createJson(RecipeSnippetGenerator.Type type, List<HoveredIngredient> inputs,
                                         List<HoveredIngredient> outputs, double[] outputChances, double[] inputChances,
                                         int ticks, String[] fields, RegistryAccess registries) {
-        if (ticks < 1) throw new IllegalArgumentException("加工时间需要大于 0 刻。");
+        if (ticks < 1) throw new IllegalArgumentException(PlayerText.tr("加工时间需要大于 0 刻。"));
         JsonObject json = new JsonObject();
         json.addProperty("type", "mmcr:machine_recipe");
         json.addProperty("recipe_pool", machineId(type));
@@ -96,9 +96,9 @@ public final class MiAddRecipeCompatibility {
         long energyOut = parameter(fields, 1, 0, "输出 FE/t");
         addEnergy(requirements, "input", energyIn);
         addEnergy(requirements, "output", energyOut);
-        if (requirements.isEmpty()) throw new IllegalArgumentException("请至少填写一项物品、流体或能量输入/输出。");
+        if (requirements.isEmpty()) throw new IllegalArgumentException(PlayerText.tr("请至少填写一项物品、流体或能量输入/输出。"));
         long threads = parameter(fields, 2, 1, "并行线程上限");
-        if (threads < 1 || threads > Integer.MAX_VALUE) throw new IllegalArgumentException("并行线程上限应为 1 到 2147483647。");
+        if (threads < 1 || threads > Integer.MAX_VALUE) throw new IllegalArgumentException(PlayerText.tr("并行线程上限应为 1 到 2147483647。"));
         json.addProperty("max_threads", threads);
         json.add("requirements", requirements);
         return json;
@@ -109,11 +109,11 @@ public final class MiAddRecipeCompatibility {
         for (int i = 0; i < slots.size(); i++) {
             var value = slots.get(i);
             if (value == null || value.itemStack().isEmpty() && value.fluidStack().isEmpty()) continue;
-            if (i >= SLOTS) throw new IllegalArgumentException("mi add 编辑器每侧最多支持 16 个物品和 16 个流体槽。");
-            if (value.isFluid() != (i >= ITEM_SLOTS)) throw new IllegalArgumentException("物品槽和流体槽的材料类型不符。");
+            if (i >= SLOTS) throw new IllegalArgumentException(PlayerText.tr("mi add 编辑器每侧最多支持 16 个物品和 16 个流体槽。"));
+            if (value.isFluid() != (i >= ITEM_SLOTS)) throw new IllegalArgumentException(PlayerText.tr("物品槽和流体槽的材料类型不符。"));
             double chance = chances != null && i < chances.length ? chances[i] : 1;
             if (!Double.isFinite(chance) || chance < 0 || chance > 1 || output && chance == 0) {
-                throw new IllegalArgumentException("输入消耗概率应为 0% 到 100%，产出概率应大于 0%。");
+                throw new IllegalArgumentException(PlayerText.tr("输入消耗概率应为 0% 到 100%，产出概率应大于 0%。"));
             }
             JsonObject requirement = new JsonObject();
             requirement.addProperty("type", value.isFluid() ? "minecraft:fluid" : "minecraft:item");
@@ -140,7 +140,7 @@ public final class MiAddRecipeCompatibility {
                     if (encoded.get("components") instanceof JsonObject components && !components.isEmpty()) {
                         JsonObject predicates = new JsonObject();
                         components.entrySet().forEach(entry -> {
-                            if (entry.getKey().startsWith("!")) throw new IllegalArgumentException("组件移除条件请在完整 JSON 编辑器中设置。");
+                            if (entry.getKey().startsWith("!")) throw new IllegalArgumentException(PlayerText.tr("组件移除条件请在完整 JSON 编辑器中设置。"));
                             JsonObject exact = new JsonObject();
                             exact.addProperty("type", "exact");
                             exact.add("value", entry.getValue().deepCopy());
@@ -165,7 +165,7 @@ public final class MiAddRecipeCompatibility {
         String value = fields == null || fields.length <= index || fields[index] == null ? "" : fields[index].trim();
         if (value.isEmpty()) return fallback;
         try { long result = Long.parseLong(value); if (result >= 0) return result; } catch (NumberFormatException ignored) { }
-        throw new IllegalArgumentException(label + "必须为非负整数。");
+        throw new IllegalArgumentException(PlayerText.tr("%s必须为非负整数。", PlayerText.tr(label)));
     }
 
     /** Recover representable recipes; advanced predicates retain the full JSON editing path. */
