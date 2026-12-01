@@ -396,7 +396,7 @@ public final class RecipeCreatorOverlay {
         clearSequenceItemRegistrationFocus();
         pickingAssemblyStep = -1;
         pickingLycheePredicate = -1;
-        status = "选择配方类型，然后填写输入和输出。";
+        status = tr("editor.status.choose_type");
         if (pendingEditorDraft != null) {
             int draftIndex = findPendingDraftIndex();
             RegistryAccess registryAccess = currentRegistryAccess();
@@ -405,8 +405,8 @@ public final class RecipeCreatorOverlay {
                     outputs[0] = HoveredIngredient.item(hovered.itemStack());
                     markEditorDraftDirty();
                 }
-                status = "已恢复未完成的配方草稿，可以继续编辑。";
-                stageMessage = "未完成的配方草稿已恢复";
+                status = tr("editor.status.draft_restored");
+                stageMessage = tr("editor.status.draft_restored_stage");
             }
         }
         layout(screen);
@@ -1010,15 +1010,19 @@ public final class RecipeCreatorOverlay {
 
     private static void ensureRecipeIdBox(Font font) {
         if (recipeIdBox != null) return;
-        recipeIdBox = new EditBox(font, 0, 0, 100, 12, Component.literal("配方 ID"));
+        recipeIdBox = new EditBox(font, 0, 0, 100, 12, Component.translatable("screen.kubejs_hand_copy.editor.recipe_id"));
         recipeIdBox.setMaxLength(256);
         recipeIdBox.setBordered(false);
         recipeIdBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
         recipeIdBox.setTextShadow(false);
         recipeIdBox.setFilter(value -> !value.contains("\n") && !value.contains("\r"));
         recipeIdBox.setValue(recipeId);
-        recipeIdBox.setHint(Ae2UiStyle.textFieldHint("例如：example:my_recipe"));
-        recipeIdBox.setResponder(value -> recipeId = value);
+        recipeIdBox.setHint(Ae2UiStyle.textFieldHint(tr("editor.recipe_id_hint")));
+        recipeIdBox.setResponder(value -> {
+            if (value.equals(recipeId)) return;
+            recipeId = value;
+            markEditorDraftDirty();
+        });
     }
 
     private static void drawRecipeIdField(GuiGraphics graphics, Font font, int x, int y, int width, int height,
@@ -1047,7 +1051,10 @@ public final class RecipeCreatorOverlay {
             box.setTextShadow(false);
             box.setFilter(filter);
             box.setValue(value);
-            box.setResponder(setter);
+            box.setResponder(next -> {
+                setter.accept(next);
+                markEditorDraftDirty();
+            });
             editorTextFields.put(key, box);
         } else if (!box.isFocused() && !box.getValue().equals(value)) {
             box.setValue(value);
@@ -1687,7 +1694,7 @@ public final class RecipeCreatorOverlay {
         RecipeDependencyModel.Definition definition = index < stagedGraphDefinitions.size()
                 ? stagedGraphDefinitions.get(index) : null;
         return RecipeEditorDraftRecovery.canRecover(stagedRecipeTypes.get(index),
-                stagedOriginalRecipeTypes.get(index), definition);
+                stagedOriginalRecipeTypes.get(index), definition, stagedRecipes.get(index));
     }
 
     private static void copyDraftFields(String[] saved, String[] target) {
@@ -1838,7 +1845,7 @@ public final class RecipeCreatorOverlay {
     private static void drawEditor(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
         boolean jeiRecipeAction = type == RecipeSnippetGenerator.Type.REMOVE;
         if (!jeiRecipeAction) {
-            graphics.drawString(font, "配方 ID（可选）", left + 16, top + 53, COLOR_TEXT, false);
+            graphics.drawString(font, tr("editor.recipe_id"), left + 16, top + 53, COLOR_TEXT, false);
             drawRecipeIdField(graphics, font, left + 122, top + 44, recipeIdFieldWidth(), 26, mouseX, mouseY);
         }
 
@@ -1867,7 +1874,7 @@ public final class RecipeCreatorOverlay {
                         ? top + 298 : supportsFluids() ? top + 279
                         : isVanillaCraftingGrid() ? top + craftingGridLayout().hintY() : top + 219;
                 String selectHint = MiAddRecipeCompatibility.supports(type)
-                        ? "选择物品/流体；滚轮改数量，Shift + 滚轮改概率。"
+                        ? tr("editor.hint.mi_add")
                         : isMIMachineType()
                         ? Component.translatable("screen.kubejs_hand_copy.mi.hint").getString()
                         : isLycheeType()
@@ -1878,50 +1885,48 @@ public final class RecipeCreatorOverlay {
                         : isPneumaticType() ? Component.translatable("screen.kubejs_hand_copy.pneumatic.hint").getString()
                         : isIeType() ? Component.translatable("screen.kubejs_hand_copy.ie.hint").getString()
                         : type == RecipeSnippetGenerator.Type.MEK_CHEMICAL_INFUSING
-                        ? "在下方填写两种输入化学品和一种输出化学品。"
+                        ? tr("editor.hint.mek_chemical")
                         : Ae2csRecipeCompatibility.special(type)
-                        ? "固定特殊合成：填写下方合成分类即可。"
+                        ? tr("editor.hint.special_category")
                         : BotaniaRecipeCompatibility.supports(type)
                         ? BotaniaRecipeCompatibility.info(type).inputSlots() == 0
-                        ? "固定特殊合成，无输入/输出槽。"
+                        ? tr("editor.hint.special_empty")
                         : BotaniaRecipeCompatibility.stateType(type)
-                        ? "点击格子后，在 JEI 中选择方块物品；Ctrl+点击可选方块标签。右键清空。"
-                        : "点击格子后，在 JEI 中选择物品；右键清空。"
-                        : usesFluidInput() ? "点击格子后，在 JEI 中选择物品或流体；右键清空。"
-                        : "点击格子后，在 JEI 中选择物品；右键清空。";
-                if (inputSlotCount() > 0) selectHint += " Shift+输入槽多选；Ctrl+JEI物品选标签。";
+                        ? tr("editor.hint.blocks")
+                        : tr("editor.hint.botania_items")
+                        : usesFluidInput() ? tr("editor.hint.items_or_fluids")
+                        : tr("editor.hint.items");
+                if (inputSlotCount() > 0) selectHint += tr("editor.hint.multi");
                 graphics.drawString(font, clipped(font, selectHint, Math.max(1, formWidth() - 32)), left + 16, hintY,
                         COLOR_SECONDARY, false);
                 if (LtxRecipeCompatibility.supports(type)) {
-                    graphics.drawString(font, clipped(font,
-                                    "滚轮改物品数量；流体滚轮 ±1 mB，Ctrl + 滚轮 ±1000 mB。",
+                    graphics.drawString(font, clipped(font, tr("editor.hint.ltx_amount"),
                                     Math.max(1, formWidth() - 32)), left + 16, hintY + 14, COLOR_SECONDARY, false);
-                    graphics.drawString(font, clipped(font,
-                                    "Shift + 滚轮改输入消耗概率或产出概率；模式示例 ltxi:foliage。",
+                    graphics.drawString(font, clipped(font, tr("editor.hint.ltx_chance"),
                                     Math.max(1, formWidth() - 32)), left + 16, hintY + 28, COLOR_SECONDARY, false);
                 } else if (Ae2csRecipeCompatibility.supports(type) && !Ae2csRecipeCompatibility.special(type)) {
-                    graphics.drawString(font, clipped(font, "滚轮调整输入/输出物品数量。",
+                    graphics.drawString(font, clipped(font, tr("editor.hint.scroll_both"),
                                     Math.max(1, formWidth() - 32)), left + 16, hintY + 14, COLOR_SECONDARY, false);
                 } else if (BotaniaRecipeCompatibility.supports(type)) {
                     String botaniaHint = BotaniaRecipeCompatibility.stateType(type)
-                            ? "此类配方按方块状态生成，数量不参与配方。"
+                            ? tr("editor.hint.botania_state")
                             : BotaniaRecipeCompatibility.info(type).inputSlots() == 0
-                            ? "固定特殊合成，无输入/输出槽。"
-                            : "输入为无序匹配、不记录数量；滚轮可调整物品产物数量。";
+                            ? tr("editor.hint.special_empty")
+                            : tr("editor.hint.botania_unordered");
                     graphics.drawString(font, clipped(font, botaniaHint, Math.max(1, formWidth() - 32)),
                             left + 16, hintY + 14, COLOR_SECONDARY, false);
                     if (type == RecipeSnippetGenerator.Type.BOTANIA_MANA_INFUSION) {
-                        graphics.drawString(font, clipped(font, "催化剂可填方块 ID 或 #标签；分组可留空。",
+                        graphics.drawString(font, clipped(font, tr("editor.hint.botania_catalyst"),
                                         Math.max(1, formWidth() - 32)), left + 16, hintY + 28, COLOR_SECONDARY, false);
                     }
                 } else if (isCreateProcessingType()) {
                     String countHint = supportsSizedItemInput()
-                            ? "滚轮调整输入/输出数量；物品输出 Shift + 滚轮调整概率。"
-                            : "滚轮调整输出数量；物品输出 Shift + 滚轮调整概率。";
+                            ? tr("editor.hint.create_sized")
+                            : tr("editor.hint.create_output");
                     graphics.drawString(font, countHint, left + 16, hintY + 14,
                             COLOR_SECONDARY, false);
                 } else if (isMekanismType() && (inputSlotCount() > 0 || outputSlotCount() > 0)) {
-                    graphics.drawString(font, "滚轮调整物品槽数量。", left + 16, hintY + 14, COLOR_SECONDARY, false);
+                    graphics.drawString(font, tr("editor.hint.mek_scroll"), left + 16, hintY + 14, COLOR_SECONDARY, false);
                 } else if (isLycheeType()) {
                     String quantityHint = Component.translatable(inputSlotCount() > 0
                             ? "screen.kubejs_hand_copy.lychee.hint.quantity_and_chance"
@@ -1937,11 +1942,11 @@ public final class RecipeCreatorOverlay {
                         && (supportsFluids() && !isMIMachineType() || isPneumaticType() && usesFluidInput()
                         || AdditionalRecipeCompatibility.supports(type) && (!AdditionalRecipeCompatibility.spec(type).fluidIn().isEmpty()
                         || !AdditionalRecipeCompatibility.spec(type).fluidOut().isEmpty()))) {
-                    graphics.drawString(font, "流体：Shift 滚轮 ±100 mB，Ctrl 滚轮 ±1000 mB。", left + 16, hintY + 28,
+                    graphics.drawString(font, tr("editor.hint.fluid_scroll"), left + 16, hintY + 28,
                             COLOR_SECONDARY, false);
                 }
                 if (type == RecipeSnippetGenerator.Type.APPLIED_TRANSFORM_FLUID) {
-                    graphics.drawString(font, "流体环境按标签匹配（如 #minecraft:water）；输出数量由输出堆叠数决定。",
+                    graphics.drawString(font, tr("editor.hint.transform_fluid"),
                             left + 16, hintY + 14, COLOR_SECONDARY, false);
                 }
             }
@@ -1949,10 +1954,10 @@ public final class RecipeCreatorOverlay {
         }
 
         if (isCookingType()) {
-            graphics.drawString(font, "烹饪时间", left + 16, top + 251, COLOR_TEXT, false);
+            graphics.drawString(font, tr("editor.cooking_time"), left + 16, top + 251, COLOR_TEXT, false);
             drawEditorTextField(graphics, font, "cooking_time", cookingTime, value -> cookingTime = value,
                     SINGLE_LINE_INPUT, left + 104, top + 245, 76, 26, mouseX, mouseY);
-            graphics.drawString(font, "刻", left + 188, top + 251, COLOR_SECONDARY, false);
+            graphics.drawString(font, tr("editor.ticks"), left + 188, top + 251, COLOR_SECONDARY, false);
         }
         if (supportsFluids() || DieselRecipeCompatibility.supports(type) && DieselRecipeCompatibility.heat(type)) {
             drawButton(graphics, font, left + formWidth() - 150, top + 235, 132, 23,
@@ -1960,7 +1965,7 @@ public final class RecipeCreatorOverlay {
         }
         if (type == RecipeSnippetGenerator.Type.APPLIED_MATTER_CANNON) {
             int weightX = left + formWidth() - 220;
-            graphics.drawString(font, "弹药重量", weightX, top + 112, COLOR_TEXT, false);
+            graphics.drawString(font, tr("editor.ammo_weight"), weightX, top + 112, COLOR_TEXT, false);
             drawEditorTextField(graphics, font, "matter_cannon_weight", matterCannonWeight,
                     value -> matterCannonWeight = value, DECIMAL_INPUT,
                     weightX, top + 132, 150, 26, mouseX, mouseY);
@@ -1971,30 +1976,30 @@ public final class RecipeCreatorOverlay {
         String message = clipped(font, hoveredDescription == null ? status : hoveredDescription, formWidth() - 34);
         graphics.drawString(font, message, left + 16, top + panelHeight - 44, COLOR_ACCENT, false);
         String primaryAction = type == RecipeSnippetGenerator.Type.REMOVE
-                ? jeiRecipeSelectionAction == JeiRecipeSelectionAction.REMOVE ? "选择中 · 取消" : "从 JEI 选择并删除"
-                : "生成并暂存";
+                ? jeiRecipeSelectionAction == JeiRecipeSelectionAction.REMOVE ? tr("editor.jei_picking") : tr("editor.jei_remove")
+                : tr("editor.generate");
         drawButton(graphics, font, left + formWidth() - 224, top + panelHeight - 35, 126, 23,
                 primaryAction, mouseX, mouseY, true);
         if (inside(mouseX, mouseY, left + formWidth() - 224, top + panelHeight - 35, 126, 23)) {
-            Ae2UiStyle.drawTooltip(graphics, font, Component.literal("Ctrl+Enter"), mouseX, mouseY,
+            Ae2UiStyle.drawTooltip(graphics, font, Component.translatable("screen.kubejs_hand_copy.editor.generate_shortcut"), mouseX, mouseY,
                     left, top, formWidth(), panelHeight);
         }
         drawButton(graphics, font, left + formWidth() - 88, top + panelHeight - 35, 72, 23,
-                "关闭", mouseX, mouseY, false);
+                tr("editor.close"), mouseX, mouseY, false);
     }
 
     private static void drawJeiRecipeActionPanel(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
         drawPanelTexture(graphics, left + 18, top + 90, formWidth() - 36, 156);
-        graphics.drawString(font, "从 JEI 删除已有配方",
+        graphics.drawString(font, tr("editor.remove.title"),
                 left + 32, top + 108, COLOR_TEXT, false);
-        graphics.drawString(font, "1. 点击下方按钮开始选择。", left + 32, top + 132, COLOR_SECONDARY, false);
-        graphics.drawString(font, "2. 在右侧 JEI 物品上按 R 打开配方，再点击配方卡片。",
+        graphics.drawString(font, tr("editor.remove.step1"), left + 32, top + 132, COLOR_SECONDARY, false);
+        graphics.drawString(font, clipped(font, tr("editor.remove.step2"), formWidth() - 64),
                 left + 32, top + 148, COLOR_SECONDARY, false);
-        String outcome = "配方删除语句会自动加入右侧暂存区，无需填写配方 ID。";
+        String outcome = tr("editor.remove.outcome");
         graphics.drawString(font, clipped(font, outcome, formWidth() - 64), left + 32, top + 174,
                 COLOR_ACCENT, false);
         if (jeiRecipeSelectionAction != JeiRecipeSelectionAction.NONE) {
-            graphics.drawString(font, "选择已启动：悬停 JEI 物品并按 R，然后点选要操作的配方卡片；Esc 取消。",
+            graphics.drawString(font, clipped(font, tr("editor.remove.active"), formWidth() - 64),
                     left + 32, top + 204, COLOR_ACCENT, false);
         }
     }
@@ -2007,10 +2012,10 @@ public final class RecipeCreatorOverlay {
         int y = oldRecipeControlsY();
         boolean checkboxHovered = inside(mouseX, mouseY, x, y, OLD_RECIPE_CHECKBOX_WIDTH, 20);
         Ae2UiStyle.drawCheckbox(graphics, x + 2, y + 4, disableOldRecipe, checkboxHovered);
-        graphics.drawString(font, "禁用旧配方", x + 28, y + 6,
+        graphics.drawString(font, tr("editor.old_recipe"), x + 28, y + 6,
                 checkboxHovered ? COLOR_ACCENT : COLOR_TEXT, false);
-        String selection = oldRecipeIdsToRemove.isEmpty() ? "JEI选配方"
-                : "已选 " + oldRecipeIdsToRemove.size() + " 个";
+        String selection = oldRecipeIdsToRemove.isEmpty() ? tr("editor.old_recipe_pick")
+                : tr("editor.old_recipe_count", oldRecipeIdsToRemove.size());
         int selectX = x + OLD_RECIPE_CHECKBOX_WIDTH + OLD_RECIPE_CONTROL_GAP;
         int clearX = selectX + OLD_RECIPE_SELECT_WIDTH + OLD_RECIPE_CONTROL_GAP;
         drawButton(graphics, font, selectX, y, OLD_RECIPE_SELECT_WIDTH, 20, selection, mouseX, mouseY,
@@ -2019,16 +2024,17 @@ public final class RecipeCreatorOverlay {
                 !oldRecipeIdsToRemove.isEmpty());
         if (checkboxHovered) {
             Ae2UiStyle.drawTooltip(graphics, font,
-                    Component.literal("暂存配方时，会先为所选旧配方添加 event.remove({ id: ... })。"),
+                    Component.translatable("screen.kubejs_hand_copy.editor.old_recipe_tooltip"),
                     mouseX, mouseY, left, top, formWidth(), panelHeight);
         } else if (inside(mouseX, mouseY, selectX, y, OLD_RECIPE_SELECT_WIDTH, 20)) {
             Ae2UiStyle.drawTooltip(graphics, font,
-                    Component.literal(oldRecipeTargetStack().isEmpty()
-                            ? "先填写输出物品，再从 JEI 选择它的旧配方。"
-                            : "从 JEI 选择当前输出物品对应的旧配方。"),
+                    Component.translatable(oldRecipeTargetStack().isEmpty()
+                            ? "screen.kubejs_hand_copy.editor.old_recipe_need_output"
+                            : "screen.kubejs_hand_copy.editor.old_recipe_select"),
                     mouseX, mouseY, left, top, formWidth(), panelHeight);
         } else if (inside(mouseX, mouseY, clearX, y, OLD_RECIPE_CLEAR_WIDTH, 20)) {
-            Ae2UiStyle.drawTooltip(graphics, font, Component.literal("清除已选择的旧配方。"),
+            Ae2UiStyle.drawTooltip(graphics, font,
+                    Component.translatable("screen.kubejs_hand_copy.editor.old_recipe_clear"),
                     mouseX, mouseY, left, top, formWidth(), panelHeight);
         }
     }
@@ -3539,7 +3545,7 @@ public final class RecipeCreatorOverlay {
     }
 
     private static String describeIngredient(HoveredIngredient ingredient, boolean output, int index) {
-        String label = output ? "输出：" : "输入：";
+        String label = output ? tr("editor.slot.output") : tr("editor.slot.input");
         boolean ltx = LtxRecipeCompatibility.supports(type);
         if (ingredient.isFluid()) {
             FluidStack fluid = ingredient.fluidStack();
@@ -3548,10 +3554,10 @@ public final class RecipeCreatorOverlay {
             String chance = (ltx ? chanceValue != 1.0
                     : (isMIMachineType() || RecipeSnippetGenerator.ieInputChance(type, index)
                     || RecipeSnippetGenerator.ieOutputChance(type, index)) && chanceValue != 1.0)
-                    ? "  " + (ltx && !output ? "消耗概率 " : "概率 ") + Math.round(chanceValue * 100) + "%" : "";
+                    ? "  " + (ltx && !output ? tr("editor.slot.consume_chance") : tr("editor.slot.chance")) + Math.round(chanceValue * 100) + "%" : "";
             return label + BuiltInRegistries.FLUID.getKey(fluid.getFluid()) + "  " + fluid.getAmount() + " mB" + chance;
         }
-        if (ingredient.isTag()) return label + "#" + ingredient.itemTag() + "（物品标签）";
+        if (ingredient.isTag()) return label + "#" + ingredient.itemTag() + tr("editor.slot.tag");
         ItemStack stack = ingredient.itemStack();
         double chanceValue = output ? outputChances[index]
                 : ltx || isMIMachineType() ? miInputChances[index]
@@ -3561,7 +3567,7 @@ public final class RecipeCreatorOverlay {
                 || RecipeSnippetGenerator.ieOutputChance(type, index))
                 || !output && (isMIMachineType() || RecipeSnippetGenerator.ieInputChance(type, index)))
                 && chanceValue != 1.0)
-                ? "  " + (ltx && !output ? "消耗概率 " : "概率 ") + Math.round(chanceValue * 100) + "%" : "";
+                ? "  " + (ltx && !output ? tr("editor.slot.consume_chance") : tr("editor.slot.chance")) + Math.round(chanceValue * 100) + "%" : "";
         return label + stack.getHoverName().getString() + " ×" + stack.getCount() + chance;
     }
 
@@ -3577,7 +3583,6 @@ public final class RecipeCreatorOverlay {
             return clickSequenceItemRegistration(mouseX / uiScale, mouseY / uiScale, button);
         }
         if (selectingInputTag) return handleInputTagPickerClick(screen, mouseX, mouseY, button);
-        if (screen == owner && (page == Page.EDIT || page == Page.TYPE_SELECT)) markEditorDraftDirty();
         if (button == 0 && (selectingOldRecipe || jeiRecipeSelectionAction != JeiRecipeSelectionAction.NONE)
                 && (screen == owner || isJeiRecipeScreen(screen))) {
             IRecipeLayoutDrawable<?> layout = oldRecipeLayoutAt(screen, mouseX, mouseY);
@@ -3711,7 +3716,8 @@ public final class RecipeCreatorOverlay {
             if (button == 0) {
                 clearRecipeSelections();
                 if (type == RecipeSnippetGenerator.Type.CREATE_SEQUENCED_ASSEMBLY) applyDefaultSequenceTransitionItem();
-                status = "当前配方的输入、输出和参数已清空。";
+                markEditorDraftDirty();
+                status = tr("editor.status.cleared");
             }
             return true;
         }
@@ -3815,6 +3821,7 @@ public final class RecipeCreatorOverlay {
             if (inside(mouseX, mouseY, controlsX, controlsY, OLD_RECIPE_CHECKBOX_WIDTH, 20)) {
                 if (button == 0) {
                     disableOldRecipe = !disableOldRecipe;
+                    markEditorDraftDirty();
                     status = disableOldRecipe ? "启用旧配方禁用；请选择 JEI 中要移除的具体配方。"
                             : "旧配方禁用已关闭；已选 ID 暂时保留。";
                 }
@@ -3830,6 +3837,7 @@ public final class RecipeCreatorOverlay {
                 if (button == 0) {
                     oldRecipeIdsToRemove.clear();
                     oldRecipeTargetItemId = "";
+                    markEditorDraftDirty();
                     status = "已清空选择的旧配方 ID。";
                 }
                 return true;
@@ -3866,6 +3874,7 @@ public final class RecipeCreatorOverlay {
         if (eidolonKeepNbtButtonAt(mouseX, mouseY)) {
             if (button == 0) {
                 eidolonFields[2] = Boolean.toString(!Boolean.parseBoolean(eidolonFields[2]));
+                markEditorDraftDirty();
                 status = "是否保留试剂 NBT：" + (Boolean.parseBoolean(eidolonFields[2]) ? "开启" : "关闭");
             }
             return true;
@@ -3883,6 +3892,7 @@ public final class RecipeCreatorOverlay {
         int pneumaticKindField = pneumaticTradeKindButtonAt(mouseX, mouseY);
         if (pneumaticKindField >= 0) {
             ieFields[pneumaticKindField] = Boolean.toString(!Boolean.parseBoolean(ieFields[pneumaticKindField]));
+            markEditorDraftDirty();
             if (pneumaticKindField == 22 && inputs[0] != null && inputs[0].isFluid() != Boolean.parseBoolean(ieFields[22])) {
                 inputs[0] = null;
             }
@@ -3898,6 +3908,7 @@ public final class RecipeCreatorOverlay {
         if (lycheePredicate >= 0) {
             if (button == 1) {
                 lycheeFields[lycheePredicate] = "";
+                markEditorDraftDirty();
                 status = Component.translatable(
                         "screen.kubejs_hand_copy.lychee.status.predicate_cleared").getString();
             } else {
@@ -3912,6 +3923,7 @@ public final class RecipeCreatorOverlay {
         }
         if ((supportsFluids() || DieselRecipeCompatibility.supports(type) && DieselRecipeCompatibility.heat(type)) && inside(mouseX, mouseY, left + formWidth() - 150, top + 235, 132, 23)) {
             heatLevel = (heatLevel + 1) % 3;
+            markEditorDraftDirty();
             status = "加热条件：" + heatConditionLabel();
             return true;
         }
@@ -3935,6 +3947,7 @@ public final class RecipeCreatorOverlay {
                         multiSelectedInputs.remove(index);
                         if (isMIMachineType() || LtxRecipeCompatibility.supports(type)) miInputChances[index] = 1.0;
                         if (RecipeSnippetGenerator.ieInputChance(type, index)) outputChances[index] = 1.0;
+                        markEditorDraftDirty();
                         status = "输入槽已清空。";
                     } else if (Screen.hasShiftDown()) {
                         toggleMultiSlotSelection(false, index);
@@ -3956,6 +3969,7 @@ public final class RecipeCreatorOverlay {
                         outputs[index] = null;
                         multiSelectedOutputs.remove(index);
                         outputChances[index] = 1.0;
+                        markEditorDraftDirty();
                         status = "输出槽已清空。";
                     } else if (Screen.hasShiftDown()) {
                         toggleMultiSlotSelection(true, index);
@@ -4017,6 +4031,7 @@ public final class RecipeCreatorOverlay {
                 } else {
                     assemblySteps.add(new SequencedAssemblyStep());
                     assemblyStepScroll = Math.max(0, assemblySteps.size() - VISIBLE_ASSEMBLY_STEPS);
+                    markEditorDraftDirty();
                     status = "已添加组装步骤；点击步骤类型切换操作。";
                 }
             }
@@ -4040,6 +4055,7 @@ public final class RecipeCreatorOverlay {
         if (inside(mouseX, mouseY, assemblyStepOperationX(), rowY + 1, 94, 18)) {
             if (button == 0 || button == 1) {
                 step.operation(step.operation().next(button == 1 ? -1 : 1));
+                markEditorDraftDirty();
                 status = "步骤类型已切换为“" + step.operation().label() + "”；原步骤输入已清除。";
             }
             return true;
@@ -4063,6 +4079,7 @@ public final class RecipeCreatorOverlay {
                 else if (pickingAssemblyStep > index) pickingAssemblyStep--;
                 assemblyStepScroll = Mth.clamp(assemblyStepScroll, 0,
                         Math.max(0, assemblySteps.size() - VISIBLE_ASSEMBLY_STEPS));
+                markEditorDraftDirty();
                 status = "已删除组装步骤。";
             }
             return true;
@@ -4072,6 +4089,7 @@ public final class RecipeCreatorOverlay {
             if (button == 1) {
                 step.ingredient(null);
                 if (pickingAssemblyStep == index) pickingAssemblyStep = -1;
+                markEditorDraftDirty();
                 status = "步骤输入已清空。";
             } else if (button == 0) {
                 pickingAssemblyStep = index;
@@ -4095,6 +4113,7 @@ public final class RecipeCreatorOverlay {
         assemblySteps.add(target, moved);
         if (pickingAssemblyStep == index) pickingAssemblyStep = target;
         else if (pickingAssemblyStep == target) pickingAssemblyStep = index;
+        markEditorDraftDirty();
         status = "组装步骤已" + (direction < 0 ? "上移" : "下移") + "。";
     }
 
@@ -4118,6 +4137,7 @@ public final class RecipeCreatorOverlay {
         if (insertIndex >= assemblyStepScroll + VISIBLE_ASSEMBLY_STEPS) {
             assemblyStepScroll = insertIndex - VISIBLE_ASSEMBLY_STEPS + 1;
         }
+        markEditorDraftDirty();
         status = "已复制步骤及其输入，并插入到下一行。";
     }
 
@@ -4282,8 +4302,7 @@ public final class RecipeCreatorOverlay {
 
     private static void saveStagedState() {
         boolean editorDraftSaved = !editorDraftDirty;
-        if (editorDraftDirty && hasSelectedRecipeType && type != RecipeSnippetGenerator.Type.REMOVE
-                && type != RecipeSnippetGenerator.Type.EXISTING) {
+        if (editorDraftDirty && hasSelectedRecipeType) {
             RegistryAccess registryAccess = currentRegistryAccess();
             if (registryAccess != null) {
                 try {
@@ -4370,20 +4389,20 @@ public final class RecipeCreatorOverlay {
 
     private static void selectRecipeType(RecipeSnippetGenerator.Type selected) {
         if (selected == RecipeSnippetGenerator.Type.EXISTING) {
-            status = "已有配方请在脚本插入页的“管理代码块”中编辑。";
+            status = tr("editor.status.existing_elsewhere");
             return;
         }
         clearMultiSlotSelection();
         clearInputTagPicker();
         if (editingStagedIndex >= 0 && selected != type) {
             editingStagedIndex = -1;
-            status = "已退出暂存配方编辑；将作为新配方暂存。";
+            status = tr("editor.status.left_staged_edit");
         }
         if (hasSelectedRecipeType && selected != type) {
             clearRecipeSelections();
-            status = "配方类型已切换，旧配方的物品和流体已清空。";
+            status = tr("editor.status.type_cleared");
         } else {
-            status = "填写输入和输出，然后加入暂存区。";
+            status = tr("editor.status.type_kept");
         }
         type = selected;
         typeScrollbarDragging = false;
@@ -4398,8 +4417,9 @@ public final class RecipeCreatorOverlay {
         rememberRecentRecipeType(selected);
         hasSelectedRecipeType = true;
         page = Page.EDIT;
+        markEditorDraftDirty();
         if (type == RecipeSnippetGenerator.Type.REMOVE) {
-            status = "从 JEI 选择要删除的配方，无需手动填写 ID。";
+            status = tr("editor.status.remove_mode");
         }
     }
 
@@ -4535,20 +4555,20 @@ public final class RecipeCreatorOverlay {
     private static boolean adjustIngredient(HoveredIngredient ingredient, boolean output, int index, double deltaY) {
         if (ingredient == null) return false;
         int direction = deltaY > 0 ? 1 : -1;
-        boolean changed = adjustIngredientValue(ingredient, output, index, direction);
-        if (changed) markEditorDraftDirty();
-        return changed;
+        return adjustIngredientValue(ingredient, output, index, direction);
     }
 
     private static boolean adjustIngredientValue(HoveredIngredient ingredient, boolean output, int index, int direction) {
         if (BotaniaRecipeCompatibility.stateType(type)) {
-            status = "此类配方按方块状态生成，数量不参与配方。";
+            status = tr("editor.hint.botania_state");
             return true;
         }
         if (LtxRecipeCompatibility.supports(type) && Screen.hasShiftDown()) {
             // LTX exposes per-entry consume_chance on inputs and chance on results; both use this array.
             double[] chances = output ? outputChances : miInputChances;
+            double previous = chances[index];
             chances[index] = Mth.clamp(Math.round(chances[index] * 20 + direction) / 20.0, 0.0, 1.0);
+            if (chances[index] != previous) markEditorDraftDirty();
             status = (output ? "产出概率：" : "输入消耗概率：") + Math.round(chances[index] * 100) + "%"
                     + (chances[index] == 0 ? "（不消耗）" : "。");
             return true;
@@ -4556,7 +4576,9 @@ public final class RecipeCreatorOverlay {
         if (isMIMachineType() && Screen.hasShiftDown()) {
             double[] chances = output ? outputChances : miInputChances;
             double minimum = output ? 0.05 : 0.0;
+            double previous = chances[index];
             chances[index] = Mth.clamp(Math.round(chances[index] * 20 + direction) / 20.0, minimum, 1.0);
+            if (chances[index] != previous) markEditorDraftDirty();
             status = (output ? "产出概率：" : "消耗概率：") + Math.round(chances[index] * 100) + "%。";
             return true;
         }
@@ -4566,6 +4588,7 @@ public final class RecipeCreatorOverlay {
                 return true;
             }
             FluidStack fluid = ingredient.fluidStack();
+            int previous = fluid.getAmount();
             int step = LtxRecipeCompatibility.supports(type)
                     ? Screen.hasControlDown() ? 1000 : 1
                     : isMIMachineType()
@@ -4573,23 +4596,30 @@ public final class RecipeCreatorOverlay {
                     : Screen.hasControlDown() ? (Screen.hasShiftDown() ? 10 : 1000)
                     : Screen.hasShiftDown() ? 100 : 1;
             fluid.setAmount((int) Mth.clamp((long) fluid.getAmount() + (long) direction * step, 1L, 2000000000L));
+            if (fluid.getAmount() != previous) markEditorDraftDirty();
             status = BuiltInRegistries.FLUID.getKey(fluid.getFluid()) + "：" + fluid.getAmount() + " mB。";
             return true;
         }
         if (!output && RecipeSnippetGenerator.ieInputChance(type, index) && Screen.hasShiftDown()) {
+            double previous = outputChances[index];
             outputChances[index] = Mth.clamp(Math.round(outputChances[index] * 20 + direction) / 20.0, 0.05, 1.0);
+            if (outputChances[index] != previous) markEditorDraftDirty();
             status = "矿物出现权重：「" + Math.round(outputChances[index] * 100) + "%」。";
             return true;
         }
         if (output && (isCreateProcessingType() || isLycheePostType() || isMIMachineType()
                 || RecipeSnippetGenerator.ieOutputChance(type, index)) && Screen.hasShiftDown()) {
+            double previous = outputChances[index];
             outputChances[index] = Mth.clamp(Math.round(outputChances[index] * 20 + direction) / 20.0, 0.05, 1.0);
+            if (outputChances[index] != previous) markEditorDraftDirty();
             status = "输出概率：" + Math.round(outputChances[index] * 100) + "% 。";
             return true;
         }
         if (output || type.name().startsWith("MEK_") || isLycheePostType() || supportsSizedItemInput()) {
             ItemStack stack = ingredient.itemStack();
+            int previous = stack.getCount();
             stack.setCount(Mth.clamp(stack.getCount() + direction, 1, stack.getMaxStackSize()));
+            if (stack.getCount() != previous) markEditorDraftDirty();
             status = (output ? "输出" : "输入") + "数量：" + stack.getCount() + "。";
             return true;
         }
@@ -4634,7 +4664,6 @@ public final class RecipeCreatorOverlay {
             close();
             return false;
         }
-        if (page == Page.EDIT || page == Page.TYPE_SELECT) markEditorDraftDirty();
         int key = event.getKeyCode();
         if (choosingSequenceDefaultItem) {
             if (key == GLFW.GLFW_KEY_ESCAPE) {
@@ -4866,7 +4895,6 @@ public final class RecipeCreatorOverlay {
             }
             return true;
         }
-        if (isOpen() && event.getScreen() == owner && page == Page.EDIT) markEditorDraftDirty();
         if (isOpen() && event.getScreen() == owner && currentRecipePanel.isOpen()) {
             boolean handled = currentRecipePanel.charTyped(event.getCodePoint(), event.getModifiers());
             releaseBookmarkPinningForJeiTextInput(handled);
@@ -5025,11 +5053,11 @@ public final class RecipeCreatorOverlay {
             editorDraftDirty = false;
             cachedStageLines = null;
             stageScroll = Math.max(0, stagePreviewLines(Minecraft.getInstance().font).size() - stageVisibleLines());
-            stageMessage = replacing ? "已更新暂存配方"
-                    : removedOldRecipeCount == 0 ? "已加入新配方" : "已加入新配方，并禁用 " + removedOldRecipeCount + " 条旧配方";
-            status = replacing ? "暂存配方已更新；输入、输出和参数已清空，可以继续添加。"
+            stageMessage = replacing ? tr("editor.status.updated_short")
+                    : removedOldRecipeCount == 0 ? tr("editor.status.staged_short") : "已加入新配方，并禁用 " + removedOldRecipeCount + " 条旧配方";
+            status = replacing ? tr("editor.status.updated")
                     : removedOldRecipeCount == 0
-                    ? "配方已暂存；输入、输出和配方 ID 已清空，可以继续添加。"
+                    ? tr("editor.status.staged")
                     : "新配方与旧配方移除语句已暂存；输入、输出和 ID 已清空。";
             saveStagedState();
         } catch (NumberFormatException exception) {
@@ -5474,6 +5502,7 @@ public final class RecipeCreatorOverlay {
             if (RecipeSnippetGenerator.ieInputChance(type, index)) outputChances[index] = 1.0;
         }
         status = "已将物品标签 #" + tagId + " 填入 " + inputTagTargetSlots.size() + " 个输入槽。";
+        markEditorDraftDirty();
         clearInputTagPicker();
         clearMultiSlotSelection();
         pickingInput = pickingOutput = -1;
@@ -5534,6 +5563,7 @@ public final class RecipeCreatorOverlay {
                 }
             }
             status = "已将所选流体填入 " + selected.size() + " 个槽位；滚轮调整数量。";
+            markEditorDraftDirty();
         } else if (!fluidSlot && item.isPresent()) {
             ItemStack chosen = item.get().copy();
             for (int index : selected) {
@@ -5550,6 +5580,7 @@ public final class RecipeCreatorOverlay {
                 }
             }
             status = "已将所选物品填入 " + selected.size() + " 个槽位。";
+            markEditorDraftDirty();
         } else {
             status = fluidSlot ? "这些槽位需要流体，请从 JEI 选择流体。" : "这些槽位需要物品，请从 JEI 选择物品。";
             return true;
@@ -6390,6 +6421,7 @@ public final class RecipeCreatorOverlay {
                 var blockId = BuiltInRegistries.BLOCK.getKey(blockItem.getBlock());
                 if (blockId != null) {
                     lycheeFields[pickingLycheePredicate] = blockId.toString();
+                    markEditorDraftDirty();
                     status = Component.translatable(
                             "screen.kubejs_hand_copy.lychee.status.block_selected", blockId).getString();
                     pickingLycheePredicate = -1;
@@ -6434,6 +6466,7 @@ public final class RecipeCreatorOverlay {
             }
             status = "已选择 " + BuiltInRegistries.FLUID.getKey(selected.getFluid())
                     + "：" + selected.getAmount() + " mB；滚轮调整数量。";
+            markEditorDraftDirty();
         } else if (!fluidSlot && item.isPresent()) {
             ItemStack chosen = item.get().copy();
             if (!output) chosen.setCount(1);
@@ -6441,11 +6474,13 @@ public final class RecipeCreatorOverlay {
                 outputs[index] = HoveredIngredient.item(chosen);
                 outputChances[index] = 1.0;
                 status = "输出已选择；滚轮调整数量。";
+                markEditorDraftDirty();
             } else {
                 HoveredIngredient value = HoveredIngredient.item(chosen);
                 if (sequenceIngredient) {
                     assemblySteps.get(pickingAssemblyStep).ingredient(value);
                     status = "组装步骤物品已选择。";
+                    markEditorDraftDirty();
                 } else {
                     inputs[index] = value;
                     if (isMIMachineType() || LtxRecipeCompatibility.supports(type)) miInputChances[index] = 1.0;
@@ -6453,6 +6488,7 @@ public final class RecipeCreatorOverlay {
                     status = supportsSizedItemInput()
                             ? "输入已选择；滚轮可调整所需数量。"
                             : "输入已选择（保留物品组件）。";
+                    markEditorDraftDirty();
                 }
             }
         } else {
@@ -6513,6 +6549,7 @@ public final class RecipeCreatorOverlay {
         boolean alreadySelected = recipeIds.stream().allMatch(oldRecipeIdsToRemove::contains);
         if (alreadySelected) oldRecipeIdsToRemove.removeAll(recipeIds);
         else oldRecipeIdsToRemove.addAll(recipeIds);
+        markEditorDraftDirty();
         selectingOldRecipe = true;
         jeiSelectionScreenSeen = true;
         oldRecipeSelectionPrompt = "可继续选择多条 · Esc 完成";
@@ -6976,22 +7013,31 @@ public final class RecipeCreatorOverlay {
 
     private static void setFocusedValue(String value) {
         if (idFocused) {
+            if (value.equals(recipeId)) return;
             recipeId = value;
             if (recipeIdBox != null && !recipeIdBox.isFocused()) recipeIdBox.setValue(value);
+            markEditorDraftDirty();
         } else if (timeFocused) {
             cookingTime = value;
+            markEditorDraftDirty();
         } else if (loopsFocused) {
             assemblyLoops = value;
+            markEditorDraftDirty();
         } else if (matterCannonWeightFocused) {
             matterCannonWeight = value;
+            markEditorDraftDirty();
         } else if (mekFieldFocused >= 0 && mekFieldFocused < mekFields.length) {
             mekFields[mekFieldFocused] = value;
+            markEditorDraftDirty();
         } else if (lycheeFieldFocused >= 0 && lycheeFieldFocused < lycheeFields.length) {
             lycheeFields[lycheeFieldFocused] = value;
+            markEditorDraftDirty();
         } else if (eidolonFieldFocused >= 0 && eidolonFieldFocused < eidolonFields.length) {
             eidolonFields[eidolonFieldFocused] = value;
+            markEditorDraftDirty();
         } else if (ieFieldFocused >= 0 && ieFieldFocused < ieFields.length) {
             ieFields[ieFieldFocused] = value;
+            markEditorDraftDirty();
         }
     }
 }

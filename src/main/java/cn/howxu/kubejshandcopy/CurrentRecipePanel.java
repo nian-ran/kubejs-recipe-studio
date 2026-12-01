@@ -194,19 +194,19 @@ public final class CurrentRecipePanel {
         });
     }
     private void drawGraph(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
-        if (!fullscreen) graphics.drawString(font, "AE 配方关系图 · 产物与原料依赖", left + 14, top + 49, TEXT, false);
+        if (!fullscreen) graphics.drawString(font, tr("recipe_tree.title"), left + 14, top + 49, TEXT, false);
         drawSearch(graphics, mouseX, mouseY);
         drawButton(graphics, font, refreshButtonX(), toolbarY(), 60, 22,
-                busy ? "读取中…" : "刷新", mouseX, mouseY, !busy);
+                busy ? tr("recipe_tree.loading") : tr("recipe_tree.refresh"), mouseX, mouseY, !busy);
         drawSourceTab(graphics, font, searchModeButtonX(), toolbarY(), 56, 22,
-                nodeSearchMode ? "物品" : "根配方", mouseX, mouseY, nodeSearchMode);
+                nodeSearchMode ? tr("recipe_tree.search_items") : tr("recipe_tree.search_roots"), mouseX, mouseY, nodeSearchMode);
         drawSourceTab(graphics, font, allTreesButtonX(), toolbarY(), 52, 22,
-                allTreesView ? "单树" : "总览", mouseX, mouseY, allTreesView);
+                allTreesView ? tr("recipe_tree.single") : tr("recipe_tree.overview"), mouseX, mouseY, allTreesView);
         int half = (width - 34) / 2;
         drawSourceTab(graphics, font, left + 14, sourceTabsY(), half, 22,
-                "已生效修改 " + entries.size(), mouseX, mouseY, !stagedSource);
+                tr("recipe_tree.live_count", entries.size()), mouseX, mouseY, !stagedSource);
         drawSourceTab(graphics, font, left + 20 + half, sourceTabsY(), half, 22,
-                "暂存修改 " + staged.size(), mouseX, mouseY, stagedSource);
+                tr("recipe_tree.staged_count", staged.size()), mouseX, mouseY, stagedSource);
         ensureGraph();
         RootChoice selected = currentRoot();
         String selector = allTreesView
@@ -224,17 +224,17 @@ public final class CurrentRecipePanel {
                 : "物品搜索：" + graph.searchSummary() + " · Enter 下一个，Shift+Enter 上一个 · 折叠分支会自动展开。"
                 : choosingRoot ? "配方 " + rootRange() + " · 搜索支持 ID / 类型 / 产物"
                 : allTreesView ? "总览默认聚焦连线；单击固定焦点，右上角折叠；L 切换连线，A 切换单树。"
-                : "左键展开 / 收起，右键看配方；拖拽平移，滚轮或 +/- 缩放，F 适应，A 总览。";
+                : tr("recipe_tree.hint");
         graphics.drawString(font, clipped(font, hint, width - 28), left + 14, top + height - 63, SECONDARY, false);
         String status = !busy && !choosingRoot && (graph.hasRoot() || allTreesView) ? graph.statusText() : message;
         graphics.drawString(font, clipped(font, status, width - 28), left + 14, top + height - 50, ACCENT, false);
         int unit = graphButtonWidth();
-        drawButton(graphics, font, graphButtonX(0), top + height - 32, unit, 23, "缩小", mouseX, mouseY, graph.hasRoot());
-        drawButton(graphics, font, graphButtonX(1), top + height - 32, unit, 23, "适应", mouseX, mouseY, graph.hasRoot());
-        drawButton(graphics, font, graphButtonX(2), top + height - 32, unit, 23, "放大", mouseX, mouseY, graph.hasRoot());
-        drawButton(graphics, font, graphButtonX(3), top + height - 32, unit, 23, "展开", mouseX, mouseY, graph.hasRoot());
-        drawButton(graphics, font, graphButtonX(4), top + height - 32, unit, 23, "收起", mouseX, mouseY, graph.hasRoot());
-        drawButton(graphics, font, graphButtonX(5), top + height - 32, unit, 23, "配方详情", mouseX, mouseY, selected != null);
+        drawButton(graphics, font, graphButtonX(0), top + height - 32, unit, 23, tr("recipe_tree.zoom_out"), mouseX, mouseY, graph.hasRoot());
+        drawButton(graphics, font, graphButtonX(1), top + height - 32, unit, 23, tr("recipe_tree.fit"), mouseX, mouseY, graph.hasRoot());
+        drawButton(graphics, font, graphButtonX(2), top + height - 32, unit, 23, tr("recipe_tree.zoom_in"), mouseX, mouseY, graph.hasRoot());
+        drawButton(graphics, font, graphButtonX(3), top + height - 32, unit, 23, tr("recipe_tree.expand"), mouseX, mouseY, graph.hasRoot());
+        drawButton(graphics, font, graphButtonX(4), top + height - 32, unit, 23, tr("recipe_tree.collapse"), mouseX, mouseY, graph.hasRoot());
+        drawButton(graphics, font, graphButtonX(5), top + height - 32, unit, 23, tr("recipe_tree.detail"), mouseX, mouseY, selected != null);
         drawGraphControlTooltip(graphics, font, mouseX, mouseY, half, unit);
     }
 
@@ -1118,6 +1118,10 @@ public final class CurrentRecipePanel {
 
     private static boolean inside(double mouseX, double mouseY, int x, int y, int width, int height) {
         return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
+    }
+
+    private static String tr(String key, Object... args) {
+        return Component.translatable("screen.kubejs_hand_copy." + key, args).getString();
     }
 
     private static String clipped(Font font, String text, int maxWidth) {

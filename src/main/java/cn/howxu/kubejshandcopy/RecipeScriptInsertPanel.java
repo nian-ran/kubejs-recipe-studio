@@ -166,16 +166,16 @@ public final class RecipeScriptInsertPanel {
         this.height = height;
         ensureWidgets(font);
 
-        graphics.drawString(font, "目标脚本（相对 kubejs/server_scripts，或填写完整路径）",
+        graphics.drawString(font, tr("insert.target"),
                 left + 14, top + 49, TEXT, false);
         drawField(graphics, pathBox, left + 14, top + 65, width - 190, 22, mouseX, mouseY);
         drawButton(graphics, font, left + width - 166, top + 65, 78, 22,
-                "选择文件…", mouseX, mouseY, true);
+                tr("insert.choose_file"), mouseX, mouseY, true);
         drawButton(graphics, font, left + width - 80, top + 65, 66, 22,
-                "读取文件", mouseX, mouseY, true);
+                tr("insert.read_file"), mouseX, mouseY, true);
 
         if (choosingFile) {
-            graphics.drawString(font, "搜索", left + 14, top + 106, TEXT, false);
+            graphics.drawString(font, tr("insert.search"), left + 14, top + 106, TEXT, false);
             drawField(graphics, searchBox, left + 48, top + 99, width - 62, 22, mouseX, mouseY);
         } else if (managingBlocks) {
             String selected = recipeBlocks.isEmpty() ? "未识别到配方代码块"
@@ -183,34 +183,34 @@ public final class RecipeScriptInsertPanel {
                     + clipped(font, recipeBlocks.get(selectedBlock).title(), Math.max(40, width - 410));
             graphics.drawString(font, clipped(font, selected, width - 150), left + 14, top + 106, ACCENT, false);
             drawButton(graphics, font, left + width - 126, top + 99, 112, 22,
-                    "返回插入模式", mouseX, mouseY, true);
+                    tr("insert.back"), mouseX, mouseY, true);
             int rowY = top + 123;
             drawButton(graphics, font, left + 14, rowY, 24, 20, "‹", mouseX, mouseY,
                     !recipeBlocks.isEmpty());
             drawButton(graphics, font, left + 42, rowY, 24, 20, "›", mouseX, mouseY,
                     !recipeBlocks.isEmpty());
             drawButton(graphics, font, left + 70, rowY, 62, 20,
-                    editingBlock ? "取消编辑" : "编辑代码块", mouseX, mouseY,
+                    editingBlock ? tr("insert.cancel_edit") : tr("insert.edit_block"), mouseX, mouseY,
                     !recipeBlocks.isEmpty());
             drawButton(graphics, font, left + 136, rowY, 66, 20,
-                    "删除代码块", mouseX, mouseY, !editingBlock && !recipeBlocks.isEmpty());
+                    tr("insert.delete_block"), mouseX, mouseY, !editingBlock && !recipeBlocks.isEmpty());
             drawButton(graphics, font, left + 206, rowY, 84, 20,
-                    "JEI 删除", mouseX, mouseY, !editingBlock && document != null);
+                    tr("insert.jei_delete"), mouseX, mouseY, !editingBlock && document != null);
             drawButton(graphics, font, left + 294, rowY, 96, 20,
-                    "加入暂存区", mouseX, mouseY, !editingBlock && !recipeBlocks.isEmpty());
+                    tr("insert.stage_block"), mouseX, mouseY, !editingBlock && !recipeBlocks.isEmpty());
         } else {
-            graphics.drawString(font, "第", left + 14, top + 106, TEXT, false);
+            graphics.drawString(font, tr("insert.line_prefix"), left + 14, top + 106, TEXT, false);
             drawField(graphics, lineBox, left + 32, top + 99, 64, 22, mouseX, mouseY);
-            graphics.drawString(font, "行前插入", left + 104, top + 106, TEXT, false);
+            graphics.drawString(font, tr("insert.before_line"), left + 104, top + 106, TEXT, false);
             drawButton(graphics, font, left + width - 166, top + 99, 78, 22,
-                    "管理代码块", mouseX, mouseY, document != null && !recipeBlocks.isEmpty());
+                    tr("insert.manage"), mouseX, mouseY, document != null && !recipeBlocks.isEmpty());
             drawButton(graphics, font, left + width - 80, top + 99, 66, 22,
-                    "定位末尾", mouseX, mouseY, document != null);
+                    tr("insert.end"), mouseX, mouseY, document != null);
         }
 
         String summary = choosingFile ? "选择插入文件 · " + visibleFiles.size() + " / " + scriptFiles.size() + " 个脚本"
                 : managingBlocks ? "脚本中识别到 " + recipeBlocks.size() + " 个配方代码块"
-                : "待插入 " + recipeCount + " 条 · ServerEvents 外壳：" + (includeWrapper ? "开" : "关");
+                : tr("insert.summary", recipeCount, includeWrapper ? tr("insert.wrapper_on") : tr("insert.wrapper_off"));
         if (findOpen && !choosingFile && !managingBlocks) {
             int findY = top + 124;
             drawField(graphics, findBox, left + 14, findY, width - 170, 22, mouseX, mouseY);
@@ -232,7 +232,7 @@ public final class RecipeScriptInsertPanel {
                     left + 14, top + 151, SECONDARY, false);
         } else if (!findOpen) {
             graphics.drawString(font, choosingFile ? "点击文件载入预览；支持子文件夹和搜索。"
-                : "点击原文件的一行，代码会插入在该行之前。", left + 14, top + 144, SECONDARY, false);
+                : tr("insert.click_line"), left + 14, top + 144, SECONDARY, false);
         }
         if (choosingFile) drawFilePicker(graphics, font, mouseX, mouseY);
         else if (managingBlocks && editingBlock) drawBlockEditor(graphics, font, mouseX, mouseY);
@@ -240,7 +240,7 @@ public final class RecipeScriptInsertPanel {
 
         String hint = choosingFile ? "文件来源：kubejs/server_scripts（包含子文件夹）"
                 : managingBlocks ? "保存编辑会将代码块放入左侧暂存区；删除只移除配方语句，空事件外壳会自动清理。"
-                : includeWrapper ? "外壳开启：适合在文件顶层插入。" : "外壳关闭：请在已有的 recipes 事件内部插入。";
+                : includeWrapper ? tr("insert.hint_wrapped") : tr("insert.hint_bare");
         // Keep the three footer text rows above the action buttons. The preview
         // ends at height - 87, leaving a dedicated footer band below it.
         graphics.drawString(font, clipped(font, hint, width - 28), left + 14, top + height - 74, SECONDARY, false);
@@ -1359,6 +1359,10 @@ public final class RecipeScriptInsertPanel {
         Ae2UiStyle.positionTextField(box, x, y, width, height);
         Ae2UiStyle.drawTextFieldBackground(graphics, x, y, width, height, box.isFocused());
         box.render(graphics, mouseX, mouseY, 0.0F);
+    }
+
+    private static String tr(String key, Object... args) {
+        return Component.translatable("screen.kubejs_hand_copy." + key, args).getString();
     }
 
     private static void drawButton(GuiGraphics graphics, Font font, int x, int y, int width, int height,
