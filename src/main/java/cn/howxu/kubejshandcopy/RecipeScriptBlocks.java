@@ -49,7 +49,7 @@ public final class RecipeScriptBlocks {
 
     public static Block fromEditedCode(String code, int fallbackLine) {
         String normalized = code == null ? "" : code.replace("\r\n", "\n").replace('\r', '\n').strip();
-        if (normalized.isBlank()) throw new IllegalArgumentException("代码块不能为空。");
+        if (normalized.isBlank()) throw new IllegalArgumentException(PlayerText.tr("代码块不能为空。"));
         List<String> ids = extractIds(normalized);
         String title = ids.isEmpty() ? titleFrom(normalized, Math.max(1, fallbackLine)) : ids.getFirst();
         int endLine = Math.max(1, fallbackLine) + (int) normalized.lines().count() - 1;

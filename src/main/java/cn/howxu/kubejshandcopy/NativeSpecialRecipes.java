@@ -38,17 +38,17 @@ final class NativeSpecialRecipes {
         }return j;
     }
     static JsonObject render(String value) {
-        if(value.isBlank())throw new IllegalArgumentException("请填写园艺玻璃罩渲染 JSON（type 和 block）。");
+        if(value.isBlank())throw new IllegalArgumentException(PlayerText.tr("请填写园艺玻璃罩渲染 JSON（type 和 block）。"));
         if(value.startsWith("{"))return JsonParser.parseString(value).getAsJsonObject();
         var matcher=java.util.regex.Pattern.compile("ClocheRenderFunctionsJS\\.of(\\w+)\\((.+)\\)").matcher(value);
-        if(!matcher.matches())throw new IllegalArgumentException("渲染条件请填写 JSON，例如 {\"type\":\"immersiveengineering:crop\",\"block\":\"minecraft:wheat\"}。");
+        if(!matcher.matches())throw new IllegalArgumentException(PlayerText.tr("渲染条件请填写 JSON，例如 {\"type\":\"immersiveengineering:crop\",\"block\":\"minecraft:wheat\"}。"));
         String kind=matcher.group(1).toLowerCase(java.util.Locale.ROOT);
         return obj("type","immersiveengineering:"+kind,"block",blockExpression(matcher.group(2)));
     }
     static String blockExpression(String value) {
         value=value.trim();if(value.startsWith("Blocks."))return "minecraft:"+value.substring(7).toLowerCase(java.util.Locale.ROOT);
         if((value.startsWith("'")&&value.endsWith("'"))||(value.startsWith("\"")&&value.endsWith("\"")))value=value.substring(1,value.length()-1);
-        if(net.minecraft.resources.ResourceLocation.tryParse(value)==null)throw new IllegalArgumentException("方块 ID 格式无效："+value);return value;
+        if(net.minecraft.resources.ResourceLocation.tryParse(value)==null)throw new IllegalArgumentException(PlayerText.tr("方块 ID 格式无效：%s", value));return value;
     }
     static JsonObject eidolon(Request r) {
         String path=suffix(r.type(),8);JsonObject j=obj("type","eidolon_repraised:"+path);
@@ -113,7 +113,7 @@ final class NativeSpecialRecipes {
                     JsonObject stack=r.item(HoveredIngredient.item(v.itemStack().copyWithCount(1)));
                     if(stack.has("components"))entry.add("components",stack.get("components").deepCopy());
                 }
-                if(kind==1&&!v.fluidStack().getComponentsPatch().isEmpty())throw new IllegalArgumentException("MI 流体配方不支持组件条件。");
+                if(kind==1&&!v.fluidStack().getComponentsPatch().isEmpty())throw new IllegalArgumentException(PlayerText.tr("MI 流体配方不支持组件条件。"));
                 double probability=chance(output?r.chances():r.consume(),index);if(probability!=1)entry.addProperty("probability",probability);a.add(entry);
             }
             if(!a.isEmpty())j.add((kind==0?"item_":"fluid_")+(output?"outputs":"inputs"),a);

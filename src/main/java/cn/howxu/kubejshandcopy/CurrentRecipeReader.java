@@ -89,12 +89,12 @@ public final class CurrentRecipeReader {
                     if (server.isStopped()) throw new IllegalStateException("单机服务器已关闭，请重新进入世界。");
                     completeFrom(server.submit(() -> {
                         RecipeHolder<?> holder = server.getRecipeManager().byKey(id).orElseThrow(
-                                () -> new IllegalArgumentException("当前世界找不到配方：" + id));
+                                () -> new IllegalArgumentException(PlayerText.tr("当前世界找不到配方：%s", id)));
                         return createEntry(holder, server.registryAccess(), server, false);
                     }), result);
                 } else if (minecraft.level != null) {
                     RecipeHolder<?> holder = minecraft.level.getRecipeManager().byKey(id).orElseThrow(
-                            () -> new IllegalArgumentException("当前世界找不到配方：" + id));
+                            () -> new IllegalArgumentException(PlayerText.tr("当前世界找不到配方：%s", id)));
                     result.complete(createEntry(holder, minecraft.level.registryAccess(), null, false));
                 } else {
                     throw new IllegalStateException("请先进入世界，再选择要编辑的配方。");
@@ -213,11 +213,11 @@ public final class CurrentRecipeReader {
         try {
             JsonElement encoded = Recipe.CODEC.encodeStart(
                     entry.registryAccess().createSerializationContext(JsonOps.INSTANCE), entry.holder().value())
-                    .getOrThrow(message -> new IllegalArgumentException("配方无法序列化：" + message));
-            if (!encoded.isJsonObject()) throw new IllegalArgumentException("配方序列化结果不是 JSON 对象。");
+                    .getOrThrow(message -> new IllegalArgumentException(PlayerText.tr("配方无法序列化：%s", message)));
+            if (!encoded.isJsonObject()) throw new IllegalArgumentException(PlayerText.tr("配方序列化结果不是 JSON 对象。"));
             return encoded.getAsJsonObject();
         } catch (RuntimeException exception) {
-            throw new IllegalArgumentException("无法读取配方 " + entry.id() + "：" + detail(exception), exception);
+            throw new IllegalArgumentException(PlayerText.tr("无法读取配方 %s：%s", entry.id(), detail(exception)), exception);
         }
     }
 
@@ -226,9 +226,9 @@ public final class CurrentRecipeReader {
             JsonObject json = parseStrictObject(text);
             try {
                 Recipe.CODEC.parse(original.registryAccess().createSerializationContext(JsonOps.INSTANCE), json)
-                        .getOrThrow(message -> new IllegalArgumentException("配方格式无效：" + message));
+                        .getOrThrow(message -> new IllegalArgumentException(PlayerText.tr("配方格式无效：%s", message)));
             } catch (RuntimeException exception) {
-                throw new IllegalArgumentException("配方验证失败：" + detail(exception), exception);
+                throw new IllegalArgumentException(PlayerText.tr("配方验证失败：%s", detail(exception)), exception);
             }
             return json;
         });
@@ -290,7 +290,7 @@ public final class CurrentRecipeReader {
     }
 
     private static <T> CompletableFuture<T> onSourceThread(Entry entry, Supplier<T> task) {
-        if (entry == null) return CompletableFuture.failedFuture(new IllegalArgumentException("请先选择一条配方。"));
+        if (entry == null) return CompletableFuture.failedFuture(new IllegalArgumentException(PlayerText.tr("请先选择一条配方。")));
         Minecraft minecraft = Minecraft.getInstance();
         CompletableFuture<T> result = new CompletableFuture<>();
         minecraft.execute(() -> {
@@ -363,15 +363,15 @@ public final class CurrentRecipeReader {
     }
 
     private static JsonObject parseStrictObject(String text) {
-        if (text == null || text.isBlank()) throw new IllegalArgumentException("配方 JSON 不能为空。");
+        if (text == null || text.isBlank()) throw new IllegalArgumentException(PlayerText.tr("配方 JSON 不能为空。"));
         try (JsonReader reader = new JsonReader(new StringReader(text))) {
             reader.setLenient(false);
             JsonElement parsed = JSON_ADAPTER.read(reader);
-            if (parsed == null || !parsed.isJsonObject()) throw new IllegalArgumentException("配方必须是 JSON 对象。");
-            if (reader.peek() != JsonToken.END_DOCUMENT) throw new IllegalArgumentException("JSON 对象后还有多余内容。");
+            if (parsed == null || !parsed.isJsonObject()) throw new IllegalArgumentException(PlayerText.tr("配方必须是 JSON 对象。"));
+            if (reader.peek() != JsonToken.END_DOCUMENT) throw new IllegalArgumentException(PlayerText.tr("JSON 对象后还有多余内容。"));
             return parsed.getAsJsonObject();
         } catch (IOException | RuntimeException exception) {
-            throw new IllegalArgumentException("JSON 语法无效：" + detail(exception), exception);
+            throw new IllegalArgumentException(PlayerText.tr("JSON 语法无效：%s", detail(exception)), exception);
         }
     }
 

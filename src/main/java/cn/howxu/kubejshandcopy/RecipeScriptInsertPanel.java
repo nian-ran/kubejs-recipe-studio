@@ -86,7 +86,7 @@ public final class RecipeScriptInsertPanel {
     private int top;
     private int width;
     private int height;
-    private String message = "读取文件后，点击一行指定插入位置。";
+    private String message =PlayerText.tr("读取文件后，点击一行指定插入位置。");
     private List<PreviewLine> wrappedPreview = List.of();
     private RecipeScriptFiles.Document wrappedDocument;
     private Font wrappedFont;
@@ -144,7 +144,7 @@ public final class RecipeScriptInsertPanel {
             blockEditor = null;
             blockEditorText = "";
             clearFocus();
-            message = "已取消代码块编辑；脚本文件未修改。";
+            message =PlayerText.tr("已取消代码块编辑；脚本文件未修改。");
             return true;
         }
         if (!choosingFile) return false;
@@ -178,8 +178,8 @@ public final class RecipeScriptInsertPanel {
             graphics.drawString(font, tr("insert.search"), left + 14, top + 106, TEXT, false);
             drawField(graphics, searchBox, left + 48, top + 99, width - 62, 22, mouseX, mouseY);
         } else if (managingBlocks) {
-            String selected = recipeBlocks.isEmpty() ? "未识别到配方代码块"
-                    : "代码块 " + (selectedBlock + 1) + " / " + recipeBlocks.size() + " · "
+            String selected = recipeBlocks.isEmpty() ? PlayerText.tr("未识别到配方代码块")
+                    : PlayerText.tr("代码块 ") + (selectedBlock + 1) + " / " + recipeBlocks.size() + " · "
                     + clipped(font, recipeBlocks.get(selectedBlock).title(), Math.max(40, width - 410));
             graphics.drawString(font, clipped(font, selected, width - 150), left + 14, top + 106, ACCENT, false);
             drawButton(graphics, font, left + width - 126, top + 99, 112, 22,
@@ -208,8 +208,8 @@ public final class RecipeScriptInsertPanel {
                     tr("insert.end"), mouseX, mouseY, document != null);
         }
 
-        String summary = choosingFile ? "选择插入文件 · " + visibleFiles.size() + " / " + scriptFiles.size() + " 个脚本"
-                : managingBlocks ? "脚本中识别到 " + recipeBlocks.size() + " 个配方代码块"
+        String summary = choosingFile ? PlayerText.tr("选择插入文件 · ") + PlayerText.tr("%s / %s 个脚本", visibleFiles.size(), scriptFiles.size())
+                : managingBlocks ? PlayerText.tr("脚本中识别到 ") + PlayerText.tr("%s 个配方代码块", recipeBlocks.size())
                 : tr("insert.summary", recipeCount, includeWrapper ? tr("insert.wrapper_on") : tr("insert.wrapper_off"));
         if (findOpen && !choosingFile && !managingBlocks) {
             int findY = top + 124;
@@ -227,43 +227,43 @@ public final class RecipeScriptInsertPanel {
             graphics.drawString(font, clipped(font, summary, width - 28), left + 14, top + 130, ACCENT, false);
         }
         if (managingBlocks) {
-            graphics.drawString(font, editingBlock ? "编辑后保存到左侧暂存区；原脚本文件保持不变。"
-                    : "选择代码块后可编辑、删除，或加入暂存区作为独立模块。",
+            graphics.drawString(font, editingBlock ? PlayerText.tr("编辑后保存到左侧暂存区；原脚本文件保持不变。")
+                    : PlayerText.tr("选择代码块后可编辑、删除，或加入暂存区作为独立模块。"),
                     left + 14, top + 151, SECONDARY, false);
         } else if (!findOpen) {
-            graphics.drawString(font, choosingFile ? "点击文件载入预览；支持子文件夹和搜索。"
+            graphics.drawString(font, choosingFile ? PlayerText.tr("点击文件载入预览；支持子文件夹和搜索。")
                 : tr("insert.click_line"), left + 14, top + 144, SECONDARY, false);
         }
         if (choosingFile) drawFilePicker(graphics, font, mouseX, mouseY);
         else if (managingBlocks && editingBlock) drawBlockEditor(graphics, font, mouseX, mouseY);
         else drawFilePreview(graphics, font);
 
-        String hint = choosingFile ? "文件来源：kubejs/server_scripts（包含子文件夹）"
-                : managingBlocks ? "保存编辑会将代码块放入左侧暂存区；删除只移除配方语句，空事件外壳会自动清理。"
+        String hint = choosingFile ? PlayerText.tr("文件来源：kubejs/server_scripts（包含子文件夹）")
+                : managingBlocks ? PlayerText.tr("保存编辑会将代码块放入左侧暂存区；删除只移除配方语句，空事件外壳会自动清理。")
                 : includeWrapper ? tr("insert.hint_wrapped") : tr("insert.hint_bare");
         // Keep the three footer text rows above the action buttons. The preview
         // ends at height - 87, leaving a dedicated footer band below it.
         graphics.drawString(font, clipped(font, hint, width - 28), left + 14, top + height - 74, SECONDARY, false);
         graphics.drawString(font, clipped(font, choosingFile ? fileListMessage : message, width - 28), left + 14, top + height - 60, ACCENT, false);
-        graphics.drawString(font, choosingFile ? "Esc 返回预览" : managingBlocks
-                ? editingBlock ? "Ctrl + Enter 放入左侧暂存区" : "点击预览行选择代码块"
-                : findOpen ? "Ctrl + F 关闭 · Enter 下一个 · Shift + Enter 上一个"
-                : "Ctrl + F 查找 · Ctrl + Enter 插入", left + 14, top + height - 44, SECONDARY, false);
+        graphics.drawString(font, choosingFile ? PlayerText.tr("Esc 返回预览") : managingBlocks
+                ? editingBlock ? PlayerText.tr("Ctrl + Enter 放入左侧暂存区") : PlayerText.tr("点击预览行选择代码块")
+                : findOpen ? PlayerText.tr("Ctrl + F 关闭 · Enter 下一个 · Shift + Enter 上一个")
+                : PlayerText.tr("Ctrl + F 查找 · Ctrl + Enter 插入"), left + 14, top + height - 44, SECONDARY, false);
         if (!choosingFile) {
             drawButton(graphics, font, left + width - 294, top + height - 32, 136, 23,
-                    "重载脚本与配方", mouseX, mouseY, !editingBlock);
+                    PlayerText.tr("重载脚本与配方"), mouseX, mouseY, !editingBlock);
         }
         drawButton(graphics, font, left + width - 150, top + height - 32, 136, 23,
-                choosingFile ? "刷新文件列表" : managingBlocks
-                        ? editingBlock ? "保存到暂存区" : "重新读取脚本"
-                        : "插入到所选位置", mouseX, mouseY,
+                choosingFile ? PlayerText.tr("刷新文件列表") : managingBlocks
+                        ? editingBlock ? PlayerText.tr("保存到暂存区") : PlayerText.tr("重新读取脚本")
+                        : PlayerText.tr("插入到所选位置"), mouseX, mouseY,
                 choosingFile || managingBlocks ? editingBlock || document != null
                         : document != null && recipeCount > 0);
     }
 
     private void ensureWidgets(Font font) {
         if (pathBox != null) return;
-        pathBox = new EditBox(font, 0, 0, 100, 18, Component.literal("目标脚本路径"));
+        pathBox = new EditBox(font, 0, 0, 100, 18, Component.literal(PlayerText.tr("目标脚本路径")));
         pathBox.setMaxLength(2048);
         pathBox.setBordered(false);
         pathBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
@@ -275,10 +275,10 @@ public final class RecipeScriptInsertPanel {
                 document = null;
                 scroll = 0;
                 refreshFindMatches(false);
-                message = "路径已修改，请先读取目标文件。";
+                message =PlayerText.tr("路径已修改，请先读取目标文件。");
             }
         });
-        lineBox = new EditBox(font, 0, 0, 60, 18, Component.literal("插入行号"));
+        lineBox = new EditBox(font, 0, 0, 60, 18, Component.literal(PlayerText.tr("插入行号")));
         lineBox.setMaxLength(9);
         lineBox.setBordered(false);
         lineBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
@@ -286,7 +286,7 @@ public final class RecipeScriptInsertPanel {
         lineBox.setFilter(value -> value.isEmpty() || value.chars().allMatch(Character::isDigit));
         lineBox.setValue(lineText);
         lineBox.setResponder(value -> lineText = value);
-        searchBox = new EditBox(font, 0, 0, 100, 18, Component.literal("搜索脚本文件"));
+        searchBox = new EditBox(font, 0, 0, 100, 18, Component.literal(PlayerText.tr("搜索脚本文件")));
         searchBox.setMaxLength(256);
         searchBox.setBordered(false);
         searchBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
@@ -295,7 +295,7 @@ public final class RecipeScriptInsertPanel {
             searchText = value;
             filterFiles();
         });
-        findBox = new EditBox(font, 0, 0, 100, 18, Component.literal("查找脚本内容"));
+        findBox = new EditBox(font, 0, 0, 100, 18, Component.literal(PlayerText.tr("查找脚本内容")));
         findBox.setMaxLength(512);
         findBox.setBordered(false);
         findBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
@@ -330,7 +330,7 @@ public final class RecipeScriptInsertPanel {
         } catch (IOException | RuntimeException exception) {
             scriptFiles = visibleFiles = List.of();
             fileScroll = selectedFile = 0;
-            fileListMessage = "读取脚本列表失败：" + detail(exception);
+            fileListMessage =PlayerText.tr("读取脚本列表失败：%s", detail(exception));
         }
     }
 
@@ -339,9 +339,7 @@ public final class RecipeScriptInsertPanel {
         visibleFiles = scriptFiles.stream()
                 .filter(path -> fileName(path).toLowerCase(Locale.ROOT).contains(query)).toList();
         fileScroll = selectedFile = 0;
-        fileListMessage = scriptFiles.isEmpty() ? "未找到 .js 脚本，可在上方手动填写新路径。"
-                : visibleFiles.isEmpty() ? "没有匹配项，请修改搜索条件。"
-                : "↑↓ 选择、Enter 载入；列表中仅包含 .js 文件。";
+        fileListMessage =scriptFiles.isEmpty() ? PlayerText.tr("未找到 .js 脚本，可在上方手动填写新路径。") : visibleFiles.isEmpty() ? PlayerText.tr("没有匹配项，请修改搜索条件。") : PlayerText.tr("↑↓ 选择、Enter 载入；列表中仅包含 .js 文件。");
     }
 
     private String fileName(Path path) {
@@ -375,7 +373,7 @@ public final class RecipeScriptInsertPanel {
         Ae2UiStyle.drawPanelBackground(graphics, left + 13, y, width - 26, bottom - y);
         fileScroll = Math.clamp(fileScroll, 0, Math.max(0, visibleFiles.size() - visibleFileRows()));
         if (visibleFiles.isEmpty()) {
-            graphics.drawString(font, scriptFiles.isEmpty() ? "此目录中没有可选脚本。" : "没有匹配的脚本文件。",
+            graphics.drawString(font, scriptFiles.isEmpty() ? PlayerText.tr("此目录中没有可选脚本。") : PlayerText.tr("没有匹配的脚本文件。"),
                     left + 22, y + 10, SECONDARY, false);
             drawPreviewScroller(graphics, 0, 0);
             return;
@@ -390,8 +388,7 @@ public final class RecipeScriptInsertPanel {
                     left + 23, rowY + 6, TEXT, false);
         }
         drawPreviewScroller(graphics, visibleFiles.size() - visibleFileRows(), fileScroll);
-        String position = (fileScroll + 1) + "–" + Math.min(visibleFiles.size(), fileScroll + visibleFileRows())
-                + " / " + visibleFiles.size() + "  滚轮或拖动滚动条";
+        String position = PlayerText.tr("%s–%s / %s  滚轮或拖动滚动条", (fileScroll + 1), Math.min(visibleFiles.size(), fileScroll + visibleFileRows()), visibleFiles.size());
         graphics.drawString(font, clipped(font, position, width - 28), left + 14, bottom + 3, SECONDARY, false);
     }
 
@@ -400,7 +397,7 @@ public final class RecipeScriptInsertPanel {
         int bottom = previewBottom();
         Ae2UiStyle.drawPanelBackground(graphics, left + 13, y, width - 26, bottom - y);
         if (document == null) {
-            graphics.drawString(font, "请先读取目标脚本。", left + 22, y + 8, SECONDARY, false);
+            graphics.drawString(font, PlayerText.tr("请先读取目标脚本。"), left + 22, y + 8, SECONDARY, false);
             drawPreviewScroller(graphics, 0, 0);
             return;
         }
@@ -444,8 +441,7 @@ public final class RecipeScriptInsertPanel {
                     previewLine.endOfFile() ? ACCENT : TEXT, false);
         }
         drawPreviewScroller(graphics, total - visibleRows(), scroll);
-        String position = previewRange(lines, scroll, visibleRows()) + " / 共 " + document.lines().size()
-                + " 行  ·  长代码按语法边界换行 · 滚轮或拖动滚动条";
+        String position = PlayerText.tr("%s / 共 %s 行  ·  长代码按语法边界换行 · 滚轮或拖动滚动条", previewRange(lines, scroll, visibleRows()), document.lines().size());
         graphics.drawString(font, clipped(font, position, width - 28), left + 14, bottom + 3, SECONDARY, false);
     }
 
@@ -481,7 +477,7 @@ public final class RecipeScriptInsertPanel {
         }
 
         int eofLine = document.lines().size() + 1;
-        String eofText = document.exists() ? "〈文件末尾：在此追加〉" : "〈新文件：插入时创建〉";
+        String eofText = document.exists() ? PlayerText.tr("〈文件末尾：在此追加〉") : PlayerText.tr("〈新文件：插入时创建〉");
         String remaining = eofText;
         boolean firstPart = true;
         while (!remaining.isEmpty()) {
@@ -518,7 +514,7 @@ public final class RecipeScriptInsertPanel {
             if (first < 0) first = line.sourceLine();
             last = line.sourceLine();
         }
-        return first < 0 ? "文件末尾插入位置" : "文件第 " + first + "–" + last + " 行";
+        return first < 0 ? PlayerText.tr("文件末尾插入位置") : PlayerText.tr("文件第 ") + PlayerText.tr("%s–%s 行", first, last);
     }
 
     private int preferredWrapIndex(String text, int maxCharacters) {
@@ -549,7 +545,7 @@ public final class RecipeScriptInsertPanel {
                 || blockEditor.getHeight() != boxHeight) {
             boolean focused = blockEditor != null && blockEditor.isFocused();
             blockEditor = new MultiLineEditBox(font, x, y, boxWidth, boxHeight,
-                    Component.literal("配方代码块"), Component.literal("编辑所选配方代码"));
+                    Component.literal(PlayerText.tr("配方代码块")), Component.literal(PlayerText.tr("编辑所选配方代码")));
             blockEditorFont = font;
             blockEditor.setValue(blockEditorText);
             blockEditor.setValueListener(value -> blockEditorText = value);
@@ -652,7 +648,7 @@ public final class RecipeScriptInsertPanel {
                 blockEditor = null;
                 blockEditorText = "";
                 clearFocus();
-                message = "已取消代码块编辑；脚本文件未修改。";
+                message =PlayerText.tr("已取消代码块编辑；脚本文件未修改。");
                 return;
             }
             if (!editingBlock && !recipeBlocks.isEmpty()) {
@@ -677,12 +673,12 @@ public final class RecipeScriptInsertPanel {
                 }
                 if (inside(mouseX, mouseY, left + 206, rowY, 84, 20)) {
                     RecipeCreatorOverlay.beginScriptBlockDeleteSelection();
-                    message = "JEI 选择已启动；在物品上按 R 打开配方，再点击配方卡片。";
+                    message =PlayerText.tr("JEI 选择已启动；在物品上按 R 打开配方，再点击配方卡片。");
                     return;
                 }
                 if (inside(mouseX, mouseY, left + 294, rowY, 96, 20)) {
                     RecipeCreatorOverlay.importScriptBlock(recipeBlocks.get(selectedBlock));
-                    message = "已将所选代码块加入暂存区；脚本原文保持不变。";
+                    message =PlayerText.tr("已将所选代码块加入暂存区；脚本原文保持不变。");
                     return;
                 }
             }
@@ -698,7 +694,7 @@ public final class RecipeScriptInsertPanel {
         } else if (inside(mouseX, mouseY, left + width - 80, top + 99, 66, 22)) {
             if (managingBlocks) return;
             if (document != null) selectLine(document.lines().size() + 1);
-            else message = "请先读取目标文件。";
+            else message =PlayerText.tr("请先读取目标文件。");
         } else if (inside(mouseX, mouseY, left + width - 150, top + height - 32, 136, 23)) {
             if (managingBlocks) {
                 if (editingBlock) saveSelectedBlock();
@@ -739,7 +735,7 @@ public final class RecipeScriptInsertPanel {
         if (!open) return;
         if (Screen.hasControlDown() && key == GLFW.GLFW_KEY_F && !choosingFile && !managingBlocks) {
             if (document == null) {
-                message = "请先读取目标脚本，再使用查找。";
+                message =PlayerText.tr("请先读取目标脚本，再使用查找。");
                 return;
             }
             findOpen = !findOpen;
@@ -849,15 +845,14 @@ public final class RecipeScriptInsertPanel {
             selectLine(line);
             if (findOpen) refreshFindMatches(true);
             if (!findOpen || findText.isBlank()) {
-                message = document.exists() ? "已读取 " + document.lines().size() + " 行；点击行号选择位置。"
-                        : "文件尚不存在，插入时会创建。";
+                message =document.exists() ? PlayerText.tr("已读取 %s 行；点击行号选择位置。", document.lines().size()) : PlayerText.tr("文件尚不存在，插入时会创建。");
             }
             saveSettings();
         } catch (IOException | RuntimeException exception) {
             document = null;
             recipeBlocks = List.of();
             refreshFindMatches(false);
-            message = "读取失败：" + detail(exception);
+            message =PlayerText.tr("读取失败：%s", detail(exception));
         }
     }
 
@@ -897,14 +892,14 @@ public final class RecipeScriptInsertPanel {
 
     private void saveSelectedBlock() {
         if (document == null || recipeBlocks.isEmpty() || selectedBlock < 0 || selectedBlock >= recipeBlocks.size()) {
-            message = "没有可编辑的配方代码块。";
+            message =PlayerText.tr("没有可编辑的配方代码块。");
             return;
         }
         RecipeScriptBlocks.Block selected = recipeBlocks.get(selectedBlock);
         RecipeCreatorOverlay.importEditedScriptBlock(selected, blockEditorText);
         editingBlock = false;
         blockEditor = null;
-        message = "编辑后的代码块已放入左侧暂存区；原脚本未修改。";
+        message =PlayerText.tr("编辑后的代码块已放入左侧暂存区；原脚本未修改。");
     }
 
     private int findBlockAtLine(int line) {
@@ -927,9 +922,9 @@ public final class RecipeScriptInsertPanel {
             refreshBlocks();
             refreshFindMatches(false);
             selectedBlock = Math.clamp(selectedBlock, 0, Math.max(0, recipeBlocks.size() - 1));
-            message = "已删除所选配方块；原文件备份为 " + result.backupPath().getFileName();
+            message =PlayerText.tr("已删除所选配方块；原文件备份为 %s", result.backupPath().getFileName());
         } catch (IOException | RuntimeException exception) {
-            message = "删除代码块失败：" + detail(exception) + "；请重新读取脚本。";
+            message =PlayerText.tr("删除代码块失败：%s；请重新读取脚本。", detail(exception));
         }
     }
 
@@ -958,23 +953,22 @@ public final class RecipeScriptInsertPanel {
             blockEditor = null;
             refreshBlocks();
             refreshFindMatches(false);
-            message = "已按 JEI 配方 ID 删除 " + matches.size() + " 个代码块；原文件备份为 "
-                    + result.backupPath().getFileName();
+            message =PlayerText.tr("已按 JEI 配方 ID 删除 %s 个代码块；原文件备份为 %s", matches.size(), result.backupPath().getFileName());
             return new JeiDeleteResult(matches.size(), unmatched, alreadyRemoved);
         } catch (IOException | RuntimeException exception) {
-            message = "JEI 删除代码块失败：" + detail(exception) + "；请重新读取脚本。";
+            message =PlayerText.tr("JEI 删除代码块失败：%s；请重新读取脚本。", detail(exception));
             return new JeiDeleteResult(0, ids == null ? List.of() : ids, 0);
         }
     }
 
     private void locateLine() {
         if (document == null) {
-            message = "请先读取目标文件。";
+            message =PlayerText.tr("请先读取目标文件。");
             return;
         }
         int selected = parsedLine();
         if (selected < 1 || selected > document.lines().size() + 1) {
-            message = "行号需要在 1 到 " + (document.lines().size() + 1) + " 之间。";
+            message =PlayerText.tr("行号需要在 1 到 %s 之间。", (document.lines().size() + 1));
             return;
         }
         selectLine(selected);
@@ -988,7 +982,7 @@ public final class RecipeScriptInsertPanel {
         if (visualLine >= scroll + visibleRows()) scroll = visualLine - visibleRows() + 1;
         scroll = Math.clamp(scroll, 0,
                 Math.max(0, wrappedPreview(Minecraft.getInstance().font).size() - visibleRows()));
-        message = "将在第 " + line + " 行前插入；原文件内容会保留。";
+        message =PlayerText.tr("将在第 %s 行前插入；原文件内容会保留。", line);
         saveSettings();
     }
 
@@ -1021,7 +1015,7 @@ public final class RecipeScriptInsertPanel {
             findMatchIndex = 0;
             scrollToFindMatch();
         } else if (jumpToFirst && !query.isEmpty()) {
-            message = "没有找到匹配行。";
+            message =PlayerText.tr("没有找到匹配行。");
         }
     }
 
@@ -1037,8 +1031,7 @@ public final class RecipeScriptInsertPanel {
         int visualLine = visualRowForFindMatch(match);
         scroll = Math.clamp(visualLine, 0,
                 Math.max(0, wrappedPreview(Minecraft.getInstance().font).size() - visibleRows()));
-        message = "查找结果 " + (findMatchIndex + 1) + " / " + findMatches.size()
-                + "，位于第 " + match.sourceLine() + " 行。";
+        message =PlayerText.tr("查找结果 %s / %s，位于第 %s 行。", (findMatchIndex + 1), findMatches.size(), match.sourceLine());
     }
 
     private int visualRowForSourceLine(int sourceLine) {
@@ -1065,11 +1058,11 @@ public final class RecipeScriptInsertPanel {
 
     private void insert(List<String> recipes, boolean wrapper) {
         if (recipes.isEmpty()) {
-            message = "当前筛选没有暂存配方，请先生成配方。";
+            message =PlayerText.tr("当前筛选没有暂存配方，请先生成配方。");
             return;
         }
         if (document == null) {
-            message = "请先读取目标文件，再选择插入位置。";
+            message =PlayerText.tr("请先读取目标文件，再选择插入位置。");
             return;
         }
         try {
@@ -1077,12 +1070,12 @@ public final class RecipeScriptInsertPanel {
             if (Files.exists(selectedPath)) selectedPath = selectedPath.toRealPath();
             if (!document.path().equals(selectedPath)) {
                 document = null;
-                message = "目标路径已改变，请重新读取文件。";
+                message =PlayerText.tr("目标路径已改变，请重新读取文件。");
                 return;
             }
             int selected = parsedLine();
             if (selected < 1 || selected > document.lines().size() + 1) {
-                message = "请选择有效行号；末尾行号为 " + (document.lines().size() + 1) + "。";
+                message =PlayerText.tr("请选择有效行号；末尾行号为 %s。", (document.lines().size() + 1));
                 return;
             }
             // Inserting before the closing line of an existing recipe would splice new statements into
@@ -1090,7 +1083,7 @@ public final class RecipeScriptInsertPanel {
             int insertLine = RecipeScriptFiles.safeInsertLine(document.lines(), selected);
             String adjustment = "";
             if (insertLine != selected) {
-                adjustment = "；原第 " + selected + " 行位于已有配方代码块内部，已改为第 " + insertLine + " 行";
+                adjustment = PlayerText.tr("；原第 ") + PlayerText.tr("%s 行位于已有配方代码块内部，已改为第 %s 行", selected, insertLine);
                 selectLine(Math.min(insertLine, document.lines().size() + 1));
             }
             RecipeScriptFiles.InsertResult result = RecipeScriptFiles.insert(document, insertLine,
@@ -1099,31 +1092,30 @@ public final class RecipeScriptInsertPanel {
             refreshBlocks();
             refreshFindMatches(false);
             selectLine(Math.clamp(result.nextLine(), 1, document.lines().size() + 1));
-            message = "已插入 " + result.insertedLineCount() + " 行"
-                    + (result.backupPath() == null ? "。" : "；原文件已备份为 .bak。") + adjustment;
+            message =PlayerText.tr("已插入 %s 行%s%s", result.insertedLineCount(), (result.backupPath() == null ? "。" : PlayerText.tr("；原文件已备份为 .bak。")), adjustment);
             RecipeCreatorOverlay.onStagedRecipesInsertedIntoScript();
             clearFocus();
             saveSettings();
         } catch (IOException | RuntimeException exception) {
             document = null;
             refreshFindMatches(false);
-            message = "插入失败：" + detail(exception) + "；请重新读取文件。";
+            message =PlayerText.tr("插入失败：%s；请重新读取文件。", detail(exception));
         }
     }
 
     public String reloadScriptsAndRecipes() {
         if (editingBlock) {
-            message = "先保存代码块，再重载脚本与配方。";
+            message =PlayerText.tr("先保存代码块，再重载脚本与配方。");
             return message;
         }
         Minecraft minecraft = Minecraft.getInstance();
         var server = minecraft.getSingleplayerServer();
         if (server == null) {
-            message = "未连接本地世界；多人服请由服务端管理员执行脚本重载。";
+            message =PlayerText.tr("未连接本地世界；多人服请由服务端管理员执行脚本重载。");
             RecipeCreatorOverlay.reportScriptReloadResult(message, false);
             return message;
         }
-        message = "正在重载数据包、KubeJS 脚本与配方…";
+        message =PlayerText.tr("正在重载数据包、KubeJS 脚本与配方…");
         server.execute(() -> {
             int previousErrors;
             try {
@@ -1163,13 +1155,13 @@ public final class RecipeScriptInsertPanel {
             boolean success = failure == null && errorCount == 0;
             String resultMessage;
             if (failure != null) {
-                resultMessage = "重载失败：" + detail(failure);
+                resultMessage =PlayerText.tr("重载失败：%s", detail(failure));
             } else if (errorCount < 0) {
-                resultMessage = "重载完成，但无法读取 KubeJS 错误状态。";
+                resultMessage =PlayerText.tr("重载完成，但无法读取 KubeJS 错误状态。");
             } else if (errorCount > 0) {
-                resultMessage = "重载完成，但发现 " + errorCount + " 个 KubeJS 错误；请查看加载日志。";
+                resultMessage =PlayerText.tr("重载完成，但发现 %s 个 KubeJS 错误；请查看加载日志。", errorCount);
             } else {
-                resultMessage = "脚本与配方重载成功，无报错。";
+                resultMessage =PlayerText.tr("脚本与配方重载成功，无报错。");
             }
             message = resultMessage;
             RecipeCreatorOverlay.reportScriptReloadResult(resultMessage, success);

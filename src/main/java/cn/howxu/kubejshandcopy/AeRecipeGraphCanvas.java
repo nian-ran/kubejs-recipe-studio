@@ -136,7 +136,7 @@ public final class AeRecipeGraphCanvas {
     private boolean miniMapDragging;
     private boolean miniMapCollapsed;
     private int draggingButton;
-    private String message = "请选择一条配方作为产物根节点。";
+    private String message =PlayerText.tr("请选择一条配方作为产物根节点。");
     private String searchQuery = "";
     private String selectedSearchPath = "";
     private boolean searchIndexDirty = true;
@@ -196,13 +196,13 @@ public final class AeRecipeGraphCanvas {
 
     public String searchSummary() {
         if (searchQuery.isBlank()) return "";
-        if (searchMatches.isEmpty()) return "未找到匹配节点";
+        if (searchMatches.isEmpty()) return PlayerText.tr("未找到匹配节点");
         int index = -1;
         for (int i = 0; i < searchMatches.size(); i++) {
             if (searchMatches.get(i).path().equals(selectedSearchPath)) { index = i; break; }
         }
-        return index < 0 ? "找到 " + searchMatches.size() + " 个节点"
-                : "定位 " + (index + 1) + " / " + searchMatches.size();
+        return index < 0 ? PlayerText.tr("找到 ") + PlayerText.tr("%s 个节点", searchMatches.size())
+                : PlayerText.tr("定位 ") + (index + 1) + " / " + searchMatches.size();
     }
 
     public boolean focusNextMatch() {
@@ -215,7 +215,7 @@ public final class AeRecipeGraphCanvas {
 
     private boolean focusMatch(boolean forward) {
         if (searchMatches.isEmpty()) {
-            message = searchQuery.isBlank() ? "先输入物品 ID、名称或配方 ID。" : "当前配方树中没有匹配节点。";
+            message =searchQuery.isBlank() ? PlayerText.tr("先输入物品 ID、名称或配方 ID。") : PlayerText.tr("当前配方树中没有匹配节点。");
             return false;
         }
         int current = -1;
@@ -234,13 +234,13 @@ public final class AeRecipeGraphCanvas {
         if (placed == null) placed = graphNodes.get(RecipeGraphLayout.key(match));
         if (placed != null) selectedSearchPath = placed.node().path();
         if (placed == null) {
-            message = "匹配节点位于展开上限之外。";
+            message =PlayerText.tr("匹配节点位于展开上限之外。");
             return false;
         }
         zoom = Math.max(zoom, 0.7);
         panX = width / 2.0 - placed.centerX() * zoom;
         panY = height / 2.0 - (placed.y() + NODE_HEIGHT / 2.0) * zoom;
-        message = "已定位：" + displayName(match.material());
+        message =PlayerText.tr("已定位：%s", displayName(match.material()));
         return true;
     }
 
@@ -315,14 +315,14 @@ public final class AeRecipeGraphCanvas {
             searchIndexDirty = true;
             rebuildSearchIndex();
             searchIndexDirty = false;
-            message = selectedRoot.isBlank() ? "请选择配方，查看产物与原料关系。" : "此配方尚未读取或已不在当前来源中。";
+            message =selectedRoot.isBlank() ? PlayerText.tr("请选择配方，查看产物与原料关系。") : PlayerText.tr("此配方尚未读取或已不在当前来源中。");
             return;
         }
         root = RecipeDependencyModel.buildTree(selected, definitions, producerChoices, this::matchesWithRegistry, 10, 180);
         searchIndexDirty = true;
         rebuildLayout();
         fitPending = true;
-        message = "只展开 KubeJS 修改的生产配方；原料叶不包含未修改配方。";
+        message =PlayerText.tr("只展开 KubeJS 修改的生产配方；原料叶不包含未修改配方。");
     }
 
     private void rebuildForest() {
@@ -346,8 +346,7 @@ public final class AeRecipeGraphCanvas {
         searchIndexDirty = true;
         rebuildLayout();
         fitPending = true;
-        message = forestRoots.isEmpty() ? "当前筛选没有配方树。"
-                : "总览 " + forestRoots.size() + " 条配方；悬停或单击查看共享依赖，L 切换连线。";
+        message =forestRoots.isEmpty() ? PlayerText.tr("当前筛选没有配方树。") : PlayerText.tr("总览 %s 条配方；悬停或单击查看共享依赖，L 切换连线。", forestRoots.size());
     }
 
     private static Node withPathPrefix(Node node, String prefix) {
@@ -812,12 +811,12 @@ public final class AeRecipeGraphCanvas {
         Ae2UiStyle.drawPanelBackground(graphics, x, y, width, height);
         if (rootPosition == null) {
             if (canvasOnly) {
-                graphics.drawString(font, "Esc 退出全屏", x + 12, y + 9, SECONDARY, false);
+                graphics.drawString(font, PlayerText.tr("Esc 退出全屏"), x + 12, y + 9, SECONDARY, false);
                 drawZoomScale(graphics, font, x, y, width);
             }
-            String title = allRootsMode ? "当前筛选没有配方树" : "选择一个配方查看材料关系";
-            String subtitle = allRootsMode ? "调整搜索条件，或切换配方来源。"
-                    : "从上方选择根配方，或搜索目标物品。";
+            String title = allRootsMode ? PlayerText.tr("当前筛选没有配方树") : PlayerText.tr("选择一个配方查看材料关系");
+            String subtitle = allRootsMode ? PlayerText.tr("调整搜索条件，或切换配方来源。")
+                    : PlayerText.tr("从上方选择根配方，或搜索目标物品。");
             int textMaxWidth = Math.max(1, width - 24);
             int titleWidth = Math.min(textMaxWidth, font.width(title));
             int subtitleWidth = Math.min(textMaxWidth, font.width(subtitle));
@@ -882,11 +881,11 @@ public final class AeRecipeGraphCanvas {
         drawMiniMap(graphics, font);
         RecipeGraphView.drawModes(graphics, font, x, y, connectionMode.ordinal(), mouseX, mouseY);
         if (failedEdgeRoutes > 0 && width >= 380) {
-            graphics.drawString(font, "部分连线无法绕开节点：" + failedEdgeRoutes,
+            graphics.drawString(font, PlayerText.tr("部分连线无法绕开节点：") + failedEdgeRoutes,
                     x + 118, y + 22, SECONDARY, false);
         }
-        if (canvasOnly) graphics.drawString(font, "Esc 退出全屏", x + 118, y + 9, SECONDARY, false);
-        if (lowDetail && width >= 250) graphics.drawString(font, "点击标记放大",
+        if (canvasOnly) graphics.drawString(font, PlayerText.tr("Esc 退出全屏"), x + 118, y + 9, SECONDARY, false);
+        if (lowDetail && width >= 250) graphics.drawString(font, PlayerText.tr("点击标记放大"),
                 x + 118, y + (canvasOnly ? 20 : 9), SECONDARY, false);
         drawZoomScale(graphics, font, x, y, width);
         if (isInsideConnectionControl(mouseX, mouseY)) drawConnectionTooltip(graphics, font, mouseX, mouseY);
@@ -1107,7 +1106,7 @@ public final class AeRecipeGraphCanvas {
         Ae2UiStyle.drawPanelBackground(graphics, mapX, mapY, mapWidth, mapHeight);
         boolean rootOverview = allRootsMode && overviewRoots.size() >= MINIMAP_MIN_ROOTS;
         List<Positioned> mapNodes = rootOverview ? overviewRoots : positioned;
-        String mapLabel = "导航 · " + (rootOverview ? overviewRoots.size() : positioned.size());
+        String mapLabel = PlayerText.tr("导航 · ") + (rootOverview ? overviewRoots.size() : positioned.size());
         graphics.drawString(font, clipped(font, mapLabel, mapWidth - 26),
                 mapX + 6, mapY + 5, TEXT, false);
         graphics.drawString(font, miniMapCollapsed ? "+" : "−", mapX + mapWidth - 14, mapY + 5, ACCENT, false);
@@ -1144,8 +1143,8 @@ public final class AeRecipeGraphCanvas {
 
     private void drawMiniMapTooltip(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
         List<String> lines = miniMapCollapsed || mouseY < miniMapY() + 17
-                ? List.of(miniMapCollapsed ? "点击展开导航图" : "点击标题收起导航图")
-                : List.of("点击或拖动：移动视口", "点击标题可收起导航图");
+                ? List.of(miniMapCollapsed ? PlayerText.tr("点击展开导航图") : PlayerText.tr("点击标题收起导航图"))
+                : List.of(PlayerText.tr("点击或拖动：移动视口"), PlayerText.tr("点击标题可收起导航图"));
         int tooltipWidth = lines.stream().mapToInt(font::width).max().orElse(80) + 12;
         int tooltipHeight = lines.size() * 10 + 8;
         int tooltipX = Math.clamp(mouseX + 12, x + 4, Math.max(x + 4, x + width - tooltipWidth - 4));
@@ -1208,23 +1207,23 @@ public final class AeRecipeGraphCanvas {
         int y = (int)Math.round(placed.y());
         int edge = stateColor(node.state());
         boolean multipleOutputs = node.recipe() != null && node.recipe().outputs().size() > 1;
-        String amount = node.material().constraint().startsWith("配方材料未识别:") ? "材料待识别"
-                : isInferredOutput(node.material()) ? "产物未确定" : quantity(node.material());
+        String amount = node.material().constraint().startsWith("配方材料未识别:") ? PlayerText.tr("材料待识别")
+                : isInferredOutput(node.material()) ? PlayerText.tr("产物未确定") : quantity(node.material());
         if (node.recipe() == null && graphDemands.getOrDefault(node.path(), List.of()).size() > 1) {
-            amount = "用量见各路需求";
+            amount = PlayerText.tr("用量见各路需求");
         }
-        String state = node.material().constraint().startsWith("配方材料未识别:") ? "查看配方定义"
-                : isInferredOutput(node.material()) ? "示意图标"
-                : isRepresentative(node.material()) || hasDisplayRepresentative(node.material()) ? "代表物品" : switch (node.state()) {
-            case RECIPE -> "制作 ×" + node.batches();
-            case RAW -> "原料";
-            case CYCLE -> "循环引用";
-            case LIMIT -> "展开上限";
-            case PROBABILISTIC -> "概率产物";
-            case UNKNOWN -> "未识别";
+        String state = node.material().constraint().startsWith("配方材料未识别:") ? PlayerText.tr("查看配方定义")
+                : isInferredOutput(node.material()) ? PlayerText.tr("示意图标")
+                : isRepresentative(node.material()) || hasDisplayRepresentative(node.material()) ? PlayerText.tr("代表物品") : switch (node.state()) {
+            case RECIPE -> PlayerText.tr("制作 ×") + node.batches();
+            case RAW -> PlayerText.tr("原料");
+            case CYCLE -> PlayerText.tr("循环引用");
+            case LIMIT -> PlayerText.tr("展开上限");
+            case PROBABILISTIC -> PlayerText.tr("概率产物");
+            case UNKNOWN -> PlayerText.tr("未识别");
         };
         int consumers = graphDemands.getOrDefault(node.path(), List.of()).size();
-        if (consumers > 1) state = "共用 · " + consumers + " 处";
+        if (consumers > 1) state = PlayerText.tr("共用 · ") + PlayerText.tr("%s 处", consumers);
         String extraOutputs = multipleOutputs ? "+" + (node.recipe().outputs().size() - 1) : "";
         String producer = node.producerIds().size() > 1
                 ? (node.selectedProducer() + 1) + "/" + node.producerIds().size() : "";
@@ -1259,9 +1258,9 @@ public final class AeRecipeGraphCanvas {
                 } catch (RuntimeException ignored) {
                     graphics.fill(x + 2, y + 3, x + 16, y + 16, 0xFF518AB8);
                 }
-            } else graphics.drawString(font, "液", x + 7, y + 8, 0xFF7DB9F1, false);
+            } else graphics.drawString(font, PlayerText.tr("液"), x + 7, y + 8, 0xFF7DB9F1, false);
         } else if (iconMaterial.kind() == Kind.CHEMICAL) {
-            graphics.drawString(font, "化", x + 4, y + 4, SECONDARY, false);
+            graphics.drawString(font, PlayerText.tr("化"), x + 4, y + 4, SECONDARY, false);
         } else {
             graphics.drawString(font, "?", x + 6, y + 5, TEXT, false);
         }
@@ -1399,7 +1398,7 @@ public final class AeRecipeGraphCanvas {
             return stack.getHoverName().getString();
         }
         if (material.tag()) return "#" + material.id();
-        if (!material.alternatives().isEmpty()) return "可替代原料";
+        if (!material.alternatives().isEmpty()) return PlayerText.tr("可替代原料");
         if (!stack.isEmpty()) return stack.getHoverName().getString();
         int separator = material.id().indexOf(':');
         return separator < 0 ? material.id() : material.id().substring(separator + 1);
@@ -1420,71 +1419,70 @@ public final class AeRecipeGraphCanvas {
             Material representative = RecipeDependencyModel.displayRepresentative(node.material());
             if (!representative.id().isBlank()) compact.add((node.material().tag() ? "#" : "") + representative.id());
             int consumers = graphDemands.getOrDefault(node.path(), List.of()).size();
-            if (node.material().constraint().startsWith("配方材料未识别:")) compact.add("材料条件尚未识别，按住 Shift 查看原始数据");
-            else if (isInferredOutput(node.material())) compact.add("图标来自配方材料，实际产物尚未确定");
-            else if (consumers > 1) compact.add("共用材料 · " + consumers + " 处引用，数量见详细信息");
-            else compact.add((allRootsMode && node.recipe() != null ? "单批产出 " : "需求 ") + quantity(node.material()));
-            compact.add(node.recipe() != null ? "右键查看配方 · 按住 Shift 展开详情" : "Alt+点击查用途 · 按住 Shift 展开详情");
+            if (node.material().constraint().startsWith("配方材料未识别:")) compact.add(PlayerText.tr("材料条件尚未识别，按住 Shift 查看原始数据"));
+            else if (isInferredOutput(node.material())) compact.add(PlayerText.tr("图标来自配方材料，实际产物尚未确定"));
+            else if (consumers > 1) compact.add(PlayerText.tr("共用材料 · %s 处引用，数量见详细信息", consumers));
+            else compact.add((allRootsMode && node.recipe() != null ? PlayerText.tr("单批产出 ") : PlayerText.tr("需求 ")) + quantity(node.material()));
+            compact.add(node.recipe() != null ? PlayerText.tr("右键查看配方 · 按住 Shift 展开详情") : PlayerText.tr("Alt+点击查用途 · 按住 Shift 展开详情"));
             drawTooltipLines(graphics, font, compact, node.recipe() != null, mouseX, mouseY, 6);
             return;
         }
         List<String> raw = new ArrayList<>();
         raw.add(displayName(node.material()));
         Material representative = RecipeDependencyModel.displayRepresentative(node.material());
-        raw.add(hasDisplayRepresentative(node.material()) ? "谓词代表物品 ID：" + representative.id()
-                : (node.material().tag() ? "标签 #" : "ID：") + node.material().id());
+        raw.add(hasDisplayRepresentative(node.material()) ? PlayerText.tr("谓词代表物品 ID：%s", representative.id()) : (node.material().tag() ? PlayerText.tr("标签 #") : "ID：") + node.material().id());
         if (isInferredOutput(node.material())) {
-            raw.add("尚未提取到固定产物；图标来自此配方中的材料，不代表实际产物。");
+            raw.add(PlayerText.tr("尚未提取到固定产物；图标来自此配方中的材料，不代表实际产物。"));
         } else if (isRepresentative(node.material())) {
-            raw.add("需求 " + quantity(node.material()));
-            raw.add("该物品是从复杂谓词中提取的代表图标，完整条件见下方。");
+            raw.add(PlayerText.tr("需求 %s", quantity(node.material())));
+            raw.add(PlayerText.tr("该物品是从复杂谓词中提取的代表图标，完整条件见下方。"));
         } else if (hasDisplayRepresentative(node.material())) {
-            raw.add("已从复杂材料数据中找到本整合包已注册的代表物品；原材料仍按未知条件处理。");
-        } else if (allRootsMode && node.recipe() != null) raw.add("单批产出 " + quantity(node.material()));
-        else if (graphDemands.getOrDefault(node.path(), List.of()).size() <= 1) raw.add("需求 " + quantity(node.material()));
+            raw.add(PlayerText.tr("已从复杂材料数据中找到本整合包已注册的代表物品；原材料仍按未知条件处理。"));
+        } else if (allRootsMode && node.recipe() != null) raw.add(PlayerText.tr("单批产出 %s", quantity(node.material())));
+        else if (graphDemands.getOrDefault(node.path(), List.of()).size() <= 1) raw.add(PlayerText.tr("需求 %s", quantity(node.material())));
         if (node.material().kind() == Kind.ITEM || node.material().kind() == Kind.FLUID) {
             // Keep the JEI shortcut near the top so it remains visible in long recipe tooltips.
-            raw.add("Alt+左键在 JEI 中查看材料用途");
+            raw.add(PlayerText.tr("Alt+左键在 JEI 中查看材料用途"));
         }
         if (node.recipe() != null && node.recipe().outputs().size() > 1) {
-            raw.add("此配方共有 " + node.recipe().outputs().size() + " 项产物：");
-            for (Material output : node.recipe().outputs()) raw.add("产物 " + output.label() + " " + quantity(output));
+            raw.add(PlayerText.tr("此配方共有 %s 项产物：", node.recipe().outputs().size()));
+            for (Material output : node.recipe().outputs()) raw.add(PlayerText.tr("产物 %s %s", output.label(), quantity(output)));
         }
         if (!node.material().alternatives().isEmpty()) {
-            raw.add("可替代项：" + node.material().alternatives().size() + "（图标轮换显示）");
+            raw.add(PlayerText.tr("可替代项：%s（图标轮换显示）", node.material().alternatives().size()));
             for (Material alternative : node.material().alternatives()) {
-                raw.add("可选：" + (alternative.tag() ? "#" : "") + alternative.id());
+                raw.add(PlayerText.tr("可选：%s%s", (alternative.tag() ? "#" : ""), alternative.id()));
             }
         }
-        if (!node.material().constraint().isEmpty()) raw.add("组件 / 条件约束：" + node.material().constraint());
+        if (!node.material().constraint().isEmpty()) raw.add(PlayerText.tr("组件 / 条件约束：%s", node.material().constraint()));
         if (node.recipe() != null) {
-            raw.add("配方：" + node.recipe().id());
-            raw.add("类型：" + node.recipe().type());
+            raw.add(PlayerText.tr("配方：%s", node.recipe().id()));
+            raw.add(PlayerText.tr("类型：%s", node.recipe().type()));
             if (!node.recipe().note().isBlank()) raw.add(node.recipe().note());
-            raw.add(connectionMode == ConnectionMode.FOCUS ? "单击固定焦点；右上角折叠；右键打开配方详情" : "左键展开/收起；右键打开配方详情");
-            raw.add("Ctrl+左键复制材料 ID；Ctrl+右键复制配方 ID");
-        } else raw.add("Ctrl+左键复制材料 ID");
-        if (node.producerIds().size() > 1) raw.add("点击右下角 " + (node.selectedProducer() + 1) + "/" + node.producerIds().size() + " 切换生产配方");
+            raw.add(connectionMode == ConnectionMode.FOCUS ? PlayerText.tr("单击固定焦点；右上角折叠；右键打开配方详情") : PlayerText.tr("左键展开/收起；右键打开配方详情"));
+            raw.add(PlayerText.tr("Ctrl+左键复制材料 ID；Ctrl+右键复制配方 ID"));
+        } else raw.add(PlayerText.tr("Ctrl+左键复制材料 ID"));
+        if (node.producerIds().size() > 1) raw.add(PlayerText.tr("点击右下角 %s/%s 切换生产配方", (node.selectedProducer() + 1), node.producerIds().size()));
         List<RecipeGraphLayout.Demand> demands = graphDemands.getOrDefault(node.path(), List.of());
         long secondary = outgoingEdges.getOrDefault(placed, List.of()).stream().filter(edge -> !edge.primary()).count();
-        if (secondary > 0) raw.add("包含 " + secondary + " 条共享依赖，悬停或单击查看连接。");
+        if (secondary > 0) raw.add(PlayerText.tr("包含 %s 条共享依赖，悬停或单击查看连接。", secondary));
         if (incomingEdges.getOrDefault(placed, List.of()).size() > 12
                 || outgoingEdges.getOrDefault(placed, List.of()).size() > 32) {
-            raw.add("引用较多，仅高亮附近连接；其余可在对应配方节点上查看。");
+            raw.add(PlayerText.tr("引用较多，仅高亮附近连接；其余可在对应配方节点上查看。"));
         }
         if (demands.size() > 1) {
-            raw.add("共享依赖：" + demands.size() + " 个配方引用；悬停显示相邻连接。");
-            if (allRootsMode) raw.add("以下为每个配方加工一批所需的数量：");
+            raw.add(PlayerText.tr("共享依赖：%s 个配方引用；悬停显示相邻连接。", demands.size()));
+            if (allRootsMode) raw.add(PlayerText.tr("以下为每个配方加工一批所需的数量："));
             for (RecipeGraphLayout.Demand demand : demands.stream().limit(12).toList()) {
                 Positioned consumer = graphNodes.get(demand.parent());
                 if (consumer != null) raw.add(displayName(consumer.node().material()) + " → " + quantity(demand.material()));
             }
-            if (demands.size() > 12) raw.add("其余 " + (demands.size() - 12) + " 个引用可在对应配方节点上查看。");
+            if (demands.size() > 12) raw.add(PlayerText.tr("其余 %s 个引用可在对应配方节点上查看。", (demands.size() - 12)));
         }
-        if (node.state() == State.RAW) raw.add("原料：没有在 KubeJS 修改中找到稳定生产配方");
-        if (node.state() == State.CYCLE) raw.add("循环依赖已停止展开");
-        if (node.state() == State.LIMIT) raw.add("已达展开预算；可选择此配方作为新根查看");
-        if (node.state() == State.PROBABILISTIC) raw.add("概率产物不能保证供给，不自动换算稳定批次");
+        if (node.state() == State.RAW) raw.add(PlayerText.tr("原料：没有在 KubeJS 修改中找到稳定生产配方"));
+        if (node.state() == State.CYCLE) raw.add(PlayerText.tr("循环依赖已停止展开"));
+        if (node.state() == State.LIMIT) raw.add(PlayerText.tr("已达展开预算；可选择此配方作为新根查看"));
+        if (node.state() == State.PROBABILISTIC) raw.add(PlayerText.tr("概率产物不能保证供给，不自动换算稳定批次"));
         drawTooltipLines(graphics, font, raw, node.recipe() != null, mouseX, mouseY,
                 Math.max(2, (height - 20) / 10));
     }
@@ -1509,7 +1507,7 @@ public final class AeRecipeGraphCanvas {
                 break;
             }
         }
-        if (truncated) lines.set(lines.size() - 1, hasRecipe ? "… 右键查看完整配方" : "… 按住 Shift 查看详情");
+        if (truncated) lines.set(lines.size() - 1, hasRecipe ? PlayerText.tr("… 右键查看完整配方") : PlayerText.tr("… 按住 Shift 查看详情"));
         int tooltipWidth = Math.min(maxWidth, lines.stream().mapToInt(font::width).max().orElse(60) + 12);
         int tooltipHeight = lines.size() * 10 + 10;
         int tooltipX = Math.clamp(mouseX + 12, x + 6, Math.max(x + 6, x + width - tooltipWidth - 6));
@@ -1586,20 +1584,20 @@ public final class AeRecipeGraphCanvas {
             if (button == 0) {
                 String materialId = copyMaterialId(selected.node().material());
                 Minecraft.getInstance().keyboardHandler.setClipboard(materialId);
-                message = "已复制材料 ID：" + materialId;
+                message =PlayerText.tr("已复制材料 ID：%s", materialId);
                 return true;
             }
             if (button == 1 && selected.node().recipe() != null) {
                 String recipeId = selected.node().recipe().id();
                 Minecraft.getInstance().keyboardHandler.setClipboard(recipeId);
-                message = "已复制配方 ID：" + recipeId;
+                message =PlayerText.tr("已复制配方 ID：%s", recipeId);
                 return true;
             }
         }
         if (selected != null && button == 0 && Screen.hasAltDown()) {
             Material material = RecipeDependencyModel.displayRepresentative(selected.node().material());
             if (material.kind() == Kind.ITEM || material.kind() == Kind.FLUID) openJeiUses.accept(material);
-            else message = "此节点不是可在 JEI 中查询的物品或流体。";
+            else message =PlayerText.tr("此节点不是可在 JEI 中查询的物品或流体。");
             return true;
         }
         if (selected != null && button == 0 && lowDetailOverview()) {
@@ -1626,7 +1624,7 @@ public final class AeRecipeGraphCanvas {
             } else if (connectionMode == ConnectionMode.FOCUS
                     && !(RecipeGraphView.collapseBounds(0, 0).contains(localX, localY) && !node.children().isEmpty())) {
                 pinnedFocusPath = node.path();
-                message = "已固定焦点；点击空白处取消，节点右上角可折叠。";
+                message =PlayerText.tr("已固定焦点；点击空白处取消，节点右上角可折叠。");
             } else if (!node.children().isEmpty()) {
                 if (!collapsed.remove(node.path())) collapsed.add(node.path());
                 rebuildLayout();
@@ -1685,14 +1683,14 @@ public final class AeRecipeGraphCanvas {
 
     private void selectConnectionMode(int index) {
         connectionMode = ConnectionMode.values()[Math.clamp(index, 0, ConnectionMode.values().length - 1)];
-        message = connectionModeText() + "；L 切换，悬停或单击节点可查看相关依赖。";
+        message =PlayerText.tr("%s；L 切换，悬停或单击节点可查看相关依赖。", connectionModeText());
     }
 
     private String connectionModeText() {
         return switch (connectionMode) {
-            case FOCUS -> "连线：聚焦";
-            case SPINE -> "连线：主线";
-            case ALL -> "连线：全部";
+            case FOCUS -> PlayerText.tr("连线：聚焦");
+            case SPINE -> PlayerText.tr("连线：主线");
+            case ALL -> PlayerText.tr("连线：全部");
         };
     }
 
@@ -1703,11 +1701,11 @@ public final class AeRecipeGraphCanvas {
     private void drawConnectionTooltip(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
         int index = RecipeGraphView.modeAt(x, y, mouseX, mouseY);
         String text = switch (index) {
-            case 0 -> "聚焦：仅显示当前节点的相邻依赖";
-            case 1 -> "主线：显示主要分支，悬停查看共享依赖";
+            case 0 -> PlayerText.tr("聚焦：仅显示当前节点的相邻依赖");
+            case 1 -> PlayerText.tr("主线：显示主要分支，悬停查看共享依赖");
             default -> showAllConnectionsAtCurrentZoom()
-                    ? "全部：显示所有连接；大型配方树放大后查看更清晰"
-                    : "全部：远景自动简化为主线；放大到 52% 后显示全部连接，悬停可查看共享原料";
+                    ? PlayerText.tr("全部：显示所有连接；大型配方树放大后查看更清晰")
+                    : PlayerText.tr("全部：远景自动简化为主线；放大到 52% 后显示全部连接，悬停可查看共享原料");
         };
         int tooltipWidth = Math.min(width - 12, font.width(text) + 12);
         int tooltipX = Math.min(x + 6, x + width - tooltipWidth - 6);

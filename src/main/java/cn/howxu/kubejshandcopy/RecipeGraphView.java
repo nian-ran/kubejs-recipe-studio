@@ -85,7 +85,7 @@ final class RecipeGraphView {
     }
 
     static void drawModes(GuiGraphics graphics, Font font, int x, int y, int selected, double mouseX, double mouseY) {
-        String[] labels = {"聚焦", "主线", "全部"};
+        String[] labels = {PlayerText.tr("聚焦"), PlayerText.tr("主线"), PlayerText.tr("全部")};
         for (int index = 0; index < labels.length; index++) {
             Bounds bounds = modeBounds(x, y, index);
             boolean active = selected == index;

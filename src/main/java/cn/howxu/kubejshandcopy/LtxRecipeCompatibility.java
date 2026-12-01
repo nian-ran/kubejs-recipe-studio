@@ -109,7 +109,7 @@ final class LtxRecipeCompatibility {
 
     static Limits limits(RecipeSnippetGenerator.Type type) {
         Limits limits = type == null ? null : TYPES.get(type);
-        if (limits == null) throw new IllegalArgumentException("不是 LTX Industries 配方类型。");
+        if (limits == null) throw new IllegalArgumentException(PlayerText.tr("不是 LTX Industries 配方类型。"));
         return limits;
     }
 
@@ -153,12 +153,12 @@ final class LtxRecipeCompatibility {
             HoveredIngredient value = request.input(index);
             if (value == null) continue;
             boolean fluid = spec.fluidIn().contains(index);
-            if (value.isFluid() != fluid) throw new IllegalArgumentException("物品/流体槽位不匹配。");
+            if (value.isFluid() != fluid) throw new IllegalArgumentException(PlayerText.tr("物品/流体槽位不匹配。"));
             // Input consume chances use the editor's separate input chance array so they never
             // collide with an output chance that happens to share the same slot number.
             double consumeChance = NativeRecipeJson.chance(request.consume(), index);
             if (!Double.isFinite(consumeChance) || consumeChance < 0 || consumeChance > 1) {
-                throw new IllegalArgumentException("输入消耗概率需要介于 0% 和 100% 之间。");
+                throw new IllegalArgumentException(PlayerText.tr("输入消耗概率需要介于 0% 和 100% 之间。"));
             }
             if (fluid) {
                 fluidIngredients.add(fluidIngredient(value, consumeChance));
@@ -181,16 +181,16 @@ final class LtxRecipeCompatibility {
             HoveredIngredient value = request.output(index);
             if (value == null) continue;
             boolean fluid = spec.fluidOut().contains(index);
-            if (value.isFluid() != fluid) throw new IllegalArgumentException("物品/流体槽位不匹配。");
+            if (value.isFluid() != fluid) throw new IllegalArgumentException(PlayerText.tr("物品/流体槽位不匹配。"));
             if (!fluid && value.isTag()) {
-                throw new IllegalArgumentException("配方产物必须是具体物品，不能使用物品标签。");
+                throw new IllegalArgumentException(PlayerText.tr("配方产物必须是具体物品，不能使用物品标签。"));
             }
             double chance = NativeRecipeJson.chance(request.chances(), index);
             if (!Double.isFinite(chance) || chance < 0 || chance > 1) {
-                throw new IllegalArgumentException("产出概率需要介于 0% 和 100% 之间。");
+                throw new IllegalArgumentException(PlayerText.tr("产出概率需要介于 0% 和 100% 之间。"));
             }
             if (!fluid && value.itemStack().getCount() > 99) {
-                throw new IllegalArgumentException("单个物品产物数量最多 99。");
+                throw new IllegalArgumentException(PlayerText.tr("单个物品产物数量最多 99。"));
             }
             JsonObject result = fluid ? request.fluid(value) : request.item(value);
             if (chance != 1) result.addProperty("chance", chance);
@@ -208,10 +208,10 @@ final class LtxRecipeCompatibility {
         }
         requireRange(itemOutputs, limits.minItemsOut(), limits.maxItemsOut(), "物品产物");
         if (fluidOutputs > limits.maxFluidsOut()) {
-            throw new IllegalArgumentException("此配方最多 " + limits.maxFluidsOut() + " 个流体产物。");
+            throw new IllegalArgumentException(PlayerText.tr("此配方最多 %s 个流体产物。", limits.maxFluidsOut()));
         }
         if (itemOutputs + fluidOutputs == 0) {
-            throw new IllegalArgumentException("请至少选择一个物品或流体产物。");
+            throw new IllegalArgumentException(PlayerText.tr("请至少选择一个物品或流体产物。"));
         }
 
         JsonObject json = new JsonObject();
@@ -240,13 +240,13 @@ final class LtxRecipeCompatibility {
         if (value >= minimum && value <= maximum) return;
         String expected = minimum == maximum ? Integer.toString(minimum)
                 : minimum == 0 ? "最多 " + maximum : minimum + " 到 " + maximum;
-        throw new IllegalArgumentException("此配方需要 " + expected + " 个" + label + "，当前为 " + value + " 个。");
+        throw new IllegalArgumentException(PlayerText.tr("此配方需要 %s 个%s，当前为 %s 个。", expected, label, value));
     }
 
     private static JsonObject itemIngredient(NativeRecipeJson.Request request, HoveredIngredient value,
                                              double consumeChance) {
         JsonElement encoded = request.ing(value);
-        if (!encoded.isJsonObject()) throw new IllegalArgumentException("此输入不能转换为 LTX 物品配方。");
+        if (!encoded.isJsonObject()) throw new IllegalArgumentException(PlayerText.tr("此输入不能转换为 LTX 物品配方。"));
         JsonObject json = encoded.getAsJsonObject().deepCopy();
         json.addProperty("count", Math.max(1, value.itemStack().getCount()));
         if (consumeChance != 1) json.addProperty("consume_chance", consumeChance);
@@ -255,7 +255,7 @@ final class LtxRecipeCompatibility {
 
     private static JsonObject fluidIngredient(HoveredIngredient value, double consumeChance) {
         if (!value.fluidStack().getComponentsPatch().isEmpty()) {
-            throw new IllegalArgumentException("LTX 流体输入只匹配流体类型，不能保留流体组件条件。");
+            throw new IllegalArgumentException(PlayerText.tr("LTX 流体输入只匹配流体类型，不能保留流体组件条件。"));
         }
         JsonObject json = new JsonObject();
         json.addProperty("fluid", BuiltInRegistries.FLUID.getKey(value.fluidStack().getFluid()).toString());
@@ -268,7 +268,7 @@ final class LtxRecipeCompatibility {
         String mode = raw.trim();
         if (!mode.contains(":")) mode = "ltxi:" + mode;
         if (ResourceLocation.tryParse(mode) == null) {
-            throw new IllegalArgumentException("配方模式需要是有效 ID，例如 ltxi:foliage。");
+            throw new IllegalArgumentException(PlayerText.tr("配方模式需要是有效 ID，例如 ltxi:foliage。"));
         }
         return mode;
     }

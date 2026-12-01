@@ -241,7 +241,7 @@ public final class RecipeCreatorOverlay {
     private static EditBox stageSearchBox;
     private static String cachedStageSearchQuery;
     private static List<Integer> cachedStageSearchResults;
-    private static String stageMessage = "本地自动保存已开启";
+    private static String stageMessage =PlayerText.tr("本地自动保存已开启");
     private static List<String> cachedStageLines;
     private static Font cachedStageFont;
     private static String status = "";
@@ -484,7 +484,7 @@ public final class RecipeCreatorOverlay {
             jeiRecipeSelectionAction = JeiRecipeSelectionAction.NONE;
             jeiSelectionScreenSeen = false;
             oldRecipeSelectionPrompt = "";
-            status = "已退出 JEI 配方选择。";
+            status =PlayerText.tr("已退出 JEI 配方选择。");
         }
 
         layout(screen);
@@ -535,7 +535,7 @@ public final class RecipeCreatorOverlay {
 
     public static void reportScriptReloadResult(String message, boolean success) {
         status = message;
-        stageMessage = success ? "脚本与配方重载成功 · 无报错" : "脚本重载完成，请查看错误提示";
+        stageMessage =success ? PlayerText.tr("脚本与配方重载成功 · 无报错") : PlayerText.tr("脚本重载完成，请查看错误提示");
         scriptReloadToastText = message;
         scriptReloadToastSuccess = success;
         scriptReloadToastExpiresAt = System.currentTimeMillis() + 5000L;
@@ -892,7 +892,7 @@ public final class RecipeCreatorOverlay {
             drawButton(graphics, font, downX, rowY + 1, 16, 18, "↓", mouseX, mouseY,
                     index + 1 < stagedRecipes.size());
             drawButton(graphics, font, restoreX, rowY + 1, 26, 18,
-                    canRestore ? "还" : "—", mouseX, mouseY, canRestore);
+                    canRestore ? PlayerText.tr("还") : "—", mouseX, mouseY, canRestore);
             drawButton(graphics, font, copyX, rowY + 1, 34, 18, tr("stage.copy"), mouseX, mouseY, false);
             drawButton(graphics, font, deleteX, rowY + 1, 16, 18, "×", mouseX, mouseY, false);
         }
@@ -929,7 +929,7 @@ public final class RecipeCreatorOverlay {
 
     private static void ensureStageSearch(Font font) {
         if (stageSearchBox != null) return;
-        stageSearchBox = new EditBox(font, 0, 0, 100, 18, Component.literal("搜索暂存配方"));
+        stageSearchBox = new EditBox(font, 0, 0, 100, 18, Component.literal(PlayerText.tr("搜索暂存配方")));
         stageSearchBox.setMaxLength(120);
         stageSearchBox.setBordered(false);
         stageSearchBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
@@ -946,7 +946,7 @@ public final class RecipeCreatorOverlay {
 
     private static void ensureTypeSearch(Font font) {
         if (typeSearchBox != null) return;
-        typeSearchBox = new EditBox(font, 0, 0, 100, 12, Component.literal("搜索配方类型"));
+        typeSearchBox = new EditBox(font, 0, 0, 100, 12, Component.literal(PlayerText.tr("搜索配方类型")));
         typeSearchBox.setMaxLength(80);
         typeSearchBox.setBordered(false);
         typeSearchBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
@@ -1000,7 +1000,7 @@ public final class RecipeCreatorOverlay {
         typeCursorIndex = 0;
         typeKeyboardNavigation = false;
         typeScroll = Mth.clamp(typeScroll, 0, maxTypeScroll());
-        status = collapse ? "已收起当前显示的全部配方分类。" : "已展开当前显示的全部配方分类。";
+        status =collapse ? PlayerText.tr("已收起当前显示的全部配方分类。") : PlayerText.tr("已展开当前显示的全部配方分类。");
     }
 
     private static void clearTypeSearchFocus() {
@@ -1130,7 +1130,7 @@ public final class RecipeCreatorOverlay {
         if (index < 0 || index >= stagedRecipes.size()) return;
         int target = index + Integer.signum(direction);
         if (target < 0 || target >= stagedRecipes.size()) {
-            stageMessage = direction < 0 ? "已在暂存列表顶部" : "已在暂存列表底部";
+            stageMessage =direction < 0 ? PlayerText.tr("已在暂存列表顶部") : PlayerText.tr("已在暂存列表底部");
             return;
         }
 
@@ -1160,8 +1160,8 @@ public final class RecipeCreatorOverlay {
         stageListCursor = Math.max(0, matches.indexOf(target));
         keepStageListCursorVisible(matches.size(), stageListVisibleRows());
         if (currentRecipePanel.isOpen()) currentRecipePanel.setStagedRecipes(recipeTreeStagedEntries());
-        stageMessage = "已将“" + title + "”" + (direction < 0 ? "上移" : "下移");
-        status = "暂存顺序已调整；复制或插入脚本时会按此顺序输出。";
+        stageMessage =PlayerText.tr("已将“%s”%s", title, (direction < 0 ? PlayerText.tr("上移") : PlayerText.tr("下移")));
+        status =PlayerText.tr("暂存顺序已调整；复制或插入脚本时会按此顺序输出。");
         saveStagedState();
     }
 
@@ -1398,7 +1398,7 @@ public final class RecipeCreatorOverlay {
         if (inside(mouseX, mouseY, x + 10, top + 65, stageWidth() - 20, 22)) {
             includeEventWrapper = !includeEventWrapper;
             cachedStageLines = null;
-            stageMessage = includeEventWrapper ? "复制时包含事件外壳" : "复制时仅输出配方语句";
+            stageMessage =includeEventWrapper ? PlayerText.tr("复制时包含事件外壳") : PlayerText.tr("复制时仅输出配方语句");
             stageScroll = 0;
             saveStagedState();
             return;
@@ -1478,7 +1478,7 @@ public final class RecipeCreatorOverlay {
         }
         if (inside(mouseX, mouseY, stageActionX(1), top + panelHeight - 42, stageActionWidth(), 22)) {
             if (stagedRecipes.isEmpty()) {
-                stageMessage = "暂存区为空";
+                stageMessage =PlayerText.tr("暂存区为空");
                 stageRemoveMode = false;
                 clearStageSearchFocus();
             } else {
@@ -1486,9 +1486,7 @@ public final class RecipeCreatorOverlay {
                 stageRemoveScroll = 0;
                 stageListCursor = 0;
                 clearStageSearchFocus();
-                stageMessage = stageRemoveMode
-                        ? "Ctrl+F搜索 · ↑↓选择 · Alt+↑↓排序 · Enter复制 · R还原 · Shift+R新建副本 · Del删除 · Esc退出"
-                        : "已退出单条管理";
+                stageMessage =stageRemoveMode ? PlayerText.tr("Ctrl+F搜索 · ↑↓选择 · Alt+↑↓排序 · Enter复制 · R还原 · Shift+R新建副本 · Del删除 · Esc退出") : PlayerText.tr("已退出单条管理");
             }
             return;
         }
@@ -1512,7 +1510,7 @@ public final class RecipeCreatorOverlay {
             stageScroll = 0;
             stageRemoveScroll = 0;
             if (currentRecipePanel.isOpen()) currentRecipePanel.setStagedRecipes(recipeTreeStagedEntries());
-            stageMessage = "暂存区已清空";
+            stageMessage =PlayerText.tr("暂存区已清空");
             saveStagedState();
         }
     }
@@ -1525,8 +1523,8 @@ public final class RecipeCreatorOverlay {
         String title = stagedRecipeIds.get(index).isBlank()
                 ? stagedRecipeTypes.get(index).label() + " #" + (index + 1)
                 : stagedRecipeIds.get(index);
-        stageMessage = "已复制“" + title + "”";
-        status = "已复制单条暂存配方。";
+        stageMessage =PlayerText.tr("已复制“%s”", title);
+        status =PlayerText.tr("已复制单条暂存配方。");
         if (minecraft.player != null) {
             minecraft.player.displayClientMessage(
                     Component.translatable("screen.kubejs_hand_copy.recipe_copied"), true);
@@ -1536,14 +1534,14 @@ public final class RecipeCreatorOverlay {
     private static void copyFilteredStagedRecipes() {
         List<String> selectedRecipes = filteredStagedRecipes();
         if (selectedRecipes.isEmpty()) {
-            stageMessage = stagedRecipes.isEmpty() ? "请先生成配方" : "当前类型没有暂存配方";
+            stageMessage =stagedRecipes.isEmpty() ? PlayerText.tr("请先生成配方") : PlayerText.tr("当前类型没有暂存配方");
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.keyboardHandler.setClipboard(
                 RecipeSnippetGenerator.wrapFragments(selectedRecipes, includeEventWrapper));
-        stageMessage = stagedCopyFilter == null ? "已复制全部暂存配方" : "已复制当前配方类型";
-        status = stagedCopyFilter == null ? "已复制暂存区中的全部配方。" : "已复制筛选类型中的配方。";
+        stageMessage =stagedCopyFilter == null ? PlayerText.tr("已复制全部暂存配方") : PlayerText.tr("已复制当前配方类型");
+        status =stagedCopyFilter == null ? PlayerText.tr("已复制暂存区中的全部配方。") : PlayerText.tr("已复制筛选类型中的配方。");
         if (minecraft.player != null) {
             minecraft.player.displayClientMessage(Component.translatable("screen.kubejs_hand_copy.recipe_copied"), true);
         }
@@ -1551,7 +1549,7 @@ public final class RecipeCreatorOverlay {
 
     private static void organizeStagedCode() {
         if (stagedRecipes.isEmpty()) {
-            stageMessage = "暂存区为空";
+            stageMessage =PlayerText.tr("暂存区为空");
             return;
         }
         organizeStageOutput = !organizeStageOutput;
@@ -1559,14 +1557,12 @@ public final class RecipeCreatorOverlay {
         stageScroll = 0;
         stageRemoveMode = false;
         clearStageSearchFocus();
-        stageMessage = organizeStageOutput ? "已开启代码整理" : "已恢复暂存顺序";
+        stageMessage =organizeStageOutput ? PlayerText.tr("已开启代码整理") : PlayerText.tr("已恢复暂存顺序");
         if (organizeStageOutput) {
             RecipeCodeOrganizer.Result result = RecipeCodeOrganizer.organize(selectedStagedEntries());
-            status = "参与整理：" + result.organizedRecipes() + " 条新增配方和 "
-                    + result.groupedRemovals() + " 条移除语句。"
-                    + (result.skippedSegments() > 0 ? "部分有顺序依赖的代码保持原顺序。" : "");
+            status =PlayerText.tr("参与整理：%s 条新增配方和 %s 条移除语句。%s", result.organizedRecipes(), result.groupedRemovals(), (result.skippedSegments() > 0 ? PlayerText.tr("部分有顺序依赖的代码保持原顺序。") : ""));
         } else {
-            status = "预览、复制和插入将使用原暂存顺序。";
+            status =PlayerText.tr("预览、复制和插入将使用原暂存顺序。");
         }
         saveStagedState();
     }
@@ -1584,7 +1580,7 @@ public final class RecipeCreatorOverlay {
                 : Minecraft.getInstance().getConnection() != null
                 ? Minecraft.getInstance().getConnection().registryAccess() : null;
         if (registryAccess == null) {
-            stageMessage = "当前没有可用的物品注册表，无法还原";
+            stageMessage =PlayerText.tr("当前没有可用的物品注册表，无法还原");
             return;
         }
         if (draft == null) {
@@ -1595,26 +1591,20 @@ public final class RecipeCreatorOverlay {
                 draft = RecipeEditorDraftRecovery.recover(stagedType, stagedOriginalRecipeTypes.get(index),
                         stagedRecipeIds.get(index), definition, stagedRecipes.get(index), registryAccess);
             } catch (RuntimeException exception) {
-                stageMessage = "恢复失败：" + (exception.getMessage() == null
-                        ? exception.getClass().getSimpleName() : exception.getMessage());
+                stageMessage =PlayerText.tr("恢复失败：%s", (exception.getMessage() == null
+                        ? exception.getClass().getSimpleName() : exception.getMessage()));
                 return;
             }
             if (draft == null) {
-                stageMessage = "无法从此暂存配方恢复编辑数据";
+                stageMessage =PlayerText.tr("无法从此暂存配方恢复编辑数据");
                 return;
             }
             stagedEditorDrafts.set(index, draft);
             saveStagedState();
         }
         if (!applyEditorDraft(draft, registryAccess, asNewRecipe, index)) return;
-        stageMessage = asNewRecipe ? "已从暂存配方新建副本；原配方保留，可修改后生成"
-                : restoringExistingRecipe
-                ? "已还原可识别内容；请检查条件和参数后再生成"
-                : "已还原到左侧加工区；再次生成会更新这条暂存配方";
-        status = asNewRecipe ? "已载入暂存配方副本；请修改 ID 或材料后生成新配方。"
-                : restoringExistingRecipe
-                ? "配方已载入编辑器；复合条件可能需要手动补回，请核对完整 JSON 后再生成。"
-                : "配方草稿已还原，可以继续修改输入、输出和参数。";
+        stageMessage =asNewRecipe ? PlayerText.tr("已从暂存配方新建副本；原配方保留，可修改后生成") : restoringExistingRecipe ? PlayerText.tr("已还原可识别内容；请检查条件和参数后再生成") : PlayerText.tr("已还原到左侧加工区；再次生成会更新这条暂存配方");
+        status =asNewRecipe ? PlayerText.tr("已载入暂存配方副本；请修改 ID 或材料后生成新配方。") : restoringExistingRecipe ? PlayerText.tr("配方已载入编辑器；复合条件可能需要手动补回，请核对完整 JSON 后再生成。") : PlayerText.tr("配方草稿已还原，可以继续修改输入、输出和参数。");
         markEditorDraftDirty();
     }
 
@@ -1623,7 +1613,7 @@ public final class RecipeCreatorOverlay {
         try {
             type = RecipeSnippetGenerator.Type.valueOf(draft.type());
         } catch (IllegalArgumentException exception) {
-            stageMessage = "配方类型无效，无法还原";
+            stageMessage =PlayerText.tr("配方类型无效，无法还原");
             return false;
         }
 
@@ -1731,7 +1721,7 @@ public final class RecipeCreatorOverlay {
         } else if (!stagedRecipes.isEmpty()) {
             removeStagedRecipe(stagedRecipes.size() - 1);
         } else {
-            stageMessage = "暂存区为空";
+            stageMessage =PlayerText.tr("暂存区为空");
         }
     }
 
@@ -1761,7 +1751,7 @@ public final class RecipeCreatorOverlay {
             clearStageSearchFocus();
         }
         if (currentRecipePanel.isOpen()) currentRecipePanel.setStagedRecipes(recipeTreeStagedEntries());
-        stageMessage = "已移除“" + title + "”";
+        stageMessage =PlayerText.tr("已移除“%s”", title);
         saveStagedState();
     }
 
@@ -1769,7 +1759,7 @@ public final class RecipeCreatorOverlay {
         RecipeStageStore.Entry entry = lastRemovedStageEntry;
         if (entry == null) return;
         if (!entry.recipeId().isBlank() && stagedRecipeIds.contains(entry.recipeId())) {
-            stageMessage = "相同配方 ID 已暂存，无法还原";
+            stageMessage =PlayerText.tr("相同配方 ID 已暂存，无法还原");
             return;
         }
 
@@ -1777,7 +1767,7 @@ public final class RecipeCreatorOverlay {
         try {
             type = RecipeSnippetGenerator.Type.valueOf(entry.type());
         } catch (IllegalArgumentException exception) {
-            stageMessage = "配方类型无效，无法还原";
+            stageMessage =PlayerText.tr("配方类型无效，无法还原");
             lastRemovedStageEntry = null;
             lastRemovedStageIndex = -1;
             return;
@@ -1799,7 +1789,7 @@ public final class RecipeCreatorOverlay {
         stageScroll = 0;
         stageRemoveScroll = 0;
         if (currentRecipePanel.isOpen()) currentRecipePanel.setStagedRecipes(recipeTreeStagedEntries());
-        stageMessage = "已还原删除的配方";
+        stageMessage =PlayerText.tr("已还原删除的配方");
         saveStagedState();
     }
 
@@ -1823,8 +1813,8 @@ public final class RecipeCreatorOverlay {
             Path recipeFile = scriptInsertPanel.targetPath();
             Files.createDirectories(recipeFile.getParent());
             if (Files.notExists(recipeFile)) {
-                String template = "// 配方编辑器生成的 KubeJS 配方放在此文件中。\n"
-                        + "// 暂存区复制完整代码后可直接粘贴；关闭 ServerEvents 外壳时，请粘贴到已有的 recipes 事件内部。\n";
+                String template = PlayerText.tr("// 配方编辑器生成的 KubeJS 配方放在此文件中。\n")
+                        + PlayerText.tr("// 暂存区复制完整代码后可直接粘贴；关闭 ServerEvents 外壳时，请粘贴到已有的 recipes 事件内部。\n");
                 try {
                     Files.writeString(recipeFile, template, StandardCharsets.UTF_8,
                             StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
@@ -1834,7 +1824,7 @@ public final class RecipeCreatorOverlay {
             }
             if (scriptInsertPanel.isOpen()) scriptInsertPanel.open();
             Util.getPlatform().openFile(recipeFile.toFile());
-            stageMessage = "已打开脚本：" + recipeFile.getFileName();
+            stageMessage =PlayerText.tr("已打开脚本：%s", recipeFile.getFileName());
         } catch (Exception exception) {
             String detail = exception.getMessage() == null
                     ? exception.getClass().getSimpleName() : exception.getMessage();
@@ -3281,14 +3271,14 @@ public final class RecipeCreatorOverlay {
                     clearMultiSlotSelection();
                     choosingSequenceDefaultItem = false;
                     markEditorDraftDirty();
-                    status = "过渡物品已选择：" + selected.getHoverName().getString() + "。";
+                    status =PlayerText.tr("过渡物品已选择：%s。", selected.getHoverName().getString());
                     return true;
                 }
             }
         }
         if (button == 1 || !inside(mouseX, mouseY, x, y, 280, 130)) {
             choosingSequenceDefaultItem = false;
-            status = "已取消选择过渡物品。";
+            status =PlayerText.tr("已取消选择过渡物品。");
         }
         return true;
     }
@@ -3300,7 +3290,7 @@ public final class RecipeCreatorOverlay {
         if (sequenceItemNameBox.getValue().isBlank()) sequenceItemNameBox.setValue(defaultSequenceItemName());
         sequenceItemIdBox.setFocused(true);
         sequenceItemNameBox.setFocused(false);
-        status = "填写物品 ID 后注册；注册物品将在下次重启游戏后出现在 JEI。";
+        status =PlayerText.tr("填写物品 ID 后注册；注册物品将在下次重启游戏后出现在 JEI。");
     }
 
     private static String defaultSequenceItemId() {
@@ -3383,7 +3373,7 @@ public final class RecipeCreatorOverlay {
         if (button == 1 || !inside(mouseX, mouseY, x, y, 336, 158)) {
             registeringSequenceItem = false;
             clearSequenceItemRegistrationFocus();
-            status = "已取消注册过渡物品。";
+            status =PlayerText.tr("已取消注册过渡物品。");
             return true;
         }
         ensureSequenceItemRegistrationBoxes(Minecraft.getInstance().font);
@@ -3407,20 +3397,18 @@ public final class RecipeCreatorOverlay {
                 Minecraft.getInstance().keyboardHandler.setClipboard(registration.id());
                 registeringSequenceItem = false;
                 clearSequenceItemRegistrationFocus();
-                status = registration.alreadyPresent()
-                        ? "注册脚本已有 " + registration.id() + "；ID 已复制。重启后可从 JEI 选择。"
-                        : "已注册 " + registration.id() + "；ID 已复制。请重启游戏后从 JEI 选择。";
-                stageMessage = "启动脚本已写入 " + registration.file().getFileName();
+                status =registration.alreadyPresent() ? PlayerText.tr("注册脚本已有 %s；ID 已复制。重启后可从 JEI 选择。", registration.id()) : PlayerText.tr("已注册 %s；ID 已复制。请重启游戏后从 JEI 选择。", registration.id());
+                stageMessage =PlayerText.tr("启动脚本已写入 %s", registration.file().getFileName());
             } catch (IOException | IllegalArgumentException exception) {
-                status = "注册物品失败：" + (exception.getMessage() == null
-                        ? exception.getClass().getSimpleName() : exception.getMessage());
+                status =PlayerText.tr("注册物品失败：%s", (exception.getMessage() == null
+                        ? exception.getClass().getSimpleName() : exception.getMessage()));
             }
             return true;
         }
         if (inside(mouseX, mouseY, x + 192, y + 122, 68, 22)) {
             registeringSequenceItem = false;
             clearSequenceItemRegistrationFocus();
-            status = "已取消注册过渡物品。";
+            status =PlayerText.tr("已取消注册过渡物品。");
             return true;
         }
         return true;
@@ -3705,7 +3693,7 @@ public final class RecipeCreatorOverlay {
                 clearInputTagPicker();
                 clearRecipeInputFocus();
                 pickingInput = pickingOutput = pickingAssemblyStep = pickingLycheePredicate = -1;
-                status = "返回类型列表；已填内容会保留。";
+                status =PlayerText.tr("返回类型列表；已填内容会保留。");
             }
             return true;
         }
@@ -3775,7 +3763,7 @@ public final class RecipeCreatorOverlay {
                             Minecraft.getInstance().gameDirectory.toPath(), favoritesOnly);
                     RecipeTypeViewConfig.saveCollapsedGroups(
                             Minecraft.getInstance().gameDirectory.toPath(), collapsedTypeGroups);
-                    status = favoritesOnly ? "现在只显示已收藏的配方类型。" : "现在显示全部配方类型。";
+                    status =favoritesOnly ? PlayerText.tr("现在只显示已收藏的配方类型。") : PlayerText.tr("现在显示全部配方类型。");
                 }
                 clearTypeSearchFocus();
                 return true;
@@ -3822,8 +3810,7 @@ public final class RecipeCreatorOverlay {
                 if (button == 0) {
                     disableOldRecipe = !disableOldRecipe;
                     markEditorDraftDirty();
-                    status = disableOldRecipe ? "启用旧配方禁用；请选择 JEI 中要移除的具体配方。"
-                            : "旧配方禁用已关闭；已选 ID 暂时保留。";
+                    status =disableOldRecipe ? PlayerText.tr("启用旧配方禁用；请选择 JEI 中要移除的具体配方。") : PlayerText.tr("旧配方禁用已关闭；已选 ID 暂时保留。");
                 }
                 return true;
             }
@@ -3838,7 +3825,7 @@ public final class RecipeCreatorOverlay {
                     oldRecipeIdsToRemove.clear();
                     oldRecipeTargetItemId = "";
                     markEditorDraftDirty();
-                    status = "已清空选择的旧配方 ID。";
+                    status =PlayerText.tr("已清空选择的旧配方 ID。");
                 }
                 return true;
             }
@@ -3875,7 +3862,7 @@ public final class RecipeCreatorOverlay {
             if (button == 0) {
                 eidolonFields[2] = Boolean.toString(!Boolean.parseBoolean(eidolonFields[2]));
                 markEditorDraftDirty();
-                status = "是否保留试剂 NBT：" + (Boolean.parseBoolean(eidolonFields[2]) ? "开启" : "关闭");
+                status =PlayerText.tr("是否保留试剂 NBT：%s", (Boolean.parseBoolean(eidolonFields[2]) ? PlayerText.tr("开启") : PlayerText.tr("关闭")));
             }
             return true;
         }
@@ -3899,9 +3886,7 @@ public final class RecipeCreatorOverlay {
             if (pneumaticKindField == 23 && outputs[0] != null && outputs[0].isFluid() != Boolean.parseBoolean(ieFields[23])) {
                 outputs[0] = null;
             }
-            status = type == RecipeSnippetGenerator.Type.PNEUMATIC_AMADRON
-                    ? "阿玛德隆交易槽类型已切换；需要时请重新从 JEI 选择。"
-                    : "热框冷却输入类型已切换；需要时请重新从 JEI 选择。";
+            status =type == RecipeSnippetGenerator.Type.PNEUMATIC_AMADRON ? PlayerText.tr("阿玛德隆交易槽类型已切换；需要时请重新从 JEI 选择。") : PlayerText.tr("热框冷却输入类型已切换；需要时请重新从 JEI 选择。");
             return true;
         }
         int lycheePredicate = lycheePredicateButtonAt(mouseX, mouseY);
@@ -3924,7 +3909,7 @@ public final class RecipeCreatorOverlay {
         if ((supportsFluids() || DieselRecipeCompatibility.supports(type) && DieselRecipeCompatibility.heat(type)) && inside(mouseX, mouseY, left + formWidth() - 150, top + 235, 132, 23)) {
             heatLevel = (heatLevel + 1) % 3;
             markEditorDraftDirty();
-            status = "加热条件：" + heatConditionLabel();
+            status =PlayerText.tr("加热条件：%s", heatConditionLabel());
             return true;
         }
 
@@ -3948,14 +3933,14 @@ public final class RecipeCreatorOverlay {
                         if (isMIMachineType() || LtxRecipeCompatibility.supports(type)) miInputChances[index] = 1.0;
                         if (RecipeSnippetGenerator.ieInputChance(type, index)) outputChances[index] = 1.0;
                         markEditorDraftDirty();
-                        status = "输入槽已清空。";
+                        status =PlayerText.tr("输入槽已清空。");
                     } else if (Screen.hasShiftDown()) {
                         toggleMultiSlotSelection(false, index);
                     } else {
                         clearMultiSlotSelection();
                         pickingInput = index;
                         pickingOutput = -1;
-                        status = isFluidSlot(false, index) ? "现在点击 JEI 中的输入流体。" : "现在点击 JEI 中的输入物品。";
+                        status =isFluidSlot(false, index) ? PlayerText.tr("现在点击 JEI 中的输入流体。") : PlayerText.tr("现在点击 JEI 中的输入物品。");
                     }
                     return true;
                 }
@@ -3970,14 +3955,14 @@ public final class RecipeCreatorOverlay {
                         multiSelectedOutputs.remove(index);
                         outputChances[index] = 1.0;
                         markEditorDraftDirty();
-                        status = "输出槽已清空。";
+                        status =PlayerText.tr("输出槽已清空。");
                     } else if (Screen.hasShiftDown()) {
                         toggleMultiSlotSelection(true, index);
                     } else {
                         clearMultiSlotSelection();
                         pickingOutput = index;
                         pickingInput = -1;
-                        status = isFluidSlot(true, index) ? "现在点击 JEI 中的输出流体。" : "现在点击 JEI 中的输出物品。";
+                        status =isFluidSlot(true, index) ? PlayerText.tr("现在点击 JEI 中的输出流体。") : PlayerText.tr("现在点击 JEI 中的输出物品。");
                     }
                     return true;
                 }
@@ -3991,14 +3976,14 @@ public final class RecipeCreatorOverlay {
                     jeiRecipeSelectionAction = JeiRecipeSelectionAction.NONE;
                     jeiSelectionScreenSeen = false;
                     oldRecipeSelectionPrompt = "";
-                    status = "已取消 JEI 配方选择。";
+                    status =PlayerText.tr("已取消 JEI 配方选择。");
                 } else {
                     startJeiRecipeSelection(requested);
                 }
                 return true;
             }
             if (type == RecipeSnippetGenerator.Type.EXISTING) {
-                status = "请在脚本插入页的“管理代码块”中编辑已写入的配方。";
+                status =PlayerText.tr("请在脚本插入页的“管理代码块”中编辑已写入的配方。");
                 return true;
             }
             stageRecipe();
@@ -4027,12 +4012,12 @@ public final class RecipeCreatorOverlay {
         if (inside(mouseX, mouseY, addX, top + 198, 62, 22)) {
             if (button == 0) {
                 if (assemblySteps.size() >= MAX_ASSEMBLY_STEPS) {
-                    status = "组装步骤最多添加 " + MAX_ASSEMBLY_STEPS + " 步。";
+                    status =PlayerText.tr("组装步骤最多添加 %s 步。", MAX_ASSEMBLY_STEPS);
                 } else {
                     assemblySteps.add(new SequencedAssemblyStep());
                     assemblyStepScroll = Math.max(0, assemblySteps.size() - VISIBLE_ASSEMBLY_STEPS);
                     markEditorDraftDirty();
-                    status = "已添加组装步骤；点击步骤类型切换操作。";
+                    status =PlayerText.tr("已添加组装步骤；点击步骤类型切换操作。");
                 }
             }
             return true;
@@ -4056,7 +4041,7 @@ public final class RecipeCreatorOverlay {
             if (button == 0 || button == 1) {
                 step.operation(step.operation().next(button == 1 ? -1 : 1));
                 markEditorDraftDirty();
-                status = "步骤类型已切换为“" + step.operation().label() + "”；原步骤输入已清除。";
+                status =PlayerText.tr("步骤类型已切换为“%s”；原步骤输入已清除。", step.operation().label());
             }
             return true;
         }
@@ -4080,7 +4065,7 @@ public final class RecipeCreatorOverlay {
                 assemblyStepScroll = Mth.clamp(assemblyStepScroll, 0,
                         Math.max(0, assemblySteps.size() - VISIBLE_ASSEMBLY_STEPS));
                 markEditorDraftDirty();
-                status = "已删除组装步骤。";
+                status =PlayerText.tr("已删除组装步骤。");
             }
             return true;
         }
@@ -4090,13 +4075,12 @@ public final class RecipeCreatorOverlay {
                 step.ingredient(null);
                 if (pickingAssemblyStep == index) pickingAssemblyStep = -1;
                 markEditorDraftDirty();
-                status = "步骤输入已清空。";
+                status =PlayerText.tr("步骤输入已清空。");
             } else if (button == 0) {
                 pickingAssemblyStep = index;
                 pickingInput = -1;
                 pickingOutput = -1;
-                status = step.operation().fluidRequired()
-                        ? "现在点击 JEI 中的输入流体。" : "现在点击 JEI 中的输入物品。";
+                status =step.operation().fluidRequired() ? PlayerText.tr("现在点击 JEI 中的输入流体。") : PlayerText.tr("现在点击 JEI 中的输入物品。");
             }
             return true;
         }
@@ -4106,7 +4090,7 @@ public final class RecipeCreatorOverlay {
     private static void moveAssemblyStep(int index, int direction) {
         int target = index + direction;
         if (target < 0 || target >= assemblySteps.size()) {
-            status = target < 0 ? "此步骤已经在最前面。" : "此步骤已经在最后面。";
+            status =target < 0 ? PlayerText.tr("此步骤已经在最前面。") : PlayerText.tr("此步骤已经在最后面。");
             return;
         }
         SequencedAssemblyStep moved = assemblySteps.remove(index);
@@ -4114,12 +4098,12 @@ public final class RecipeCreatorOverlay {
         if (pickingAssemblyStep == index) pickingAssemblyStep = target;
         else if (pickingAssemblyStep == target) pickingAssemblyStep = index;
         markEditorDraftDirty();
-        status = "组装步骤已" + (direction < 0 ? "上移" : "下移") + "。";
+        status =PlayerText.tr("组装步骤已%s。", (direction < 0 ? PlayerText.tr("上移") : PlayerText.tr("下移")));
     }
 
     private static void duplicateAssemblyStep(int index) {
         if (assemblySteps.size() >= MAX_ASSEMBLY_STEPS) {
-            status = "组装步骤最多添加 " + MAX_ASSEMBLY_STEPS + " 步。";
+            status =PlayerText.tr("组装步骤最多添加 %s 步。", MAX_ASSEMBLY_STEPS);
             return;
         }
         SequencedAssemblyStep source = assemblySteps.get(index);
@@ -4138,7 +4122,7 @@ public final class RecipeCreatorOverlay {
             assemblyStepScroll = insertIndex - VISIBLE_ASSEMBLY_STEPS + 1;
         }
         markEditorDraftDirty();
-        status = "已复制步骤及其输入，并插入到下一行。";
+        status =PlayerText.tr("已复制步骤及其输入，并插入到下一行。");
     }
 
     private static boolean clickTypeGroupHeader(double mouseX, double mouseY) {
@@ -4156,9 +4140,7 @@ public final class RecipeCreatorOverlay {
             typeCursorIndex = 0;
             typeKeyboardNavigation = false;
             typeScroll = Mth.clamp(typeScroll, 0, maxTypeScroll());
-            status = collapsedTypeGroups.contains(group.key())
-                    ? "已收起“" + typeGroupTitle(group.key()) + "”配方分类。"
-                    : "已展开“" + typeGroupTitle(group.key()) + "”配方分类。";
+            status =collapsedTypeGroups.contains(group.key()) ? PlayerText.tr("已收起“%s”配方分类。", typeGroupTitle(group.key())) : PlayerText.tr("已展开“%s”配方分类。", typeGroupTitle(group.key()));
             return true;
         }
         return false;
@@ -4241,7 +4223,7 @@ public final class RecipeCreatorOverlay {
         stageRemoveScroll = 0;
         stageListCursor = 0;
         if (currentRecipePanel.isOpen()) currentRecipePanel.setStagedRecipes(List.of());
-        stageMessage = "代码已插入脚本，暂存区已清空";
+        stageMessage =PlayerText.tr("代码已插入脚本，暂存区已清空");
         saveStagedState();
     }
 
@@ -4287,16 +4269,14 @@ public final class RecipeCreatorOverlay {
             cachedStageLines = null;
             stageScroll = 0;
             if (lastRemovedStageEntry != null) {
-                stageMessage = "已恢复暂存；上次删除可还原";
+                stageMessage =PlayerText.tr("已恢复暂存；上次删除可还原");
             } else if (!stagedRecipes.isEmpty()) {
-                stageMessage = unknownTypes == 0
-                        ? "已从本地恢复 " + stagedRecipes.size() + " 条配方"
-                        : "已恢复配方；" + unknownTypes + " 个旧类型以通用类型保留";
+                stageMessage =unknownTypes == 0 ? PlayerText.tr("已从本地恢复 %s 条配方", stagedRecipes.size()) : PlayerText.tr("已恢复配方；%s 个旧类型以通用类型保留", unknownTypes);
             }
         } catch (IOException | RuntimeException exception) {
-            stageMessage = "本地暂存读取失败；文件仍保留";
-            status = "暂存恢复失败：" + (exception.getMessage() == null
-                    ? exception.getClass().getSimpleName() : exception.getMessage());
+            stageMessage =PlayerText.tr("本地暂存读取失败；文件仍保留");
+            status =PlayerText.tr("暂存恢复失败：%s", (exception.getMessage() == null
+                    ? exception.getClass().getSimpleName() : exception.getMessage()));
         }
     }
 
@@ -4313,8 +4293,8 @@ public final class RecipeCreatorOverlay {
                     editorDraftSaved = true;
                 } catch (RuntimeException exception) {
                     editorDraftSaveAt = Util.getMillis() + 5000L;
-                    status = "未完成配方草稿无法保存：" + (exception.getMessage() == null
-                            ? exception.getClass().getSimpleName() : exception.getMessage());
+                    status =PlayerText.tr("未完成配方草稿无法保存：%s", (exception.getMessage() == null
+                            ? exception.getClass().getSimpleName() : exception.getMessage()));
                 }
             } else {
                 editorDraftSaveAt = Util.getMillis() + 2000L;
@@ -4336,9 +4316,9 @@ public final class RecipeCreatorOverlay {
             if (editorDraftSaved) editorDraftDirty = false;
             if (!stageMessage.contains("· 自动保存")) stageMessage += " · 自动保存";
         } catch (IOException | RuntimeException exception) {
-            stageMessage = "暂存已更新，但本地保存失败";
-            status = "暂存保存失败：" + (exception.getMessage() == null
-                    ? exception.getClass().getSimpleName() : exception.getMessage());
+            stageMessage =PlayerText.tr("暂存已更新，但本地保存失败");
+            status =PlayerText.tr("暂存保存失败：%s", (exception.getMessage() == null
+                    ? exception.getClass().getSimpleName() : exception.getMessage()));
             if (editorDraftDirty) editorDraftSaveAt = Util.getMillis() + 5000L;
         }
     }
@@ -4368,7 +4348,7 @@ public final class RecipeCreatorOverlay {
         List<RecipeSnippetGenerator.Type> available = stagedRecipeTypes.stream().distinct().toList();
         if (available.isEmpty()) {
             stagedCopyFilter = null;
-            stageMessage = "暂存区为空";
+            stageMessage =PlayerText.tr("暂存区为空");
             return;
         }
         int current = stagedCopyFilter == null ? 0 : available.indexOf(stagedCopyFilter) + 1;
@@ -4377,7 +4357,7 @@ public final class RecipeCreatorOverlay {
         stagedCopyFilter = next == 0 ? null : available.get(next - 1);
         cachedStageLines = null;
         stageScroll = 0;
-        stageMessage = stagedCopyFilter == null ? "显示全部配方类型" : "筛选“" + stagedCopyFilter.label() + "”";
+        stageMessage =stagedCopyFilter == null ? PlayerText.tr("显示全部配方类型") : PlayerText.tr("筛选“%s”", stagedCopyFilter.label());
         saveStagedState();
     }
 
@@ -4584,7 +4564,7 @@ public final class RecipeCreatorOverlay {
         }
         if (ingredient.isFluid()) {
             if (!output && type == RecipeSnippetGenerator.Type.APPLIED_TRANSFORM_FLUID) {
-                status = "环境按流体标签匹配；生成代码会添加 # 前缀，数量不参与匹配。";
+                status =PlayerText.tr("环境按流体标签匹配；生成代码会添加 # 前缀，数量不参与匹配。");
                 return true;
             }
             FluidStack fluid = ingredient.fluidStack();
@@ -4604,7 +4584,7 @@ public final class RecipeCreatorOverlay {
             double previous = outputChances[index];
             outputChances[index] = Mth.clamp(Math.round(outputChances[index] * 20 + direction) / 20.0, 0.05, 1.0);
             if (outputChances[index] != previous) markEditorDraftDirty();
-            status = "矿物出现权重：「" + Math.round(outputChances[index] * 100) + "%」。";
+            status =PlayerText.tr("矿物出现权重：「%s%」。", Math.round(outputChances[index] * 100));
             return true;
         }
         if (output && (isCreateProcessingType() || isLycheePostType() || isMIMachineType()
@@ -4612,7 +4592,7 @@ public final class RecipeCreatorOverlay {
             double previous = outputChances[index];
             outputChances[index] = Mth.clamp(Math.round(outputChances[index] * 20 + direction) / 20.0, 0.05, 1.0);
             if (outputChances[index] != previous) markEditorDraftDirty();
-            status = "输出概率：" + Math.round(outputChances[index] * 100) + "% 。";
+            status =PlayerText.tr("输出概率：%s% 。", Math.round(outputChances[index] * 100));
             return true;
         }
         if (output || type.name().startsWith("MEK_") || isLycheePostType() || supportsSizedItemInput()) {
@@ -4620,7 +4600,7 @@ public final class RecipeCreatorOverlay {
             int previous = stack.getCount();
             stack.setCount(Mth.clamp(stack.getCount() + direction, 1, stack.getMaxStackSize()));
             if (stack.getCount() != previous) markEditorDraftDirty();
-            status = (output ? "输出" : "输入") + "数量：" + stack.getCount() + "。";
+            status =PlayerText.tr("%s数量：%s。", (output ? PlayerText.tr("输出") : PlayerText.tr("输入")), stack.getCount());
             return true;
         }
         return false;
@@ -4646,7 +4626,7 @@ public final class RecipeCreatorOverlay {
             var bookmarks = jei.getBookmarkManager();
             boolean removing = bookmarks.contains(ingredient);
             boolean changed = removing ? bookmarks.remove(ingredient) : bookmarks.add(ingredient);
-            if (changed) stageMessage = removing ? "已取消 JEI 收藏" : "已加入 JEI 收藏";
+            if (changed) stageMessage =removing ? PlayerText.tr("已取消 JEI 收藏") : PlayerText.tr("已加入 JEI 收藏");
             return true;
         } catch (RuntimeException | LinkageError ignored) {
             // Older JEI versions can use their own input handler.
@@ -4668,7 +4648,7 @@ public final class RecipeCreatorOverlay {
         if (choosingSequenceDefaultItem) {
             if (key == GLFW.GLFW_KEY_ESCAPE) {
                 choosingSequenceDefaultItem = false;
-                status = "已取消选择过渡物品。";
+                status =PlayerText.tr("已取消选择过渡物品。");
             }
             return true;
         }
@@ -4676,7 +4656,7 @@ public final class RecipeCreatorOverlay {
             if (key == GLFW.GLFW_KEY_ESCAPE) {
                 registeringSequenceItem = false;
                 clearSequenceItemRegistrationFocus();
-                status = "已取消注册过渡物品。";
+                status =PlayerText.tr("已取消注册过渡物品。");
                 return true;
             }
             if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
@@ -4696,14 +4676,14 @@ public final class RecipeCreatorOverlay {
         }
         if (selectingInputTag && key == GLFW.GLFW_KEY_ESCAPE) {
             clearInputTagPicker();
-            status = "已取消物品标签选择。";
+            status =PlayerText.tr("已取消物品标签选择。");
             return true;
         }
         if (jeiRecipeSelectionAction != JeiRecipeSelectionAction.NONE && key == GLFW.GLFW_KEY_ESCAPE) {
             jeiRecipeSelectionAction = JeiRecipeSelectionAction.NONE;
             jeiSelectionScreenSeen = false;
             oldRecipeSelectionPrompt = "";
-            status = "已取消 JEI 配方选择。";
+            status =PlayerText.tr("已取消 JEI 配方选择。");
             return true;
         }
         var jei = JeiCopyPlugin.runtime();
@@ -4747,7 +4727,7 @@ public final class RecipeCreatorOverlay {
         if (stageRemoveMode && key == GLFW.GLFW_KEY_ESCAPE) {
             stageRemoveMode = false;
             clearStageSearchFocus();
-            stageMessage = "已退出单条管理";
+            stageMessage =PlayerText.tr("已退出单条管理");
             return true;
         }
         if (currentRecipePanel.isOpen()) {
@@ -4972,7 +4952,7 @@ public final class RecipeCreatorOverlay {
             return;
         }
         if (type == RecipeSnippetGenerator.Type.EXISTING) {
-            status = "请在脚本插入页的“管理代码块”中编辑已写入的配方。";
+            status =PlayerText.tr("请在脚本插入页的“管理代码块”中编辑已写入的配方。");
             return;
         }
         try {
@@ -4984,7 +4964,7 @@ public final class RecipeCreatorOverlay {
                     ? Minecraft.getInstance().getConnection().registryAccess()
                     : null;
             if (registryAccess == null) {
-                status = "当前没有可用的物品注册表。";
+                status =PlayerText.tr("当前没有可用的物品注册表。");
                 return;
             }
             int loops = type == RecipeSnippetGenerator.Type.CREATE_SEQUENCED_ASSEMBLY
@@ -5000,7 +4980,7 @@ public final class RecipeCreatorOverlay {
                 ResourceLocation itemId = target.isEmpty() ? null : BuiltInRegistries.ITEM.getKey(target.getItem());
                 if (itemId == null || oldRecipeIdsToRemove.isEmpty()
                         || !itemId.toString().equals(oldRecipeTargetItemId)) {
-                    status = "已开启禁用旧配方；请为当前目标物品在 JEI 中选择要移除的配方。";
+                    status =PlayerText.tr("已开启禁用旧配方；请为当前目标物品在 JEI 中选择要移除的配方。");
                     return;
                 }
                 String removals = oldRecipeIdsToRemove.stream()
@@ -5012,8 +4992,8 @@ public final class RecipeCreatorOverlay {
             String explicitId = type == RecipeSnippetGenerator.Type.REMOVE ? "" : recipeId.trim();
             int duplicateIndex = explicitId.isEmpty() ? -1 : stagedRecipeIds.indexOf(explicitId);
             if (duplicateIndex >= 0 && duplicateIndex != editingStagedIndex) {
-                status = "暂存区中已有相同的配方 ID，请更换或留空。";
-                stageMessage = "配方 ID 重复";
+                status =PlayerText.tr("暂存区中已有相同的配方 ID，请更换或留空。");
+                stageMessage =PlayerText.tr("配方 ID 重复");
                 return;
             }
             RecipeEditorDraft draft = captureEditorDraft(registryAccess);
@@ -5053,12 +5033,8 @@ public final class RecipeCreatorOverlay {
             editorDraftDirty = false;
             cachedStageLines = null;
             stageScroll = Math.max(0, stagePreviewLines(Minecraft.getInstance().font).size() - stageVisibleLines());
-            stageMessage = replacing ? tr("editor.status.updated_short")
-                    : removedOldRecipeCount == 0 ? tr("editor.status.staged_short") : "已加入新配方，并禁用 " + removedOldRecipeCount + " 条旧配方";
-            status = replacing ? tr("editor.status.updated")
-                    : removedOldRecipeCount == 0
-                    ? tr("editor.status.staged")
-                    : "新配方与旧配方移除语句已暂存；输入、输出和 ID 已清空。";
+            stageMessage =replacing ? tr("editor.status.updated_short") : removedOldRecipeCount == 0 ? tr("editor.status.staged_short") : PlayerText.tr("已加入新配方，并禁用 %s 条旧配方", removedOldRecipeCount);
+            status =replacing ? tr("editor.status.updated") : removedOldRecipeCount == 0 ? tr("editor.status.staged") : PlayerText.tr("新配方与旧配方移除语句已暂存；输入、输出和 ID 已清空。");
             saveStagedState();
         } catch (NumberFormatException exception) {
             status = switch (type) {
@@ -5067,14 +5043,14 @@ public final class RecipeCreatorOverlay {
                 default -> "数值字段需要填写有效的整数。";
             };
         } catch (RuntimeException exception) {
-            status = exception.getMessage() == null ? "无法生成此配方。" : exception.getMessage();
+            status =exception.getMessage() == null ? PlayerText.tr("无法生成此配方。") : exception.getMessage();
         }
     }
 
     private static void stageLoadedRecipe(CurrentRecipePanel.LoadedRecipe loaded) {
         String id = loaded.recipeId();
         if (id == null || id.isBlank()) {
-            stageMessage = "读取的配方缺少 ID";
+            stageMessage =PlayerText.tr("读取的配方缺少 ID");
             return;
         }
         int index = stagedRecipeIds.indexOf(id);
@@ -5097,13 +5073,13 @@ public final class RecipeCreatorOverlay {
         stagedCopyFilter = RecipeSnippetGenerator.Type.EXISTING;
         cachedStageLines = null;
         stageScroll = Math.max(0, stagePreviewLines(Minecraft.getInstance().font).size() - stageVisibleLines());
-        stageMessage = replacing ? "已更新同 ID 的暂存修改" : "已暂存配方修改（保留原 ID）";
+        stageMessage =replacing ? PlayerText.tr("已更新同 ID 的暂存修改") : PlayerText.tr("已暂存配方修改（保留原 ID）");
         saveStagedState();
     }
 
     public static void importScriptBlock(RecipeScriptBlocks.Block block) {
         if (block == null || block.code().isBlank()) {
-            status = "所选脚本代码块为空，无法加入暂存区。";
+            status =PlayerText.tr("所选脚本代码块为空，无法加入暂存区。");
             return;
         }
         String fragment = block.code();
@@ -5116,7 +5092,7 @@ public final class RecipeCreatorOverlay {
             stagedGraphDefinitions.set(existingIndex, null);
             stagedEditorDrafts.set(existingIndex, null);
             stageListCursor = Math.max(0, filteredStageIndices().indexOf(existingIndex));
-            stageMessage = "已更新暂存区中对应的脚本代码块";
+            stageMessage =PlayerText.tr("已更新暂存区中对应的脚本代码块");
         } else {
             stagedRecipes.add(fragment);
             stagedRecipeIds.add(recipeId);
@@ -5125,7 +5101,7 @@ public final class RecipeCreatorOverlay {
             stagedGraphDefinitions.add(null);
             stagedEditorDrafts.add(null);
             stageListCursor = Math.max(0, stagedRecipes.size() - 1);
-            stageMessage = "已将脚本代码块加入暂存区";
+            stageMessage =PlayerText.tr("已将脚本代码块加入暂存区");
         }
         stageRemoveMode = true;
         stageSearchQuery = "";
@@ -5136,14 +5112,14 @@ public final class RecipeCreatorOverlay {
         invalidateStageSearchResults();
         keepStageListCursorVisible(filteredStageIndices().size(), stageListVisibleRows());
         cachedStageLines = null;
-        status = "所选脚本配方代码块已加入暂存列表，可排序、复制、还原或删除。";
+        status =PlayerText.tr("所选脚本配方代码块已加入暂存列表，可排序、复制、还原或删除。");
         if (currentRecipePanel.isOpen()) currentRecipePanel.setStagedRecipes(recipeTreeStagedEntries());
         saveStagedState();
     }
 
     public static void importEditedScriptBlock(RecipeScriptBlocks.Block original, String editedCode) {
         if (original == null || editedCode == null || editedCode.isBlank()) {
-            status = "编辑后的代码块为空，未加入暂存区。";
+            status =PlayerText.tr("编辑后的代码块为空，未加入暂存区。");
             return;
         }
         try {
@@ -5162,7 +5138,7 @@ public final class RecipeCreatorOverlay {
                 stagedGraphDefinitions.set(existingIndex, null);
                 stagedEditorDrafts.set(existingIndex, null);
                 stageListCursor = Math.max(0, filteredStageIndices().indexOf(existingIndex));
-                stageMessage = "已将编辑后的代码块放回暂存区";
+                stageMessage =PlayerText.tr("已将编辑后的代码块放回暂存区");
             } else {
                 stagedRecipes.add(edited.code());
                 stagedRecipeIds.add(newId);
@@ -5171,7 +5147,7 @@ public final class RecipeCreatorOverlay {
                 stagedGraphDefinitions.add(null);
                 stagedEditorDrafts.add(null);
                 stageListCursor = Math.max(0, stagedRecipes.size() - 1);
-                stageMessage = "已将编辑后的代码块加入暂存区";
+                stageMessage =PlayerText.tr("已将编辑后的代码块加入暂存区");
             }
             stageRemoveMode = true;
             stageSearchQuery = "";
@@ -5182,12 +5158,12 @@ public final class RecipeCreatorOverlay {
             invalidateStageSearchResults();
             keepStageListCursorVisible(filteredStageIndices().size(), stageListVisibleRows());
             cachedStageLines = null;
-            status = "编辑后的配方代码块已放入左侧暂存区；脚本文件保持不变。";
+            status =PlayerText.tr("编辑后的配方代码块已放入左侧暂存区；脚本文件保持不变。");
             if (currentRecipePanel.isOpen()) currentRecipePanel.setStagedRecipes(recipeTreeStagedEntries());
             saveStagedState();
         } catch (RuntimeException exception) {
-            status = "无法将代码块加入暂存区：" + (exception.getMessage() == null
-                    ? exception.getClass().getSimpleName() : exception.getMessage());
+            status =PlayerText.tr("无法将代码块加入暂存区：%s", (exception.getMessage() == null
+                    ? exception.getClass().getSimpleName() : exception.getMessage()));
         }
     }
 
@@ -5404,7 +5380,7 @@ public final class RecipeCreatorOverlay {
         for (int index : inputTagTargetSlots) {
             if (!supportsInputTag(index)) {
                 clearInputTagPicker();
-                status = "这个输入槽需要具体物品；物品标签不能用于该条件。";
+                status =PlayerText.tr("这个输入槽需要具体物品；物品标签不能用于该条件。");
                 return true;
             }
         }
@@ -5412,13 +5388,13 @@ public final class RecipeCreatorOverlay {
                 .distinct().sorted().toList();
         if (inputTagOptions.isEmpty()) {
             clearInputTagPicker();
-            status = "这个物品不属于任何物品标签。";
+            status =PlayerText.tr("这个物品不属于任何物品标签。");
             return true;
         }
         inputTagPreview = selectedItem.copyWithCount(1);
         inputTagScroll = 0;
         selectingInputTag = true;
-        status = "选择一个输入物品标签；所选标签将写入目标输入槽。";
+        status =PlayerText.tr("选择一个输入物品标签；所选标签将写入目标输入槽。");
         return true;
     }
 
@@ -5429,7 +5405,7 @@ public final class RecipeCreatorOverlay {
         int height = inputTagPickerHeight();
         if (button == 1 || !inside(mouseX, mouseY, x, y, width, height)) {
             clearInputTagPicker();
-            status = "已取消物品标签选择。";
+            status =PlayerText.tr("已取消物品标签选择。");
             return true;
         }
         if (button != 0) return true;
@@ -5467,7 +5443,7 @@ public final class RecipeCreatorOverlay {
         graphics.pose().translate(0, 0, 7000);
         Ae2UiStyle.drawPanelBackground(graphics, x, y, width, height);
         graphics.drawString(font, "选择输入物品标签", x + 7, y + 7, COLOR_ACCENT, false);
-        String count = inputTagOptions.size() + " 个标签";
+        String count = PlayerText.tr("%s 个标签", inputTagOptions.size());
         graphics.drawString(font, count, x + width - font.width(count) - 7, y + 7, COLOR_SECONDARY, false);
         graphics.fill(x + 5, y + 23, x + width - 5, y + 24, Ae2UiStyle.FRAME);
         int rows = inputTagVisibleRows();
@@ -5501,7 +5477,7 @@ public final class RecipeCreatorOverlay {
             if (isMIMachineType() || LtxRecipeCompatibility.supports(type)) miInputChances[index] = 1.0;
             if (RecipeSnippetGenerator.ieInputChance(type, index)) outputChances[index] = 1.0;
         }
-        status = "已将物品标签 #" + tagId + " 填入 " + inputTagTargetSlots.size() + " 个输入槽。";
+        status =PlayerText.tr("已将物品标签 #%s 填入 %s 个输入槽。", tagId, inputTagTargetSlots.size());
         markEditorDraftDirty();
         clearInputTagPicker();
         clearMultiSlotSelection();
@@ -5528,7 +5504,7 @@ public final class RecipeCreatorOverlay {
         if (!selected.isEmpty()) {
             int first = selected.iterator().next();
             if (isFluidSlot(output, first) != isFluidSlot(output, index)) {
-                status = "多选槽位必须都是同一种类型：物品或流体。";
+                status =PlayerText.tr("多选槽位必须都是同一种类型：物品或流体。");
                 return;
             }
         }
@@ -5536,10 +5512,9 @@ public final class RecipeCreatorOverlay {
         pickingInput = pickingOutput = pickingAssemblyStep = pickingLycheePredicate = -1;
         if (output && wasEmpty) chooseOldRecipeTargetSlot(index);
         if (selected.isEmpty()) {
-            status = "已取消多选。";
+            status =PlayerText.tr("已取消多选。");
         } else {
-            status = "已选 " + selected.size() + (output ? " 个输出槽" : " 个输入槽")
-                    + "；点击 JEI 中的同类物品/流体即可批量填入。Shift+点击可继续多选。";
+            status =PlayerText.tr("已选 %s%s；点击 JEI 中的同类物品/流体即可批量填入。Shift+点击可继续多选。", selected.size(), (output ? PlayerText.tr(" 个输出槽") : PlayerText.tr(" 个输入槽")));
         }
     }
 
@@ -5562,7 +5537,7 @@ public final class RecipeCreatorOverlay {
                     if (RecipeSnippetGenerator.ieInputChance(type, index)) outputChances[index] = 1.0;
                 }
             }
-            status = "已将所选流体填入 " + selected.size() + " 个槽位；滚轮调整数量。";
+            status =PlayerText.tr("已将所选流体填入 %s 个槽位；滚轮调整数量。", selected.size());
             markEditorDraftDirty();
         } else if (!fluidSlot && item.isPresent()) {
             ItemStack chosen = item.get().copy();
@@ -5579,10 +5554,10 @@ public final class RecipeCreatorOverlay {
                     if (RecipeSnippetGenerator.ieInputChance(type, index)) outputChances[index] = 1.0;
                 }
             }
-            status = "已将所选物品填入 " + selected.size() + " 个槽位。";
+            status =PlayerText.tr("已将所选物品填入 %s 个槽位。", selected.size());
             markEditorDraftDirty();
         } else {
-            status = fluidSlot ? "这些槽位需要流体，请从 JEI 选择流体。" : "这些槽位需要物品，请从 JEI 选择物品。";
+            status =fluidSlot ? PlayerText.tr("这些槽位需要流体，请从 JEI 选择流体。") : PlayerText.tr("这些槽位需要物品，请从 JEI 选择物品。");
             return true;
         }
         clearMultiSlotSelection();
@@ -6276,7 +6251,7 @@ public final class RecipeCreatorOverlay {
                 }
             }
         } catch (IOException exception) {
-            status = "读取配方类型收藏失败：" + exception.getMessage();
+            status =PlayerText.tr("读取配方类型收藏失败：%s", exception.getMessage());
         }
     }
 
@@ -6290,10 +6265,9 @@ public final class RecipeCreatorOverlay {
             Path file = favoriteTypesFile();
             Files.createDirectories(file.getParent());
             Files.write(file, favoriteRecipeTypes.stream().map(Enum::name).toList(), StandardCharsets.UTF_8);
-            status = favoriteRecipeTypes.contains(recipeType)
-                    ? "已收藏“" + recipeType.label() + "”。" : "已取消收藏“" + recipeType.label() + "”。";
+            status =favoriteRecipeTypes.contains(recipeType) ? PlayerText.tr("已收藏“%s”。", recipeType.label()) : PlayerText.tr("已取消收藏“%s”。", recipeType.label());
         } catch (IOException exception) {
-            status = "保存配方类型收藏失败：" + exception.getMessage();
+            status =PlayerText.tr("保存配方类型收藏失败：%s", exception.getMessage());
         }
     }
 
@@ -6464,8 +6438,7 @@ public final class RecipeCreatorOverlay {
                 if (isMIMachineType() || LtxRecipeCompatibility.supports(type)) miInputChances[index] = 1.0;
                 if (RecipeSnippetGenerator.ieInputChance(type, index)) outputChances[index] = 1.0;
             }
-            status = "已选择 " + BuiltInRegistries.FLUID.getKey(selected.getFluid())
-                    + "：" + selected.getAmount() + " mB；滚轮调整数量。";
+            status =PlayerText.tr("已选择 %s：%s mB；滚轮调整数量。", BuiltInRegistries.FLUID.getKey(selected.getFluid()), selected.getAmount());
             markEditorDraftDirty();
         } else if (!fluidSlot && item.isPresent()) {
             ItemStack chosen = item.get().copy();
@@ -6473,26 +6446,24 @@ public final class RecipeCreatorOverlay {
             if (output) {
                 outputs[index] = HoveredIngredient.item(chosen);
                 outputChances[index] = 1.0;
-                status = "输出已选择；滚轮调整数量。";
+                status =PlayerText.tr("输出已选择；滚轮调整数量。");
                 markEditorDraftDirty();
             } else {
                 HoveredIngredient value = HoveredIngredient.item(chosen);
                 if (sequenceIngredient) {
                     assemblySteps.get(pickingAssemblyStep).ingredient(value);
-                    status = "组装步骤物品已选择。";
+                    status =PlayerText.tr("组装步骤物品已选择。");
                     markEditorDraftDirty();
                 } else {
                     inputs[index] = value;
                     if (isMIMachineType() || LtxRecipeCompatibility.supports(type)) miInputChances[index] = 1.0;
                     if (RecipeSnippetGenerator.ieInputChance(type, index)) outputChances[index] = 1.0;
-                    status = supportsSizedItemInput()
-                            ? "输入已选择；滚轮可调整所需数量。"
-                            : "输入已选择（保留物品组件）。";
+                    status =supportsSizedItemInput() ? PlayerText.tr("输入已选择；滚轮可调整所需数量。") : PlayerText.tr("输入已选择（保留物品组件）。");
                     markEditorDraftDirty();
                 }
             }
         } else {
-            status = fluidSlot ? "这个槽位需要流体，请在 JEI 中选择流体。" : "这个槽位需要物品，请在 JEI 中选择物品。";
+            status =fluidSlot ? PlayerText.tr("这个槽位需要流体，请在 JEI 中选择流体。") : PlayerText.tr("这个槽位需要物品，请在 JEI 中选择物品。");
             return true;
         }
         pickingOutput = -1;
@@ -6524,8 +6495,7 @@ public final class RecipeCreatorOverlay {
             jeiRecipeSelectionAction = JeiRecipeSelectionAction.NONE;
             jeiSelectionScreenSeen = false;
             oldRecipeSelectionPrompt = "";
-            status = staged == 0 ? "这些配方已经在暂存区。"
-                    : "已从 JEI 选择并暂存 " + staged + " 条配方删除语句。";
+            status =staged == 0 ? PlayerText.tr("这些配方已经在暂存区。") : PlayerText.tr("已从 JEI 选择并暂存 %s 条配方删除语句。", staged);
             closeJeiRecipeScreen(screen);
             return;
         }
@@ -6535,14 +6505,7 @@ public final class RecipeCreatorOverlay {
             jeiRecipeSelectionAction = JeiRecipeSelectionAction.NONE;
             jeiSelectionScreenSeen = false;
             oldRecipeSelectionPrompt = "";
-            status = result.deletedBlocks() > 0
-                    ? "已从当前 JS 脚本删除 " + result.deletedBlocks() + " 个配方代码块"
-                    + (staged > 0 ? "，另有 " + staged + " 条 event.remove 已加入暂存" : "") + "。"
-                    : staged > 0
-                    ? "当前脚本没有对应代码块；已将 " + staged + " 条 event.remove 加入暂存区。"
-                    : result.alreadyRemovedIds() > 0
-                    ? "当前 JS 脚本已经包含这些配方的 event.remove。"
-                    : "当前 JS 脚本中没有匹配代码块。";
+            status =result.deletedBlocks() > 0 ? PlayerText.tr("已从当前 JS 脚本删除 %s 个配方代码块%s。", result.deletedBlocks(), (staged > 0 ? PlayerText.tr("，另有 %s 条 event.remove 已加入暂存", staged) : "")) : staged > 0 ? PlayerText.tr("当前脚本没有对应代码块；已将 %s 条 event.remove 加入暂存区。", staged) : result.alreadyRemovedIds() > 0 ? PlayerText.tr("当前 JS 脚本已经包含这些配方的 event.remove。") : PlayerText.tr("当前 JS 脚本中没有匹配代码块。");
             closeJeiRecipeScreen(screen);
             return;
         }
@@ -6553,8 +6516,7 @@ public final class RecipeCreatorOverlay {
         selectingOldRecipe = true;
         jeiSelectionScreenSeen = true;
         oldRecipeSelectionPrompt = "可继续选择多条 · Esc 完成";
-        status = (alreadySelected ? "已取消选择 " : "已选择 ") + recipeIds.size()
-                + " 个来源配方 ID；当前共 " + oldRecipeIdsToRemove.size() + " 个。按 Esc 返回编辑器。";
+        status =PlayerText.tr("%s%s 个来源配方 ID；当前共 %s 个。按 Esc 返回编辑器。", (alreadySelected ? PlayerText.tr("已取消选择 ") : PlayerText.tr("已选择 ")), recipeIds.size(), oldRecipeIdsToRemove.size());
     }
 
     private static void closeJeiRecipeScreen(Screen screen) {
@@ -6574,30 +6536,30 @@ public final class RecipeCreatorOverlay {
 
     public static void beginScriptBlockDeleteSelection() {
         if (!scriptInsertPanel.isOpen()) {
-            status = "请先打开要管理的配方脚本。";
+            status =PlayerText.tr("请先打开要管理的配方脚本。");
             return;
         }
         if (JeiCopyPlugin.runtime() == null) {
-            status = "JEI 尚未就绪，暂时无法选择配方。";
+            status =PlayerText.tr("JEI 尚未就绪，暂时无法选择配方。");
             return;
         }
         selectingOldRecipe = false;
         jeiRecipeSelectionAction = JeiRecipeSelectionAction.SCRIPT_BLOCK_DELETE;
         jeiSelectionScreenSeen = false;
         oldRecipeSelectionPrompt = "按 R 打开配方 · 点选卡片 · Esc取消";
-        status = "在右侧 JEI 物品上按 R 打开配方，再点击配方卡片；匹配代码块会从当前脚本删除。";
+        status =PlayerText.tr("在右侧 JEI 物品上按 R 打开配方，再点击配方卡片；匹配代码块会从当前脚本删除。");
     }
 
     private static void startJeiRecipeSelection(JeiRecipeSelectionAction action) {
         if (JeiCopyPlugin.runtime() == null) {
-            status = "JEI 尚未就绪，暂时无法选择配方。";
+            status =PlayerText.tr("JEI 尚未就绪，暂时无法选择配方。");
             return;
         }
         selectingOldRecipe = false;
         jeiRecipeSelectionAction = action;
         jeiSelectionScreenSeen = false;
         oldRecipeSelectionPrompt = "按 R 打开配方 · 点选卡片 · Esc取消";
-        status = "已开始选择；在右侧 JEI 物品上按 R 打开配方，再点击要删除的配方卡片。";
+        status =PlayerText.tr("已开始选择；在右侧 JEI 物品上按 R 打开配方，再点击要删除的配方卡片。");
     }
 
     private static int stageJeiRemoval(List<ResourceLocation> recipeIds) {
@@ -6621,7 +6583,7 @@ public final class RecipeCreatorOverlay {
             stageRemoveMode = false;
             stageScroll = Math.max(0, stagePreviewLines(Minecraft.getInstance().font).size() - stageVisibleLines());
             if (currentRecipePanel.isOpen()) currentRecipePanel.setStagedRecipes(recipeTreeStagedEntries());
-            stageMessage = "已从 JEI 加入 " + added + " 条删除配方语句";
+            stageMessage =PlayerText.tr("已从 JEI 加入 %s 条删除配方语句", added);
             saveStagedState();
         }
         return added;
@@ -6636,17 +6598,17 @@ public final class RecipeCreatorOverlay {
     private static void openOldRecipeSelector() {
         ItemStack target = oldRecipeTargetStack();
         if (target.isEmpty()) {
-            status = "请先选择一个物品产物；流体不能用于匹配物品配方。";
+            status =PlayerText.tr("请先选择一个物品产物；流体不能用于匹配物品配方。");
             return;
         }
         var jei = JeiCopyPlugin.runtime();
         if (jei == null) {
-            status = "JEI 尚未就绪，暂时无法选择旧配方。";
+            status =PlayerText.tr("JEI 尚未就绪，暂时无法选择旧配方。");
             return;
         }
         ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(target.getItem());
         if (itemId == null) {
-            status = "无法读取目标物品 ID。";
+            status =PlayerText.tr("无法读取目标物品 ID。");
             return;
         }
         if (!itemId.toString().equals(oldRecipeTargetItemId)) oldRecipeIdsToRemove.clear();
@@ -6663,13 +6625,13 @@ public final class RecipeCreatorOverlay {
                 selectingOldRecipe = false;
                 jeiSelectionScreenSeen = false;
                 oldRecipeSelectionPrompt = "";
-                status = "JEI 没有显示此物品的产物配方。";
+                status =PlayerText.tr("JEI 没有显示此物品的产物配方。");
             }
         } catch (RuntimeException exception) {
             selectingOldRecipe = false;
             jeiSelectionScreenSeen = false;
             oldRecipeSelectionPrompt = "";
-            status = "无法打开 JEI 配方预览：" + exception.getClass().getSimpleName();
+            status =PlayerText.tr("无法打开 JEI 配方预览：%s", exception.getClass().getSimpleName());
         }
     }
 
@@ -6823,13 +6785,13 @@ public final class RecipeCreatorOverlay {
     private static void openMbd2Editor() {
         Minecraft minecraft = Minecraft.getInstance();
         if (!minecraft.isLocalServer()) {
-            stageMessage = "MBD2 编辑器仅支持单人世界";
+            stageMessage =PlayerText.tr("MBD2 编辑器仅支持单人世界");
             status = stageMessage;
             return;
         }
         if (minecraft.player == null || minecraft.player.connection.getCommands().getRoot()
                 .getChild("mbd2_editor") == null) {
-            stageMessage = "无法打开 MBD2：需要管理员权限或命令尚未就绪";
+            stageMessage =PlayerText.tr("无法打开 MBD2：需要管理员权限或命令尚未就绪");
             status = stageMessage;
             return;
         }
@@ -6894,25 +6856,25 @@ public final class RecipeCreatorOverlay {
         float current = effectiveZoom();
         if (direction > 0 && (UiScaleConfig.zoom() >= UiScaleConfig.MAX_ZOOM - 0.0001F
                 || uiScale >= maximumScale(owner) - 0.0001F)) {
-            stageMessage = "已达当前屏幕放大上限";
+            stageMessage =PlayerText.tr("已达当前屏幕放大上限");
             return;
         }
         if (direction < 0 && current <= UiScaleConfig.MIN_ZOOM + 0.0001F) {
-            stageMessage = "已达缩小下限";
+            stageMessage =PlayerText.tr("已达缩小下限");
             return;
         }
         int step = direction > 0 ? (int) Math.floor(current * 10 + 0.0001F) + 1
                 : (int) Math.ceil(current * 10 - 0.0001F) - 1;
         UiScaleConfig.setZoom(step / 10.0F);
         layout(owner);
-        stageMessage = "界面大小 " + Math.round(effectiveZoom() * 100) + "%";
+        stageMessage =PlayerText.tr("界面大小 %s%", Math.round(effectiveZoom() * 100));
     }
 
     private static void resetUiSize() {
         if (owner == null) return;
         UiScaleConfig.reset();
         layout(owner);
-        stageMessage = "界面大小已恢复默认";
+        stageMessage =PlayerText.tr("界面大小已恢复默认");
     }
 
     private static void layout(Screen screen) {

@@ -88,8 +88,35 @@ final class AdditionalRecipeCompatibility {
     static boolean supports(RecipeSnippetGenerator.Type t){return TYPES.containsKey(t);}
     static Spec spec(RecipeSnippetGenerator.Type t){return TYPES.get(t);}
     static String modId(RecipeSnippetGenerator.Type t){return spec(t).id().split(":")[0];}
-    static String label(RecipeSnippetGenerator.Type t){if(BotaniaRecipeCompatibility.supports(t))return BotaniaRecipeCompatibility.label(t);Spec s=spec(t);String title=s.translation.isEmpty()?s.title:Component.translatableWithFallback(s.translation,s.title).getString();if(t.name().startsWith("MEK_ROTARY_"))return title+(t.name().endsWith("FLUID")?"：冷凝":"：气化");return title;}
-    static RecipeSnippetGenerator.Type typeFor(String id){return TYPES.entrySet().stream().filter(e->e.getValue().id.equals(id)).map(Map.Entry::getKey).findFirst().orElse(null);}
+    static String label(RecipeSnippetGenerator.Type t){if(BotaniaRecipeCompatibility.supports(t))return BotaniaRecipeCompatibility.label(t);Spec s=spec(t);String title=s.translation.isEmpty()?s.title:Component.translatableWithFallback(s.translation,s.title).getString();if(t.name().startsWith("MEK_ROTARY_"))return title+PlayerText.tr(t.name().endsWith("FLUID")?"：冷凝":"：气化");return title;}
+    /** One editor type, or null when the id is unknown or shared by more than one form. */
+    static RecipeSnippetGenerator.Type typeFor(String id) {
+        List<RecipeSnippetGenerator.Type> found = typesFor(id);
+        return found.size() == 1 ? found.get(0) : null;
+    }
+
+    /**
+     * Resolves an editor type from recipe JSON. {@code mekanism:rotary} is shared by gasifying and
+     * condensing, so the id alone is not enough; the JSON fields choose the form, and an ambiguous
+     * document stays unresolved.
+     */
+    static RecipeSnippetGenerator.Type typeFor(String id, JsonObject json) {
+        List<RecipeSnippetGenerator.Type> found = typesFor(id);
+        if (found.size() == 1) return found.get(0);
+        if (found.isEmpty() || json == null || !"mekanism:rotary".equals(id)) return null;
+        boolean condensing = json.has("fluid_output") || json.has("chemical_input");
+        boolean gasifying = json.has("fluid_input") || json.has("chemical_output");
+        if (condensing == gasifying) return null;
+        return condensing ? RecipeSnippetGenerator.Type.MEK_ROTARY_TO_FLUID
+                : RecipeSnippetGenerator.Type.MEK_ROTARY_TO_CHEMICAL;
+    }
+
+    private static List<RecipeSnippetGenerator.Type> typesFor(String id) {
+        if (id == null || id.isEmpty()) return List.of();
+        List<RecipeSnippetGenerator.Type> found = new ArrayList<>();
+        for (var entry : TYPES.entrySet()) if (entry.getValue().id.equals(id)) found.add(entry.getKey());
+        return found;
+    }
     static List<Parameter> parameters(RecipeSnippetGenerator.Type t){return spec(t).parameters;}
     static List<Chemical> chemicals(RecipeSnippetGenerator.Type t){return spec(t).chemicals;}
     static void reset(RecipeSnippetGenerator.Type t,String[] fields,String[] chemicals){Arrays.fill(fields,"");Arrays.fill(chemicals,"");for(Parameter p:parameters(t))fields[p.index]=p.initial;for(Chemical c:chemicals(t))chemicals[c.amount]="1";}
@@ -117,8 +144,8 @@ final class AdditionalRecipeCompatibility {
                 JsonArray invariant=new JsonArray();for(String v:r.field(2).split("[,;\\s]+"))if(!v.isBlank())invariant.add(obj(v.startsWith("#")?"tag":"item",id(v.replaceFirst("^#",""))));j.add("invariant_items",invariant);
             }
             case EIDOLON_CHANT,EIDOLON_COMMAND_CHANT -> {
-                j.addProperty("id",id(r.field(0)));JsonArray signs=new JsonArray();for(String v:r.field(1).split("[,;\\s]+"))if(!v.isBlank())signs.add(obj("sign",id(v)));if(signs.isEmpty())throw new IllegalArgumentException("至少填写一个祷言符号。");j.add("signs",signs);
-                if(r.type()==RecipeSnippetGenerator.Type.EIDOLON_COMMAND_CHANT){JsonArray commands=new JsonArray();for(String v:r.field(2).split("[;\\r\\n]+"))if(!v.isBlank())commands.add(v.trim());if(commands.isEmpty())throw new IllegalArgumentException("至少填写一条命令。");j.add("commands",commands);j.addProperty("mana_cost",integer(r,3,0));}
+                j.addProperty("id",id(r.field(0)));JsonArray signs=new JsonArray();for(String v:r.field(1).split("[,;\\s]+"))if(!v.isBlank())signs.add(obj("sign",id(v)));if(signs.isEmpty())throw new IllegalArgumentException(PlayerText.tr("至少填写一个祷言符号。"));j.add("signs",signs);
+                if(r.type()==RecipeSnippetGenerator.Type.EIDOLON_COMMAND_CHANT){JsonArray commands=new JsonArray();for(String v:r.field(2).split("[;\\r\\n]+"))if(!v.isBlank())commands.add(v.trim());if(commands.isEmpty())throw new IllegalArgumentException(PlayerText.tr("至少填写一条命令。"));j.add("commands",commands);j.addProperty("mana_cost",integer(r,3,0));}
             }
             case APPLIED_QUARTZ_CUTTING -> {j.add("ingredients",array(r.ing(r.input(0)),r.ing(r.input(1))));j.add("result",r.item(r.output(0)));}
             case APPLIED_CRAFTING_UNIT_TRANSFORM -> {j.addProperty("upgrade_item",itemId(r.input(0)));j.addProperty("upgraded_block",blockId(r.output(0)));}
@@ -142,11 +169,11 @@ final class AdditionalRecipeCompatibility {
             else itemOutputs.add(miItemOutput(r,value));
         }
         switch(r.type()){
-            case EXTENDED_ALLOY_SMELTER -> {if(itemInputs.size()<2)throw new IllegalArgumentException("合金熔炉需要两个物品输入。");require(itemOutputs,"合金熔炉需要物品输出。");}
+            case EXTENDED_ALLOY_SMELTER -> {if(itemInputs.size()<2)throw new IllegalArgumentException(PlayerText.tr("合金熔炉需要两个物品输入。"));require(itemOutputs,"合金熔炉需要物品输出。");}
             case EXTENDED_BENDING_MACHINE -> {require(itemInputs,"卷板机需要物品输入。");require(itemOutputs,"卷板机需要物品输出。");}
-            case EXTENDED_CANNING_MACHINE -> {require(itemInputs,"罐装机需要物品输入。");if(itemOutputs.isEmpty()&&fluidOutputs.isEmpty())throw new IllegalArgumentException("罐装机需要至少一种产物。");}
-            case EXTENDED_COMPOSTER -> {require(itemInputs,"堆肥器需要物品输入。");if(itemOutputs.isEmpty()&&fluidOutputs.isEmpty())throw new IllegalArgumentException("堆肥器需要至少一种产物。");}
-            case EXTENDED_BREWERY -> {if(itemInputs.size()<2)throw new IllegalArgumentException("酿造厂需要两个物品输入。");require(fluidInputs,"酿造厂需要流体输入。");require(itemOutputs,"酿造厂需要物品输出。");}
+            case EXTENDED_CANNING_MACHINE -> {require(itemInputs,"罐装机需要物品输入。");if(itemOutputs.isEmpty()&&fluidOutputs.isEmpty())throw new IllegalArgumentException(PlayerText.tr("罐装机需要至少一种产物。"));}
+            case EXTENDED_COMPOSTER -> {require(itemInputs,"堆肥器需要物品输入。");if(itemOutputs.isEmpty()&&fluidOutputs.isEmpty())throw new IllegalArgumentException(PlayerText.tr("堆肥器需要至少一种产物。"));}
+            case EXTENDED_BREWERY -> {if(itemInputs.size()<2)throw new IllegalArgumentException(PlayerText.tr("酿造厂需要两个物品输入。"));require(fluidInputs,"酿造厂需要流体输入。");require(itemOutputs,"酿造厂需要物品输出。");}
             case OVERDRIVE_PYROLYSE_OVEN -> {require(itemInputs,"热解炉需要物品输入。");require(itemOutputs,"热解炉需要物品输出。");require(fluidOutputs,"热解炉需要流体输出。");}
             default -> throw new IllegalArgumentException("Unknown MI addon recipe");
         }
@@ -155,7 +182,7 @@ final class AdditionalRecipeCompatibility {
         addIfNotEmpty(j,"item_outputs",itemOutputs);addIfNotEmpty(j,"fluid_outputs",fluidOutputs);
     }
     private static JsonObject miItemInput(Request r,HoveredIngredient value){
-        JsonElement encoded=r.ing(value);if(!encoded.isJsonObject())throw new IllegalArgumentException("此输入不能转换为 MI 物品配方。");
+        JsonElement encoded=r.ing(value);if(!encoded.isJsonObject())throw new IllegalArgumentException(PlayerText.tr("此输入不能转换为 MI 物品配方。"));
         JsonObject result=encoded.getAsJsonObject().deepCopy();result.addProperty("amount",value.itemStack().getCount());return result;
     }
     private static JsonObject miItemOutput(Request r,HoveredIngredient value){
@@ -174,7 +201,7 @@ final class AdditionalRecipeCompatibility {
     private static void require(JsonArray values,String message){if(values.isEmpty())throw new IllegalArgumentException(message);}
     private static void addIfNotEmpty(JsonObject target,String key,JsonArray values){if(!values.isEmpty())target.add(key,values);}
     private static void createProcessing(Request r,JsonObject j){
-        JsonArray inputs=new JsonArray(),outputs=new JsonArray();for(var v:r.in())if(v!=null){if(v.isFluid())inputs.add(createFluid(r,v));else {if(v.itemStack().getCount()!=1)throw new IllegalArgumentException("此 Create 配方每个输入格只能消耗一个物品。");inputs.add(r.ing(v));}}
+        JsonArray inputs=new JsonArray(),outputs=new JsonArray();for(var v:r.in())if(v!=null){if(v.isFluid())inputs.add(createFluid(r,v));else {if(v.itemStack().getCount()!=1)throw new IllegalArgumentException(PlayerText.tr("此 Create 配方每个输入格只能消耗一个物品。"));inputs.add(r.ing(v));}}
         for(int i=0;i<r.out().size();i++){var v=r.output(i);if(v==null)continue;JsonObject out=v.isFluid()?r.fluid(v):r.item(v);if(!v.isFluid()&&chance(r.chances(),i)!=1)out.addProperty("chance",chance(r.chances(),i));outputs.add(out);}
         j.add("ingredients",inputs);j.add("results",outputs);if(r.type()==RecipeSnippetGenerator.Type.CREATE_DEPLOYING||r.type()==RecipeSnippetGenerator.Type.CREATE_ITEM_APPLICATION)j.addProperty("keep_held_item",bool(r,0));
     }
@@ -185,7 +212,7 @@ final class AdditionalRecipeCompatibility {
             case MEK_EVAPORATING -> {j.add("input",r.fluidIn(r.input(0)));j.add("output",r.fluid(r.output(0)));}
             case MEK_NUCLEOSYNTHESIZING,MEK_PAINTING -> {j.add("item_input",r.sized(r.input(0),"mek"));j.add("chemical_input",chem(r,0,true));j.add("output",r.item(r.output(0)));j.addProperty("per_tick_usage",bool(r,1));if(r.type()==RecipeSnippetGenerator.Type.MEK_NUCLEOSYNTHESIZING)j.addProperty("duration",integer(r,0,1));}
             case MEK_PIGMENT_MIXING -> {j.add("left_input",chem(r,0,true));j.add("right_input",chem(r,2,true));j.add("output",chem(r,4,false));}
-            case MEK_REACTION -> {j.add("item_input",r.sized(r.input(0),"mek"));j.add("fluid_input",r.fluidIn(r.input(1)));j.add("chemical_input",chem(r,0,true));j.addProperty("duration",integer(r,0,1));j.addProperty("energy_required",integer(r,1,0));if(r.output(0)!=null)j.add("item_output",r.item(r.output(0)));if(!text(r.mek(),4).isBlank())j.add("chemical_output",chem(r,4,false));if(!j.has("item_output")&&!j.has("chemical_output"))throw new IllegalArgumentException("至少填写一种产物。");}
+            case MEK_REACTION -> {j.add("item_input",r.sized(r.input(0),"mek"));j.add("fluid_input",r.fluidIn(r.input(1)));j.add("chemical_input",chem(r,0,true));j.addProperty("duration",integer(r,0,1));j.addProperty("energy_required",integer(r,1,0));if(r.output(0)!=null)j.add("item_output",r.item(r.output(0)));if(!text(r.mek(),4).isBlank())j.add("chemical_output",chem(r,4,false));if(!j.has("item_output")&&!j.has("chemical_output"))throw new IllegalArgumentException(PlayerText.tr("至少填写一种产物。"));}
             case MEK_ROTARY_TO_CHEMICAL -> {j.add("fluid_input",r.fluidIn(r.input(0)));j.add("chemical_output",chem(r,4,false));}
             case MEK_ROTARY_TO_FLUID -> {j.add("chemical_input",chem(r,0,true));j.add("fluid_output",r.fluid(r.output(0)));}
             case MEK_SEPARATING -> {j.add("input",r.fluidIn(r.input(0)));j.add("left_chemical_output",chem(r,0,false));j.add("right_chemical_output",chem(r,2,false));j.addProperty("energy_multiplier",integer(r,0,1));}
@@ -196,18 +223,18 @@ final class AdditionalRecipeCompatibility {
     private static void validateSlots(Request r,Spec s){
         for(boolean out:new boolean[]{false,true}){
             var values=out?r.out():r.in();int count=0;
-            for(int i=0;i<values.size();i++){var v=values.get(i);if(v==null)continue;if(i>=(out?s.outputs:s.inputs)||v.isFluid()!=(out?s.fluidOut:s.fluidIn).contains(i))throw new IllegalArgumentException("物品/流体槽位不匹配。");if(out){double p=chance(r.chances(),i);if(!Double.isFinite(p)||p<=0||p>1)throw new IllegalArgumentException("产出概率必须大于 0% 且不超过 100%。");if(p!=1&&(!s.id.startsWith("create:")||v.isFluid()))throw new IllegalArgumentException("此配方不支持概率产物。");}count++;}
-            if(!out&&s.inputs>0){if(s.inputs<=2&&count<s.inputs)throw new IllegalArgumentException("请填全输入槽。");if(r.type()==RecipeSnippetGenerator.Type.EIDOLON_RITUAL_BRAZIER&&r.input(0)==null)throw new IllegalArgumentException("请选择仪式试剂。");}
-            if(out&&s.outputs>0&&count==0&&r.type()!=RecipeSnippetGenerator.Type.MEK_REACTION)throw new IllegalArgumentException("至少选择一个产物。");
+            for(int i=0;i<values.size();i++){var v=values.get(i);if(v==null)continue;if(i>=(out?s.outputs:s.inputs)||v.isFluid()!=(out?s.fluidOut:s.fluidIn).contains(i))throw new IllegalArgumentException(PlayerText.tr("物品/流体槽位不匹配。"));if(out){double p=chance(r.chances(),i);if(!Double.isFinite(p)||p<=0||p>1)throw new IllegalArgumentException(PlayerText.tr("产出概率必须大于 0% 且不超过 100%。"));if(p!=1&&(!s.id.startsWith("create:")||v.isFluid()))throw new IllegalArgumentException(PlayerText.tr("此配方不支持概率产物。"));}count++;}
+            if(!out&&s.inputs>0){if(s.inputs<=2&&count<s.inputs)throw new IllegalArgumentException(PlayerText.tr("请填全输入槽。"));if(r.type()==RecipeSnippetGenerator.Type.EIDOLON_RITUAL_BRAZIER&&r.input(0)==null)throw new IllegalArgumentException(PlayerText.tr("请选择仪式试剂。"));}
+            if(out&&s.outputs>0&&count==0&&r.type()!=RecipeSnippetGenerator.Type.MEK_REACTION)throw new IllegalArgumentException(PlayerText.tr("至少选择一个产物。"));
         }
-        if(r.type()==RecipeSnippetGenerator.Type.APPLIED_STORAGE_CELL_UPGRADE&&(r.output(0)==null||r.output(1)==null))throw new IllegalArgumentException("请填全两个返回物品。");
-        if(r.type()==RecipeSnippetGenerator.Type.CREATE_EMPTYING&&r.output(1)==null)throw new IllegalArgumentException("排液配方需要选择流体产物。");
+        if(r.type()==RecipeSnippetGenerator.Type.APPLIED_STORAGE_CELL_UPGRADE&&(r.output(0)==null||r.output(1)==null))throw new IllegalArgumentException(PlayerText.tr("请填全两个返回物品。"));
+        if(r.type()==RecipeSnippetGenerator.Type.CREATE_EMPTYING&&r.output(1)==null)throw new IllegalArgumentException(PlayerText.tr("排液配方需要选择流体产物。"));
         if(r.type()==RecipeSnippetGenerator.Type.CREATE_ITEM_APPLICATION){blockId(r.input(0));blockId(r.output(0));}
     }
-    private static JsonObject chem(Request r,int index,boolean in){String raw=text(r.mek(),index);long amount;try{amount=Long.parseLong(text(r.mek(),index+1));}catch(Exception e){throw new IllegalArgumentException("化学品数量需要为正整数。");}if(amount<1)throw new IllegalArgumentException("化学品数量需要为正整数。");boolean tag=in&&raw.startsWith("#");return obj(in?(tag?"tag":"chemical"):"id",id(tag?raw.substring(1):raw),"amount",amount);}
-    private static String itemId(HoveredIngredient v){if(v==null||v.isFluid()||!v.itemStack().getComponentsPatch().isEmpty())throw new IllegalArgumentException("此参数需要不带组件条件的物品类型。");return NativeSpecialRecipes.resourceId(v);}
-    private static String id(String value){if(ResourceLocation.tryParse(value)==null)throw new IllegalArgumentException("注册 ID 格式无效："+value);return value;}
-    private static long integer(Request r,int i,long min){try{long v=Long.parseLong(r.field(i));if(v>=min)return v;}catch(Exception ignored){}throw new IllegalArgumentException("数值必须为不小于 "+min+" 的整数。");}
-    private static double decimal(Request r,int i,double min){try{double v=Double.parseDouble(r.field(i));if(Double.isFinite(v)&&v>=min)return v;}catch(Exception ignored){}throw new IllegalArgumentException("数值格式无效。");}
-    private static boolean bool(Request r,int i){String v=r.field(i);if(v.isEmpty())return false;if(!v.equals("true")&&!v.equals("false"))throw new IllegalArgumentException("开关参数请填写 true 或 false。");return Boolean.parseBoolean(v);}
+    private static JsonObject chem(Request r,int index,boolean in){String raw=text(r.mek(),index);long amount;try{amount=Long.parseLong(text(r.mek(),index+1));}catch(Exception e){throw new IllegalArgumentException(PlayerText.tr("化学品数量需要为正整数。"));}if(amount<1)throw new IllegalArgumentException(PlayerText.tr("化学品数量需要为正整数。"));boolean tag=in&&raw.startsWith("#");return obj(in?(tag?"tag":"chemical"):"id",id(tag?raw.substring(1):raw),"amount",amount);}
+    private static String itemId(HoveredIngredient v){if(v==null||v.isFluid()||!v.itemStack().getComponentsPatch().isEmpty())throw new IllegalArgumentException(PlayerText.tr("此参数需要不带组件条件的物品类型。"));return NativeSpecialRecipes.resourceId(v);}
+    private static String id(String value){if(ResourceLocation.tryParse(value)==null)throw new IllegalArgumentException(PlayerText.tr("注册 ID 格式无效：%s", value));return value;}
+    private static long integer(Request r,int i,long min){try{long v=Long.parseLong(r.field(i));if(v>=min)return v;}catch(Exception ignored){}throw new IllegalArgumentException(PlayerText.tr("数值必须为不小于 %s 的整数。", min));}
+    private static double decimal(Request r,int i,double min){try{double v=Double.parseDouble(r.field(i));if(Double.isFinite(v)&&v>=min)return v;}catch(Exception ignored){}throw new IllegalArgumentException(PlayerText.tr("数值格式无效。"));}
+    private static boolean bool(Request r,int i){String v=r.field(i);if(v.isEmpty())return false;if(!v.equals("true")&&!v.equals("false"))throw new IllegalArgumentException(PlayerText.tr("开关参数请填写 true 或 false。"));return Boolean.parseBoolean(v);}
 }

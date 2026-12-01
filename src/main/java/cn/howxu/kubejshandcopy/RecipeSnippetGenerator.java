@@ -557,7 +557,7 @@ public final class RecipeSnippetGenerator {
                                           String[] eidolonFields, String[] ieFields, double[] miInputChances,
                                           RegistryAccess registryAccess) {
         if (outputSlots.stream().anyMatch(value -> value != null && value.isTag())) {
-            throw new IllegalArgumentException("配方输出必须是具体物品；物品标签只能用于输入。" );
+            throw new IllegalArgumentException(PlayerText.tr("配方输出必须是具体物品；物品标签只能用于输入。"));
         }
         if (AdditionalRecipeCompatibility.supports(type)) return NativeRecipeJson.generate(new NativeRecipeJson.Request(type,
                 inputSlots, outputSlots, outputChances, cookingTime, heatLevel, assemblySteps, loops, matterCannonWeight,
@@ -581,7 +581,7 @@ public final class RecipeSnippetGenerator {
         String id = recipeId == null ? "" : recipeId.trim();
         if (type == Type.REMOVE) {
             if (id.isEmpty()) {
-                throw new IllegalArgumentException("请填写要删除的配方 ID。");
+                throw new IllegalArgumentException(PlayerText.tr("请填写要删除的配方 ID。"));
             }
             return "event.remove({ id: '" + escape(id) + "' })";
         }
@@ -620,7 +620,7 @@ public final class RecipeSnippetGenerator {
         String[] ieParams = ieFields == null ? new String[8] : ieFields;
         if (outputs.isEmpty() && !matterCannon && !mekChemicalOutput && !mekEnergyOutput && !lycheePosts
                 && !eidolonTextOutput && !ieNoOutput) {
-            throw new IllegalArgumentException("请至少选择一个输出物品或流体。");
+            throw new IllegalArgumentException(PlayerText.tr("请至少选择一个输出物品或流体。"));
         }
         boolean basin = type == Type.CREATE_MIXING || type == Type.CREATE_COMPACTING || type == Type.CREATE_BASIN;
         boolean sequencedAssembly = type == Type.CREATE_SEQUENCED_ASSEMBLY;
@@ -630,7 +630,7 @@ public final class RecipeSnippetGenerator {
             requireSlotKinds(inputSlots, MAX_BASIN_ITEM_INPUTS, MAX_BASIN_FLUID_INPUTS, "input");
             requireSlotKinds(outputSlots, 4, 2, "output");
             if (type == Type.CREATE_COMPACTING && outputs.stream().noneMatch(output -> !output.isFluid())) {
-                throw new IllegalArgumentException("压缩配方至少需要一个物品输出。");
+                throw new IllegalArgumentException(PlayerText.tr("压缩配方至少需要一个物品输出。"));
             }
         }
         if (appliedTransformFluid) {
@@ -638,10 +638,10 @@ public final class RecipeSnippetGenerator {
         }
         if (ieType) validateIeSlotKinds(type, inputSlots, outputSlots);
         if (!basin && !appliedTransformFluid && !ieType && inputs.stream().anyMatch(HoveredIngredient::isFluid)) {
-            throw new IllegalArgumentException("此配方类型的输入必须是物品。");
+            throw new IllegalArgumentException(PlayerText.tr("此配方类型的输入必须是物品。"));
         }
         if (!basin && !ieType && outputs.stream().anyMatch(HoveredIngredient::isFluid)) {
-            throw new IllegalArgumentException("此配方类型的输出必须是物品。");
+            throw new IllegalArgumentException(PlayerText.tr("此配方类型的输出必须是物品。"));
         }
         int maxOutputs = switch (type) {
             case CREATE_MIXING, CREATE_COMPACTING, CREATE_BASIN -> 6;
@@ -666,7 +666,7 @@ public final class RecipeSnippetGenerator {
             default -> 1;
         };
         if (outputs.size() > maxOutputs) {
-            throw new IllegalArgumentException("输出数量超过此配方类型的上限。");
+            throw new IllegalArgumentException(PlayerText.tr("输出数量超过此配方类型的上限。"));
         }
 
         List<String> formattedOutputs = new ArrayList<>();
@@ -675,10 +675,10 @@ public final class RecipeSnippetGenerator {
             if (!present(output)) continue;
             double chance = outputChances != null && i < outputChances.length ? outputChances[i] : 1.0;
             if (!Double.isFinite(chance) || chance <= 0 || chance > 1) {
-                throw new IllegalArgumentException("输出概率必须大于 0% 且不超过 100%。");
+                throw new IllegalArgumentException(PlayerText.tr("输出概率必须大于 0% 且不超过 100%。"));
             }
             if ((!processing && !lycheePosts && !ieOutputChance(type, i) || output.isFluid()) && chance != 1.0) {
-                throw new IllegalArgumentException("该输出不支持概率设置。");
+                throw new IllegalArgumentException(PlayerText.tr("该输出不支持概率设置。"));
             }
             String formatted = ingredient(output, registryAccess, true);
             formattedOutputs.add(processing && chance < 1.0
@@ -802,9 +802,9 @@ public final class RecipeSnippetGenerator {
                 try {
                     energy = Long.parseLong(mekValue(mekParams, 6, "能量输出").trim());
                 } catch (NumberFormatException exception) {
-                    throw new IllegalArgumentException("能量输出需要填写大于 0 的整数（焦耳）。");
+                    throw new IllegalArgumentException(PlayerText.tr("能量输出需要填写大于 0 的整数（焦耳）。"));
                 }
-                if (energy < 1) throw new IllegalArgumentException("能量输出需要大于 0（焦耳）。");
+                if (energy < 1) throw new IllegalArgumentException(PlayerText.tr("能量输出需要大于 0（焦耳）。"));
                 expression = "event.recipes.mekanism.energy_conversion("
                         + ingredient(inputs.getFirst(), registryAccess, true) + ", " + energy + ")";
             }
@@ -872,7 +872,7 @@ public final class RecipeSnippetGenerator {
                     + lycheePosts(outputSlots, outputChances, registryAccess) + ")";
             case EIDOLON_CRUCIBLE -> {
                 requireOutputs(outputs, 1, 1);
-                if (inputSlots.size() < 12) throw new IllegalArgumentException("坩埚步骤输入槽不足。");
+                if (inputSlots.size() < 12) throw new IllegalArgumentException(PlayerText.tr("坩埚步骤输入槽不足。"));
                 List<String> steps = new ArrayList<>();
                 boolean previousStepPresent = true;
                 for (int step = 0; step < 4; step++) {
@@ -882,11 +882,11 @@ public final class RecipeSnippetGenerator {
                         previousStepPresent = false;
                         continue;
                     }
-                    if (!previousStepPresent) throw new IllegalArgumentException("坩埚步骤不能跳号，请按顺序填写。 ");
+                    if (!previousStepPresent) throw new IllegalArgumentException(PlayerText.tr("坩埚步骤不能跳号，请按顺序填写。 "));
                     int stirs = eidolonInt(eidolonParams, 8 + step, "第 " + (step + 1) + " 步搅拌次数", 0, 100000);
                     steps.add("StepIngredients.of([" + joinIngredients(stepInputs, registryAccess, false) + "], " + stirs + ")");
                 }
-                if (steps.isEmpty()) throw new IllegalArgumentException("坩埚配方至少需要一个步骤。 ");
+                if (steps.isEmpty()) throw new IllegalArgumentException(PlayerText.tr("坩埚配方至少需要一个步骤。 "));
                 expression = "event.recipes.eidolon_repraised.crucible(" + outputText + ", ["
                         + String.join(", ", steps) + "])";
             }
@@ -894,7 +894,7 @@ public final class RecipeSnippetGenerator {
                 requirePosition(inputSlots, 0);
                 requireOutputs(outputs, 1, 1);
                 if (!(inputSlots.getFirst().itemStack().getItem() instanceof BlockItem)) {
-                    throw new IllegalArgumentException("觅食输入需要选择方块物品。");
+                    throw new IllegalArgumentException(PlayerText.tr("觅食输入需要选择方块物品。"));
                 }
                 expression = "event.recipes.eidolon_repraised.athame_foraging("
                         + ingredient(outputs.getFirst(), registryAccess, true) + ", "
@@ -907,7 +907,7 @@ public final class RecipeSnippetGenerator {
                     String command = eidolonParams[index] == null ? "" : eidolonParams[index].trim();
                     if (!command.isEmpty()) commands.add("'" + escape(command) + "'");
                 }
-                if (commands.isEmpty()) throw new IllegalArgumentException("至少填写一条仪式命令。 ");
+                if (commands.isEmpty()) throw new IllegalArgumentException(PlayerText.tr("至少填写一条仪式命令。 "));
                 expression = "event.recipes.eidolon_repraised.ritual_brazier_command(["
                         + String.join(", ", commands) + "], "
                         + ingredient(inputSlots.getFirst(), registryAccess, false) + ", "
@@ -961,7 +961,7 @@ public final class RecipeSnippetGenerator {
             case IE_ARC_FURNACE -> {
                 HoveredIngredient input = ieRequiredItem(inputSlots, 0, "电弧炉输入");
                 List<String> results = ieTagOutputs(outputSlots, 0, 4, registryAccess);
-                if (results.isEmpty()) throw new IllegalArgumentException("电弧炉至少需要一个主输出。");
+                if (results.isEmpty()) throw new IllegalArgumentException(PlayerText.tr("电弧炉至少需要一个主输出。"));
                 int time = ieInteger(ieParams, 0, "加工时间", 1, Integer.MAX_VALUE);
                 int energy = ieInteger(ieParams, 1, "能量消耗", 1, Integer.MAX_VALUE);
                 List<String> additives = ieSizedInputs(inputSlots, 1, 7, registryAccess);
@@ -993,7 +993,7 @@ public final class RecipeSnippetGenerator {
             case IE_BLUEPRINT -> {
                 HoveredIngredient result = ieRequiredItem(outputSlots, 0, "蓝图配方输出");
                 List<String> blueprintInputs = ieSizedInputs(inputSlots, 0, 9, registryAccess);
-                if (blueprintInputs.isEmpty()) throw new IllegalArgumentException("蓝图配方至少需要一个输入物品。");
+                if (blueprintInputs.isEmpty()) throw new IllegalArgumentException(PlayerText.tr("蓝图配方至少需要一个输入物品。"));
                 String category = ieText(ieParams, 2, "蓝图分类");
                 expression = "event.recipes.immersiveengineering.blueprint('" + escape(category) + "', "
                         + ieTagOutput(result, registryAccess) + ", [" + String.join(", ", blueprintInputs) + "])";
@@ -1001,9 +1001,9 @@ public final class RecipeSnippetGenerator {
             case IE_BOTTLING_MACHINE -> {
                 HoveredIngredient fluid = ieRequiredFluid(inputSlots, 4, "灌装机流体");
                 List<String> results = ieTagOutputs(outputSlots, 0, 4, registryAccess);
-                if (results.isEmpty()) throw new IllegalArgumentException("灌装机至少需要一个输出物品。");
+                if (results.isEmpty()) throw new IllegalArgumentException(PlayerText.tr("灌装机至少需要一个输出物品。"));
                 List<String> bottlingInputs = ieSizedInputs(inputSlots, 0, 4, registryAccess);
-                if (bottlingInputs.isEmpty()) throw new IllegalArgumentException("灌装机至少需要一个物品输入。");
+                if (bottlingInputs.isEmpty()) throw new IllegalArgumentException(PlayerText.tr("灌装机至少需要一个物品输入。"));
                 expression = "event.recipes.immersiveengineering.bottling_machine(["
                         + String.join(", ", results) + "], [" + String.join(", ", bottlingInputs) + "], "
                         + ingredient(fluid, registryAccess, false) + ")";
@@ -1012,7 +1012,7 @@ public final class RecipeSnippetGenerator {
                 HoveredIngredient seed = ieRequiredItem(inputSlots, 0, "园艺玻璃罩种子");
                 HoveredIngredient soil = ieRequiredItem(inputSlots, 1, "园艺玻璃罩土壤");
                 List<String> results = ieWeightedOutputs(outputSlots, 0, 6, outputChances, registryAccess);
-                if (results.isEmpty()) throw new IllegalArgumentException("园艺玻璃罩至少需要一个输出。");
+                if (results.isEmpty()) throw new IllegalArgumentException(PlayerText.tr("园艺玻璃罩至少需要一个输出。"));
                 int time = ieInteger(ieParams, 0, "生长时间", 1, Integer.MAX_VALUE);
                 String render = ieOptionalText(ieParams, 2);
                 String fluid = present(slot(inputSlots, 2))
@@ -1062,10 +1062,10 @@ public final class RecipeSnippetGenerator {
                 if (tag.startsWith("#")) tag = tag.substring(1);
                 List<String> fluids = ieFluidIds(inputSlots, 0, 4);
                 if (tag.isEmpty() && fluids.isEmpty()) {
-                    throw new IllegalArgumentException("至少填写一种流体标签或选择一种流体。");
+                    throw new IllegalArgumentException(PlayerText.tr("至少填写一种流体标签或选择一种流体。"));
                 }
                 if (!tag.isEmpty() && !tag.matches("[a-z0-9_.-]+:[a-z0-9_./-]+")) {
-                    throw new IllegalArgumentException("流体标签需要填写有效 ID，例如 c:ethanol。");
+                    throw new IllegalArgumentException(PlayerText.tr("流体标签需要填写有效 ID，例如 c:ethanol。"));
                 }
                 expression = "event.recipes.immersiveengineering.generator_fuel("
                         + burnTime + ", " + (tag.isEmpty() ? "null" : "'" + escape(tag) + "'")
@@ -1083,7 +1083,7 @@ public final class RecipeSnippetGenerator {
             case IE_MINERAL_MIX -> {
                 List<String> ores = ieWeightedInputs(inputSlots, 0, 6, outputChances, registryAccess);
                 List<String> spoils = ieWeightedInputs(inputSlots, 6, 12, outputChances, registryAccess);
-                if (ores.isEmpty()) throw new IllegalArgumentException("矿物混合至少需要一个矿石输出。");
+                if (ores.isEmpty()) throw new IllegalArgumentException(PlayerText.tr("矿物混合至少需要一个矿石输出。"));
                 int weight = ieInteger(ieParams, 0, "矿脉权重", 1, Integer.MAX_VALUE);
                 double failChance = ieDecimal(ieParams, 1, "失败概率", 0, 1);
                 List<String> biomes = ieCsvIds(ieOptionalText(ieParams, 2), "生物群系标签");
@@ -1099,7 +1099,7 @@ public final class RecipeSnippetGenerator {
                 HoveredIngredient fluidInput = ieRequiredFluid(inputSlots, 0, "搅拌机流体输入");
                 HoveredIngredient fluidOutput = ieRequiredFluid(outputSlots, 0, "搅拌机流体输出");
                 List<String> mixerInputs = ieSizedInputs(inputSlots, 1, 7, registryAccess);
-                if (mixerInputs.isEmpty()) throw new IllegalArgumentException("搅拌机至少需要一个物品输入。");
+                if (mixerInputs.isEmpty()) throw new IllegalArgumentException(PlayerText.tr("搅拌机至少需要一个物品输入。"));
                 int energy = ieInteger(ieParams, 0, "能量消耗", 1, Integer.MAX_VALUE);
                 expression = "event.recipes.immersiveengineering.mixer("
                         + ingredient(fluidOutput, registryAccess, false) + ", "
@@ -1112,8 +1112,8 @@ public final class RecipeSnippetGenerator {
                 HoveredIngredient catalyst = slot(inputSlots, 1);
                 HoveredIngredient input1 = slot(inputSlots, 2);
                 int energy = ieInteger(ieParams, 0, "能量消耗", 1, Integer.MAX_VALUE);
-                if (present(catalyst) && catalyst.isFluid()) throw new IllegalArgumentException("精炼厂催化剂必须是物品。");
-                if (present(input1) && !input1.isFluid()) throw new IllegalArgumentException("精炼厂第二输入必须是流体。");
+                if (present(catalyst) && catalyst.isFluid()) throw new IllegalArgumentException(PlayerText.tr("精炼厂催化剂必须是物品。"));
+                if (present(input1) && !input1.isFluid()) throw new IllegalArgumentException(PlayerText.tr("精炼厂第二输入必须是流体。"));
                 expression = "event.recipes.immersiveengineering.refinery("
                         + ingredient(output, registryAccess, false) + ", " + energy + ", "
                         + ingredient(input0, registryAccess, false) + ", "
@@ -1164,7 +1164,7 @@ public final class RecipeSnippetGenerator {
                 if (inputSlots.get(0) != null && inputSlots.get(0).isFluid()
                         || inputSlots.get(1).isFluid()
                         || inputSlots.get(2) != null && inputSlots.get(2).isFluid()) {
-                    throw new IllegalArgumentException("压印器输入只能选择物品。");
+                    throw new IllegalArgumentException(PlayerText.tr("压印器输入只能选择物品。"));
                 }
                 String top = present(inputSlots.get(0)) ? ingredient(inputSlots.get(0), registryAccess, false) : "null";
                 String bottom = present(inputSlots.get(2)) ? ingredient(inputSlots.get(2), registryAccess, false) : "null";
@@ -1178,7 +1178,7 @@ public final class RecipeSnippetGenerator {
                         .filter(RecipeSnippetGenerator::present).toList();
                 requireInputs(itemInputs, 1, 9);
                 var fluidId = BuiltInRegistries.FLUID.getKey(inputSlots.get(9).fluidStack().getFluid());
-                if (fluidId == null) throw new IllegalArgumentException("请选择有效的流体环境。");
+                if (fluidId == null) throw new IllegalArgumentException(PlayerText.tr("请选择有效的流体环境。"));
                 expression = appliedHelperCall("AE2Recipes.transformFluid", "event, '#" + escape(fluidId.toString()) + "', ["
                         + joinIngredients(itemInputs, registryAccess, false) + "], "
                         + ingredient(outputs.getFirst(), registryAccess, false) + ", "
@@ -1203,7 +1203,7 @@ public final class RecipeSnippetGenerator {
                 requireInputs(inputs, 1, 1);
                 requirePosition(inputSlots, 0);
                 if (!Double.isFinite(matterCannonWeight) || matterCannonWeight <= 0) {
-                    throw new IllegalArgumentException("物质炮弹药权重必须是大于 0 的数字。");
+                    throw new IllegalArgumentException(PlayerText.tr("物质炮弹药权重必须是大于 0 的数字。"));
                 }
                 expression = appliedHelperCall("AE2Recipes.matterCannon", "event, "
                         + ingredient(inputSlots.get(0), registryAccess, false) + ", "
@@ -1214,10 +1214,10 @@ public final class RecipeSnippetGenerator {
                 requirePosition(inputSlots, 0);
                 requirePosition(inputSlots, 1);
                 if (assemblySteps == null || assemblySteps.isEmpty()) {
-                    throw new IllegalArgumentException("序列组装至少需要一个加工步骤。");
+                    throw new IllegalArgumentException(PlayerText.tr("序列组装至少需要一个加工步骤。"));
                 }
                 if (loops < 1) {
-                    throw new IllegalArgumentException("循环次数必须是大于 0 的整数。");
+                    throw new IllegalArgumentException(PlayerText.tr("循环次数必须是大于 0 的整数。"));
                 }
                 HoveredIngredient transitional = inputSlots.get(1);
                 List<String> sequence = new ArrayList<>();
@@ -1226,14 +1226,13 @@ public final class RecipeSnippetGenerator {
                     SequencedAssemblyStep.Operation operation = step.operation();
                     HoveredIngredient ingredient = step.ingredient();
                     if (operation.ingredientRequired() && ingredient == null) {
-                        throw new IllegalArgumentException("请为第 " + (i + 1) + " 个组装步骤选择输入。");
+                        throw new IllegalArgumentException(PlayerText.tr("请为第 %s 个组装步骤选择输入。", (i + 1)));
                     }
                     if (!operation.ingredientRequired() && ingredient != null) {
-                        throw new IllegalArgumentException("第 " + (i + 1) + " 个步骤不需要额外输入。");
+                        throw new IllegalArgumentException(PlayerText.tr("第 %s 个步骤不需要额外输入。", (i + 1)));
                     }
                     if (ingredient != null && ingredient.isFluid() != operation.fluidRequired()) {
-                        throw new IllegalArgumentException(operation.fluidRequired()
-                                ? "注液步骤需要选择流体。" : "部署步骤需要选择物品。");
+                        throw new IllegalArgumentException(operation.fluidRequired() ? PlayerText.tr("注液步骤需要选择流体。") : PlayerText.tr("部署步骤需要选择物品。"));
                     }
                     String transition = ingredient(transitional, registryAccess, false);
                     String stepExpression = switch (operation) {
@@ -1277,7 +1276,7 @@ public final class RecipeSnippetGenerator {
                                                           RegistryAccess registryAccess) {
         String euValue = fields != null && fields.length > 0 ? fields[0] : "";
         int eu = positiveInteger(euValue, "EU/t");
-        if (duration < 1) throw new IllegalArgumentException("加工时间需要大于 0 刻。");
+        if (duration < 1) throw new IllegalArgumentException(PlayerText.tr("加工时间需要大于 0 刻。"));
 
         boolean hasItemInput = false;
         boolean hasFluidInput = false;
@@ -1287,36 +1286,36 @@ public final class RecipeSnippetGenerator {
             HoveredIngredient input = index < inputSlots.size() ? inputSlots.get(index) : null;
             if (present(input)) {
                 if (index < 9) {
-                    if (input.isFluid()) throw new IllegalArgumentException("物品输入槽不能放入流体。");
+                    if (input.isFluid()) throw new IllegalArgumentException(PlayerText.tr("物品输入槽不能放入流体。"));
                     hasItemInput = true;
                 } else {
-                    if (!input.isFluid()) throw new IllegalArgumentException("流体输入槽只能放入流体。");
+                    if (!input.isFluid()) throw new IllegalArgumentException(PlayerText.tr("流体输入槽只能放入流体。"));
                     hasFluidInput = true;
                 }
             }
             HoveredIngredient output = index < outputSlots.size() ? outputSlots.get(index) : null;
             if (present(output)) {
                 if (index < 9) {
-                    if (output.isFluid()) throw new IllegalArgumentException("物品输出槽不能放入流体。");
+                    if (output.isFluid()) throw new IllegalArgumentException(PlayerText.tr("物品输出槽不能放入流体。"));
                     hasItemOutput = true;
                 } else {
-                    if (!output.isFluid()) throw new IllegalArgumentException("流体输出槽只能放入流体。");
+                    if (!output.isFluid()) throw new IllegalArgumentException(PlayerText.tr("流体输出槽只能放入流体。"));
                     hasFluidOutput = true;
                 }
             }
         }
         for (int index = 13; index < inputSlots.size(); index++) {
-            if (present(inputSlots.get(index))) throw new IllegalArgumentException("MI 配方最多支持 9 个物品输入和 4 个流体输入。");
+            if (present(inputSlots.get(index))) throw new IllegalArgumentException(PlayerText.tr("MI 配方最多支持 9 个物品输入和 4 个流体输入。"));
         }
         for (int index = 13; index < outputSlots.size(); index++) {
-            if (present(outputSlots.get(index))) throw new IllegalArgumentException("MI 配方最多支持 9 个物品输出和 4 个流体输出。");
+            if (present(outputSlots.get(index))) throw new IllegalArgumentException(PlayerText.tr("MI 配方最多支持 9 个物品输出和 4 个流体输出。"));
         }
-        if (hasItemInput && !miSupportsItemInput(type)) throw new IllegalArgumentException("此 MI 配方类型不接受物品输入。");
-        if (hasFluidInput && !miSupportsFluidInput(type)) throw new IllegalArgumentException("此 MI 配方类型不接受流体输入。");
-        if (hasItemOutput && !miSupportsItemOutput(type)) throw new IllegalArgumentException("此 MI 配方类型不接受物品输出。");
-        if (hasFluidOutput && !miSupportsFluidOutput(type)) throw new IllegalArgumentException("此 MI 配方类型不接受流体输出。");
-        if (!hasItemInput && !hasFluidInput) throw new IllegalArgumentException("请至少选择一个物品或流体输入。");
-        if (!hasItemOutput && !hasFluidOutput) throw new IllegalArgumentException("请至少选择一个物品或流体输出。");
+        if (hasItemInput && !miSupportsItemInput(type)) throw new IllegalArgumentException(PlayerText.tr("此 MI 配方类型不接受物品输入。"));
+        if (hasFluidInput && !miSupportsFluidInput(type)) throw new IllegalArgumentException(PlayerText.tr("此 MI 配方类型不接受流体输入。"));
+        if (hasItemOutput && !miSupportsItemOutput(type)) throw new IllegalArgumentException(PlayerText.tr("此 MI 配方类型不接受物品输出。"));
+        if (hasFluidOutput && !miSupportsFluidOutput(type)) throw new IllegalArgumentException(PlayerText.tr("此 MI 配方类型不接受流体输出。"));
+        if (!hasItemInput && !hasFluidInput) throw new IllegalArgumentException(PlayerText.tr("请至少选择一个物品或流体输入。"));
+        if (!hasItemOutput && !hasFluidOutput) throw new IllegalArgumentException(PlayerText.tr("请至少选择一个物品或流体输出。"));
 
         String[] params = fields == null ? new String[0] : fields;
         StringBuilder code = new StringBuilder("event.recipes.modern_industrialization.")
@@ -1336,7 +1335,7 @@ public final class RecipeSnippetGenerator {
             double consumeChance = chance(inputChances, index, "流体消耗概率");
             var fluid = value.fluidStack();
             var fluidId = BuiltInRegistries.FLUID.getKey(fluid.getFluid());
-            if (fluidId == null || fluid.getAmount() <= 0) throw new IllegalArgumentException("请选择有效的输入流体。");
+            if (fluidId == null || fluid.getAmount() <= 0) throw new IllegalArgumentException(PlayerText.tr("请选择有效的输入流体。"));
             code.append("\n    .fluidIn(").append(quoteJs(fluidId.toString())).append(", ").append(fluid.getAmount());
             if (consumeChance != 1.0) code.append(", ").append(number(consumeChance));
             code.append(")");
@@ -1345,7 +1344,7 @@ public final class RecipeSnippetGenerator {
             HoveredIngredient value = index < outputSlots.size() ? outputSlots.get(index) : null;
             if (!present(value)) continue;
             double productionChance = chance(outputChances, index, "物品产出概率");
-            if (productionChance == 0) throw new IllegalArgumentException("物品产出概率必须大于 0%。");
+            if (productionChance == 0) throw new IllegalArgumentException(PlayerText.tr("物品产出概率必须大于 0%。"));
             code.append("\n    .itemOut(").append(ingredient(value, registryAccess, true));
             if (productionChance != 1.0) code.append(", ").append(number(productionChance));
             code.append(")");
@@ -1354,10 +1353,10 @@ public final class RecipeSnippetGenerator {
             HoveredIngredient value = index < outputSlots.size() ? outputSlots.get(index) : null;
             if (!present(value)) continue;
             double productionChance = chance(outputChances, index, "流体产出概率");
-            if (productionChance == 0) throw new IllegalArgumentException("流体产出概率必须大于 0%。");
+            if (productionChance == 0) throw new IllegalArgumentException(PlayerText.tr("流体产出概率必须大于 0%。"));
             var fluid = value.fluidStack();
             var fluidId = BuiltInRegistries.FLUID.getKey(fluid.getFluid());
-            if (fluidId == null || fluid.getAmount() <= 0) throw new IllegalArgumentException("请选择有效的输出流体。");
+            if (fluidId == null || fluid.getAmount() <= 0) throw new IllegalArgumentException(PlayerText.tr("请选择有效的输出流体。"));
             code.append("\n    .fluidOut(").append(quoteJs(fluidId.toString())).append(", ").append(fluid.getAmount());
             if (productionChance != 1.0) code.append(", ").append(number(productionChance));
             code.append(")");
@@ -1373,11 +1372,11 @@ public final class RecipeSnippetGenerator {
         if (params.length > 4 && !params[4].isBlank()) {
             String block = params[4].trim();
             if (net.minecraft.resources.ResourceLocation.tryParse(block) == null) {
-                throw new IllegalArgumentException("相邻方块 ID 无效：" + block);
+                throw new IllegalArgumentException(PlayerText.tr("相邻方块 ID 无效：%s", block));
             }
             String position = params.length > 5 && !params[5].isBlank() ? params[5].trim() : "below";
             if (!position.equals("below") && !position.equals("behind")) {
-                throw new IllegalArgumentException("相邻方块位置仅支持 below 或 behind。");
+                throw new IllegalArgumentException(PlayerText.tr("相邻方块位置仅支持 below 或 behind。"));
             }
             code.append("\n    .adjacentBlock(").append(quoteJs(block)).append(", ")
                     .append(quoteJs(position)).append(")");
@@ -1392,14 +1391,14 @@ public final class RecipeSnippetGenerator {
             if (parsed < 1) throw new NumberFormatException();
             return parsed;
         } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException(label + "需要填写大于 0 的整数。");
+            throw new IllegalArgumentException(PlayerText.tr("%s需要填写大于 0 的整数。", label));
         }
     }
 
     private static double chance(double[] chances, int index, String label) {
         double value = chances != null && index < chances.length ? chances[index] : 1.0;
         if (!Double.isFinite(value) || value < 0 || value > 1) {
-            throw new IllegalArgumentException(label + "需要在 0 到 100% 之间。");
+            throw new IllegalArgumentException(PlayerText.tr("%s需要在 0 到 100% 之间。", label));
         }
         return value;
     }
@@ -1450,7 +1449,7 @@ public final class RecipeSnippetGenerator {
             }
         }
         if (maxX < 0) {
-            throw new IllegalArgumentException("请至少选择一个输入物品。");
+            throw new IllegalArgumentException(PlayerText.tr("请至少选择一个输入物品。"));
         }
 
         List<String> rows = new ArrayList<>();
@@ -1469,7 +1468,7 @@ public final class RecipeSnippetGenerator {
                     Character key = keys.get(value);
                     if (key == null) {
                         if (keys.size() >= symbols.length()) {
-                            throw new IllegalArgumentException("配方中的不同输入物品过多。");
+                            throw new IllegalArgumentException(PlayerText.tr("配方中的不同输入物品过多。"));
                         }
                         key = symbols.charAt(keys.size());
                         keys.put(value, key);
@@ -1503,7 +1502,7 @@ public final class RecipeSnippetGenerator {
             var stack = ingredient.fluidStack();
             var id = BuiltInRegistries.FLUID.getKey(stack.getFluid());
             if (id == null || stack.getAmount() <= 0) {
-                throw new IllegalArgumentException("请选择有效的流体和数量。");
+                throw new IllegalArgumentException(PlayerText.tr("请选择有效的流体和数量。"));
             }
             return "Fluid.of('" + escape(id.toString()) + "', " + stack.getAmount() + ")";
         }
@@ -1517,7 +1516,7 @@ public final class RecipeSnippetGenerator {
 
     private static void requirePosition(List<HoveredIngredient> inputs, int index) {
         if (index >= inputs.size() || !present(inputs.get(index))) {
-            throw new IllegalArgumentException("请按顺序填满所有必需的输入槽。");
+            throw new IllegalArgumentException(PlayerText.tr("请按顺序填满所有必需的输入槽。"));
         }
     }
 
@@ -1526,20 +1525,20 @@ public final class RecipeSnippetGenerator {
             HoveredIngredient value = slots.get(i);
             if (!present(value)) continue;
             if (i >= itemSlots + fluidSlots || (i < itemSlots) == value.isFluid()) {
-                throw new IllegalArgumentException("请将物品和流体放入对应的" + (label.equals("input") ? "输入" : "输出") + "槽。");
+                throw new IllegalArgumentException(PlayerText.tr("请将物品和流体放入对应的%s槽。", (label.equals("input") ? PlayerText.tr("输入") : PlayerText.tr("输出"))));
             }
         }
     }
 
     private static void requireInputs(List<HoveredIngredient> inputs, int minimum, int maximum) {
         if (inputs.size() < minimum || inputs.size() > maximum) {
-            throw new IllegalArgumentException("该配方需要 " + minimum + (minimum == maximum ? "" : "–" + maximum) + " 个输入槽。");
+            throw new IllegalArgumentException(PlayerText.tr("该配方需要 %s%s 个输入槽。", minimum, (minimum == maximum ? "" : "–" + maximum)));
         }
     }
 
     private static void requireOutputs(List<HoveredIngredient> outputs, int minimum, int maximum) {
         if (outputs.size() < minimum || outputs.size() > maximum) {
-            throw new IllegalArgumentException("该配方需要 " + minimum + (minimum == maximum ? "" : "–" + maximum) + " 个物品输出槽。");
+            throw new IllegalArgumentException(PlayerText.tr("该配方需要 %s%s 个物品输出槽。", minimum, (minimum == maximum ? "" : "–" + maximum)));
         }
     }
 
@@ -1593,14 +1592,14 @@ public final class RecipeSnippetGenerator {
                 HoveredIngredient input = pneumaticRequired(inputSlots, 0, true, "精炼厂流体输入");
                 List<HoveredIngredient> outputs = presentIngredients(outputSlots);
                 if (outputs.size() < 2 || outputs.size() > 4 || outputs.stream().anyMatch(value -> !value.isFluid())) {
-                    throw new IllegalArgumentException("精炼厂需要 2 至 4 个流体输出。");
+                    throw new IllegalArgumentException(PlayerText.tr("精炼厂需要 2 至 4 个流体输出。"));
                 }
                 expression = "event.recipes.pneumaticcraft.refinery(" + pneumaticFluidInput(input)
                         + ", [" + pneumaticFluidOutputs(outputs) + "])";
                 String min = pneumaticOptionalNumber(fields, 3, "最低温度", 0, Integer.MAX_VALUE);
                 String max = pneumaticOptionalNumber(fields, 4, "最高温度", 0, Integer.MAX_VALUE);
                 if (min != null && max != null && Double.parseDouble(min) >= Double.parseDouble(max)) {
-                    throw new IllegalArgumentException("精炼温度下限必须小于上限。");
+                    throw new IllegalArgumentException(PlayerText.tr("精炼温度下限必须小于上限。"));
                 }
                 if (min != null) expression += ".minTemp(" + min + ")";
                 if (max != null) expression += ".maxTemp(" + max + ")";
@@ -1610,14 +1609,14 @@ public final class RecipeSnippetGenerator {
                 HoveredIngredient itemInput = pneumaticOptional(inputSlots, 1, false, "热力加工厂物品输入");
                 HoveredIngredient fluidOutput = pneumaticOptional(outputSlots, 0, true, "热力加工厂流体输出");
                 HoveredIngredient itemOutput = pneumaticOptional(outputSlots, 1, false, "热力加工厂物品输出");
-                if (fluidInput == null && itemInput == null) throw new IllegalArgumentException("热力加工厂至少需要一种输入。");
-                if (fluidOutput == null && itemOutput == null) throw new IllegalArgumentException("热力加工厂至少需要一种输出。");
+                if (fluidInput == null && itemInput == null) throw new IllegalArgumentException(PlayerText.tr("热力加工厂至少需要一种输入。"));
+                if (fluidOutput == null && itemOutput == null) throw new IllegalArgumentException(PlayerText.tr("热力加工厂至少需要一种输出。"));
                 List<String> parameters = new ArrayList<>();
                 String temperatureMin = pneumaticOptionalNumber(fields, 3, "最低温度", 0, Integer.MAX_VALUE);
                 String temperatureMax = pneumaticOptionalNumber(fields, 4, "最高温度", 0, Integer.MAX_VALUE);
                 if (temperatureMin != null && temperatureMax != null
                         && Double.parseDouble(temperatureMin) >= Double.parseDouble(temperatureMax)) {
-                    throw new IllegalArgumentException("热力加工温度下限必须小于上限。");
+                    throw new IllegalArgumentException(PlayerText.tr("热力加工温度下限必须小于上限。"));
                 }
                 if (temperatureMin != null || temperatureMax != null) {
                     List<String> bounds = new ArrayList<>();
@@ -1663,7 +1662,7 @@ public final class RecipeSnippetGenerator {
                 String offer = pneumaticText(fields, 9);
                 if (offer.isBlank()) offer = "kubejs_hand_copy:amadron/" + pneumaticOfferPart(input) + "_to_" + pneumaticOfferPart(output);
                 if (net.minecraft.resources.ResourceLocation.tryParse(offer) == null) {
-                    throw new IllegalArgumentException("阿玛德隆 offer_id 需要是有效 ID，例如 kubejs_hand_copy:emerald_to_diesel。");
+                    throw new IllegalArgumentException(PlayerText.tr("阿玛德隆 offer_id 需要是有效 ID，例如 kubejs_hand_copy:emerald_to_diesel。"));
                 }
                 List<String> trade = new ArrayList<>();
                 trade.add("offer_id: " + quoteJs(offer));
@@ -1687,10 +1686,10 @@ public final class RecipeSnippetGenerator {
             case PNEUMATIC_HEAT_PROPERTIES -> {
                 HoveredIngredient block = pneumaticRequired(inputSlots, 0, false, "热源方块");
                 if (!(block.itemStack().getItem() instanceof BlockItem blockItem)) {
-                    throw new IllegalArgumentException("热源属性输入必须是方块物品。");
+                    throw new IllegalArgumentException(PlayerText.tr("热源属性输入必须是方块物品。"));
                 }
                 var blockId = BuiltInRegistries.BLOCK.getKey(blockItem.getBlock());
-                if (blockId == null) throw new IllegalArgumentException("无法读取所选方块 ID。");
+                if (blockId == null) throw new IllegalArgumentException(PlayerText.tr("无法读取所选方块 ID。"));
                 List<String> properties = new ArrayList<>();
                 properties.add("block: " + quoteJs(blockId.toString()));
                 properties.add("temperature: " + pneumaticNumber(fields, 5, "方块温度", "900", 0, Integer.MAX_VALUE));
@@ -1702,7 +1701,7 @@ public final class RecipeSnippetGenerator {
                 if (!description.isBlank()) properties.add("description: " + quoteJs(description));
                 expression = "event.recipes.pneumaticcraft.heat_properties({ " + String.join(", ", properties) + " })";
             }
-            default -> throw new IllegalArgumentException("不支持的 PneumaticCraft 配方类型：" + type);
+            default -> throw new IllegalArgumentException(PlayerText.tr("不支持的 PneumaticCraft 配方类型：%s", type));
         }
         if (!recipeId.isBlank()) expression += ".id(" + quoteJs(recipeId) + ")";
         return expression + ";";
@@ -1714,13 +1713,13 @@ public final class RecipeSnippetGenerator {
 
     private static void requirePneumaticItemInputs(List<HoveredIngredient> inputs, int min, int max) {
         if (inputs.size() < min || inputs.size() > max || inputs.stream().anyMatch(HoveredIngredient::isFluid)) {
-            throw new IllegalArgumentException("该配方需要 " + min + " 至 " + max + " 个物品输入。");
+            throw new IllegalArgumentException(PlayerText.tr("该配方需要 %s 至 %s 个物品输入。", min, max));
         }
     }
 
     private static void requirePneumaticItemOutputs(List<HoveredIngredient> outputs, int min, int max) {
         if (outputs.size() < min || outputs.size() > max || outputs.stream().anyMatch(HoveredIngredient::isFluid)) {
-            throw new IllegalArgumentException("该配方需要 " + min + " 至 " + max + " 个物品输出。");
+            throw new IllegalArgumentException(PlayerText.tr("该配方需要 %s 至 %s 个物品输出。", min, max));
         }
     }
 
@@ -1735,7 +1734,7 @@ public final class RecipeSnippetGenerator {
     private static HoveredIngredient pneumaticRequired(List<HoveredIngredient> slots, int index,
                                                         boolean fluid, String label) {
         HoveredIngredient value = pneumaticOptional(slots, index, fluid, label);
-        if (value == null) throw new IllegalArgumentException("请选择" + label + "。");
+        if (value == null) throw new IllegalArgumentException(PlayerText.tr("请选择%s。", label));
         return value;
     }
 
@@ -1745,10 +1744,10 @@ public final class RecipeSnippetGenerator {
     }
 
     private static String pneumaticSizedInput(HoveredIngredient input) {
-        if (input == null || input.isFluid()) throw new IllegalArgumentException("PneumaticCraft 此输入需要物品。");
+        if (input == null || input.isFluid()) throw new IllegalArgumentException(PlayerText.tr("PneumaticCraft 此输入需要物品。"));
         ItemStack stack = input.itemStack();
         var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        if (id == null) throw new IllegalArgumentException("请选择有效物品。");
+        if (id == null) throw new IllegalArgumentException(PlayerText.tr("请选择有效物品。"));
         return "{ count: " + stack.getCount() + ", item: " + quoteJs(id.toString()) + " }";
     }
 
@@ -1758,21 +1757,21 @@ public final class RecipeSnippetGenerator {
     }
 
     private static String pneumaticItemOutputObject(HoveredIngredient output) {
-        if (output == null || output.isFluid()) throw new IllegalArgumentException("PneumaticCraft 此输出需要物品。");
+        if (output == null || output.isFluid()) throw new IllegalArgumentException(PlayerText.tr("PneumaticCraft 此输出需要物品。"));
         ItemStack stack = output.itemStack();
         var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        if (id == null) throw new IllegalArgumentException("请选择有效物品输出。");
+        if (id == null) throw new IllegalArgumentException(PlayerText.tr("请选择有效物品输出。"));
         return "{ count: " + stack.getCount() + ", id: " + quoteJs(id.toString()) + " }";
     }
 
     private static String pneumaticFluidInput(HoveredIngredient input) {
-        if (input == null || !input.isFluid()) throw new IllegalArgumentException("请选择有效的流体输入。");
+        if (input == null || !input.isFluid()) throw new IllegalArgumentException(PlayerText.tr("请选择有效的流体输入。"));
         return "{ amount: " + input.fluidStack().getAmount() + ", fluid: "
                 + quoteJs(pneumaticFluidId(input)) + " }";
     }
 
     private static String pneumaticFluidOutput(HoveredIngredient output) {
-        if (output == null || !output.isFluid()) throw new IllegalArgumentException("请选择有效的流体输出。");
+        if (output == null || !output.isFluid()) throw new IllegalArgumentException(PlayerText.tr("请选择有效的流体输出。"));
         return "{ amount: " + output.fluidStack().getAmount() + ", id: "
                 + quoteJs(pneumaticFluidId(output)) + " }";
     }
@@ -1788,7 +1787,7 @@ public final class RecipeSnippetGenerator {
 
     private static String pneumaticFluidId(HoveredIngredient ingredient) {
         var id = BuiltInRegistries.FLUID.getKey(ingredient.fluidStack().getFluid());
-        if (id == null || ingredient.fluidStack().getAmount() <= 0) throw new IllegalArgumentException("请选择有效流体和数量。");
+        if (id == null || ingredient.fluidStack().getAmount() <= 0) throw new IllegalArgumentException(PlayerText.tr("请选择有效流体和数量。"));
         return id.toString();
     }
 
@@ -1798,7 +1797,7 @@ public final class RecipeSnippetGenerator {
         }
         ItemStack stack = value.itemStack();
         var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        if (id == null) throw new IllegalArgumentException("请选择有效交易物品。");
+        if (id == null) throw new IllegalArgumentException(PlayerText.tr("请选择有效交易物品。"));
         return "{ id: " + quoteJs(id.toString()) + ", count: " + stack.getCount() + " }";
     }
 
@@ -1820,7 +1819,7 @@ public final class RecipeSnippetGenerator {
             if (!Double.isFinite(number) || number < min || number > max) throw new NumberFormatException();
             return raw;
         } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException(label + "需要填写 " + min + " 到 " + max + " 之间的数字。");
+            throw new IllegalArgumentException(PlayerText.tr("%s需要填写 %s 到 %s 之间的数字。", label, min, max));
         }
     }
 
@@ -1832,7 +1831,7 @@ public final class RecipeSnippetGenerator {
             if (!Double.isFinite(number) || number < min || number > max) throw new NumberFormatException();
             return raw;
         } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException(label + "需要填写 " + min + " 以上的数字。");
+            throw new IllegalArgumentException(PlayerText.tr("%s需要填写 %s 以上的数字。", label, min));
         }
     }
 
@@ -1840,7 +1839,7 @@ public final class RecipeSnippetGenerator {
         String value = pneumaticText(fields, index);
         if (value.isBlank()) return null;
         if (!value.equalsIgnoreCase("true") && !value.equalsIgnoreCase("false")) {
-            throw new IllegalArgumentException(label + "只能填写 true 或 false。");
+            throw new IllegalArgumentException(PlayerText.tr("%s只能填写 true 或 false。", label));
         }
         return value.toLowerCase(Locale.ROOT);
     }
@@ -1861,7 +1860,7 @@ public final class RecipeSnippetGenerator {
         String value = pneumaticOptionalNumber(values, index, label, min, max);
         if (value == null) return;
         if (Double.parseDouble(value) != Math.floor(Double.parseDouble(value))) {
-            throw new IllegalArgumentException(label + "需要填写整数。");
+            throw new IllegalArgumentException(PlayerText.tr("%s需要填写整数。", label));
         }
         fields.add(key + ": " + value);
     }
@@ -1877,7 +1876,7 @@ public final class RecipeSnippetGenerator {
         String raw = pneumaticText(values, index);
         if (raw.isBlank()) return;
         if (!raw.startsWith("{") || !raw.endsWith("}")) {
-            throw new IllegalArgumentException(label + "需要填写 JavaScript 对象，例如 { cold: 'minecraft:ice' }。");
+            throw new IllegalArgumentException(PlayerText.tr("%s需要填写 JavaScript 对象，例如 { cold: 'minecraft:ice' }。", label));
         }
         fields.add(key + ": " + raw);
     }
@@ -2013,19 +2012,17 @@ public final class RecipeSnippetGenerator {
         for (int index = 0; index < inputs.size(); index++) {
             HoveredIngredient value = inputs.get(index);
             if (!present(value)) continue;
-            if (index >= ieInputLimit(type)) throw new IllegalArgumentException("输入槽超出此 IE 配方类型的范围。");
+            if (index >= ieInputLimit(type)) throw new IllegalArgumentException(PlayerText.tr("输入槽超出此 IE 配方类型的范围。"));
             if (ieFluidSlot(false, type, index) != value.isFluid()) {
-                throw new IllegalArgumentException(ieFluidSlot(false, type, index)
-                        ? "请在标记为流体的输入槽中选择流体。" : "此输入槽需要物品。");
+                throw new IllegalArgumentException(ieFluidSlot(false, type, index) ? PlayerText.tr("请在标记为流体的输入槽中选择流体。") : PlayerText.tr("此输入槽需要物品。"));
             }
         }
         for (int index = 0; index < outputs.size(); index++) {
             HoveredIngredient value = outputs.get(index);
             if (!present(value)) continue;
-            if (index >= ieOutputLimit(type)) throw new IllegalArgumentException("输出槽超出此 IE 配方类型的范围。");
+            if (index >= ieOutputLimit(type)) throw new IllegalArgumentException(PlayerText.tr("输出槽超出此 IE 配方类型的范围。"));
             if (ieFluidSlot(true, type, index) != value.isFluid()) {
-                throw new IllegalArgumentException(ieFluidSlot(true, type, index)
-                        ? "请在标记为流体的输出槽中选择流体。" : "此输出槽需要物品。");
+                throw new IllegalArgumentException(ieFluidSlot(true, type, index) ? PlayerText.tr("请在标记为流体的输出槽中选择流体。") : PlayerText.tr("此输出槽需要物品。"));
             }
         }
     }
@@ -2037,29 +2034,29 @@ public final class RecipeSnippetGenerator {
     private static HoveredIngredient ieRequiredItem(List<HoveredIngredient> slots, int index, String label) {
         requirePosition(slots, index);
         HoveredIngredient value = slots.get(index);
-        if (value.isFluid()) throw new IllegalArgumentException(label + "需要选择物品。");
+        if (value.isFluid()) throw new IllegalArgumentException(PlayerText.tr("%s需要选择物品。", label));
         return value;
     }
 
     private static HoveredIngredient ieRequiredFluid(List<HoveredIngredient> slots, int index, String label) {
         requirePosition(slots, index);
         HoveredIngredient value = slots.get(index);
-        if (!value.isFluid()) throw new IllegalArgumentException(label + "需要选择流体。");
+        if (!value.isFluid()) throw new IllegalArgumentException(PlayerText.tr("%s需要选择流体。", label));
         return value;
     }
 
     private static String ieTagOutput(HoveredIngredient value, RegistryAccess registryAccess) {
-        if (value == null || value.isFluid()) throw new IllegalArgumentException("IE 物品输出槽需要选择物品。");
+        if (value == null || value.isFluid()) throw new IllegalArgumentException(PlayerText.tr("IE 物品输出槽需要选择物品。"));
         return "TagOutputJS.ofItemStack(" + ingredient(value, registryAccess, true) + ")";
     }
 
     private static String ieSizedInput(HoveredIngredient value, RegistryAccess registryAccess) {
-        if (value == null || value.isFluid()) throw new IllegalArgumentException("IE 输入槽需要选择物品。");
+        if (value == null || value.isFluid()) throw new IllegalArgumentException(PlayerText.tr("IE 输入槽需要选择物品。"));
         return "IngredientWithSizeJS.ofItemStack(" + ingredient(value, registryAccess, true) + ")";
     }
 
     private static String iePlainInput(HoveredIngredient value, RegistryAccess registryAccess) {
-        if (value == null || value.isFluid()) throw new IllegalArgumentException("IE 输入槽需要选择物品。");
+        if (value == null || value.isFluid()) throw new IllegalArgumentException(PlayerText.tr("IE 输入槽需要选择物品。"));
         return "Ingredient.of(" + ingredient(value, registryAccess, false) + ")";
     }
 
@@ -2112,9 +2109,9 @@ public final class RecipeSnippetGenerator {
         for (int index = start; index < Math.min(end, slots.size()); index++) {
             HoveredIngredient value = slots.get(index);
             if (!present(value)) continue;
-            if (!value.isFluid()) throw new IllegalArgumentException("此输入槽需要流体。");
+            if (!value.isFluid()) throw new IllegalArgumentException(PlayerText.tr("此输入槽需要流体。"));
             var id = BuiltInRegistries.FLUID.getKey(value.fluidStack().getFluid());
-            if (id == null) throw new IllegalArgumentException("请选择有效流体。");
+            if (id == null) throw new IllegalArgumentException(PlayerText.tr("请选择有效流体。"));
             result.add("'" + escape(id.toString()) + "'");
         }
         return result;
@@ -2126,7 +2123,7 @@ public final class RecipeSnippetGenerator {
             if (value < min || value > max) throw new NumberFormatException();
             return value;
         } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException(label + "需要填写 " + min + " 到 " + max + " 之间的整数。");
+            throw new IllegalArgumentException(PlayerText.tr("%s需要填写 %s 到 %s 之间的整数。", label, min, max));
         }
     }
 
@@ -2136,13 +2133,13 @@ public final class RecipeSnippetGenerator {
             if (!Double.isFinite(value) || value < min || value > max) throw new NumberFormatException();
             return value;
         } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException(label + "需要填写 " + min + " 到 " + max + " 之间的数字。");
+            throw new IllegalArgumentException(PlayerText.tr("%s需要填写 %s 到 %s 之间的数字。", label, min, max));
         }
     }
 
     private static String ieText(String[] fields, int index, String label) {
         String value = ieOptionalText(fields, index).trim();
-        if (value.isEmpty()) throw new IllegalArgumentException("请填写" + label + "。");
+        if (value.isEmpty()) throw new IllegalArgumentException(PlayerText.tr("请填写%s。", label));
         return value;
     }
 
@@ -2157,7 +2154,7 @@ public final class RecipeSnippetGenerator {
             if (id.isEmpty()) continue;
             if (id.startsWith("#")) id = id.substring(1);
             if (!id.matches("[a-z0-9_.-]+:[a-z0-9_./-]+")) {
-                throw new IllegalArgumentException(label + "需要使用逗号分隔的有效 ID，例如 minecraft:is_overworld。");
+                throw new IllegalArgumentException(PlayerText.tr("%s需要使用逗号分隔的有效 ID，例如 minecraft:is_overworld。", label));
             }
             result.add(id);
         }
@@ -2175,7 +2172,7 @@ public final class RecipeSnippetGenerator {
     }
 
     private static String lycheeSizedIngredient(HoveredIngredient value, RegistryAccess registryAccess) {
-        if (value == null || value.isFluid()) throw new IllegalArgumentException("此输入需要选择物品。");
+        if (value == null || value.isFluid()) throw new IllegalArgumentException(PlayerText.tr("此输入需要选择物品。"));
         if (value.isTag()) {
             return "SizedIngredientWrapper.of('#" + escape(value.itemTag()) + "', "
                     + Math.max(1, value.itemStack().getCount()) + ")";
@@ -2196,13 +2193,13 @@ public final class RecipeSnippetGenerator {
         for (int index = 0; index < slots.size(); index++) {
             HoveredIngredient output = slots.get(index);
             if (!present(output)) continue;
-            if (output.isFluid()) throw new IllegalArgumentException("后置掉落操作只支持物品输出。");
+            if (output.isFluid()) throw new IllegalArgumentException(PlayerText.tr("后置掉落操作只支持物品输出。"));
             double chance = chances != null && index < chances.length ? chances[index] : 1.0;
             String builder = "PostBuilder.create()";
             if (chance < 1.0) builder += ".withChance(" + chance + ")";
             posts.add(builder + ".dropItem(" + ingredient(output, registryAccess, true) + ")");
         }
-        if (posts.isEmpty()) throw new IllegalArgumentException("请至少选择一个后置掉落物。");
+        if (posts.isEmpty()) throw new IllegalArgumentException(PlayerText.tr("请至少选择一个后置掉落物。"));
         return "[" + String.join(", ", posts) + "]";
     }
 
@@ -2214,24 +2211,24 @@ public final class RecipeSnippetGenerator {
         String value = index < fields.length && fields[index] != null ? fields[index].trim() : "";
         if (value.isBlank()) {
             if (fallback != null) return fallback;
-            throw new IllegalArgumentException("请填写" + label + "，例如 minecraft:water。");
+            throw new IllegalArgumentException(PlayerText.tr("请填写%s，例如 minecraft:water。", label));
         }
         return "BlockPredicateWrapper.block('" + escape(value) + "')";
     }
 
     private static String eidolonWorktable(String output, List<HoveredIngredient> slots,
                                            RegistryAccess registryAccess) {
-        if (slots.size() < 13) throw new IllegalArgumentException("魔力工作台输入槽不足。");
+        if (slots.size() < 13) throw new IllegalArgumentException(PlayerText.tr("魔力工作台输入槽不足。"));
         Map<String, Character> symbols = new LinkedHashMap<>();
         List<String> keyEntries = new ArrayList<>();
         String alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
         for (int index = 0; index < 13; index++) {
             HoveredIngredient value = slots.get(index);
             if (!present(value)) continue;
-            if (value.isFluid()) throw new IllegalArgumentException("魔力工作台只支持物品输入。");
+            if (value.isFluid()) throw new IllegalArgumentException(PlayerText.tr("魔力工作台只支持物品输入。"));
             String expression = ingredient(value, registryAccess, false);
             if (!symbols.containsKey(expression)) {
-                if (symbols.size() >= alphabet.length()) throw new IllegalArgumentException("输入物品种类过多。");
+                if (symbols.size() >= alphabet.length()) throw new IllegalArgumentException(PlayerText.tr("输入物品种类过多。"));
                 char symbol = alphabet.charAt(symbols.size());
                 symbols.put(expression, symbol);
                 keyEntries.add(symbol + ": " + expression);
@@ -2253,14 +2250,14 @@ public final class RecipeSnippetGenerator {
             }
             pattern.add("'" + line + "'");
         }
-        if (!hasCore) throw new IllegalArgumentException("魔力工作台的 3×3 主配方至少需要一个物品。");
+        if (!hasCore) throw new IllegalArgumentException(PlayerText.tr("魔力工作台的 3×3 主配方至少需要一个物品。"));
 
         StringBuilder reagents = new StringBuilder(4);
         int lastReagent = -1;
         for (int index = 0; index < 4; index++) {
             if (present(slots.get(9 + index))) lastReagent = index;
         }
-        if (lastReagent < 0) throw new IllegalArgumentException("至少选择一个工作台试剂（最多 4 个）。");
+        if (lastReagent < 0) throw new IllegalArgumentException(PlayerText.tr("至少选择一个工作台试剂（最多 4 个）。"));
         for (int index = 0; index <= lastReagent; index++) {
             HoveredIngredient value = slots.get(9 + index);
             reagents.append(present(value) ? symbols.get(ingredient(value, registryAccess, false)) : ' ');
@@ -2280,7 +2277,7 @@ public final class RecipeSnippetGenerator {
 
     private static String eidolonValue(String[] fields, int index, String label) {
         String value = index < fields.length && fields[index] != null ? fields[index].trim() : "";
-        if (value.isEmpty()) throw new IllegalArgumentException("请填写" + label + "。");
+        if (value.isEmpty()) throw new IllegalArgumentException(PlayerText.tr("请填写%s。", label));
         return value;
     }
 
@@ -2296,7 +2293,7 @@ public final class RecipeSnippetGenerator {
             if (!Float.isFinite(health) || health < 0) throw new NumberFormatException();
             return Float.toString(health);
         } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException("生命值要求需要填写大于或等于 0 的数字。");
+            throw new IllegalArgumentException(PlayerText.tr("生命值要求需要填写大于或等于 0 的数字。"));
         }
     }
 
@@ -2307,7 +2304,7 @@ public final class RecipeSnippetGenerator {
             if (amount < min || amount > max) throw new NumberFormatException();
             return amount;
         } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException(label + "需要填写 " + min + " 到 " + max + " 之间的整数。");
+            throw new IllegalArgumentException(PlayerText.tr("%s需要填写 %s 到 %s 之间的整数。", label, min, max));
         }
     }
 
@@ -2317,10 +2314,10 @@ public final class RecipeSnippetGenerator {
         try {
             amount = Long.parseLong(value);
         } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException(label + "需要填写 0 到 2147483647 之间的整数。");
+            throw new IllegalArgumentException(PlayerText.tr("%s需要填写 0 到 2147483647 之间的整数。", label));
         }
         if (amount < 0 || amount > Integer.MAX_VALUE) {
-            throw new IllegalArgumentException(label + "需要填写 0 到 2147483647 之间的整数。");
+            throw new IllegalArgumentException(PlayerText.tr("%s需要填写 0 到 2147483647 之间的整数。", label));
         }
         return amount;
     }
@@ -2334,7 +2331,7 @@ public final class RecipeSnippetGenerator {
     private static String mekChemicalId(String[] fields, int index, String label) {
         String id = mekValue(fields, index, label).trim();
         if (!id.matches("(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+")) {
-            throw new IllegalArgumentException(label + "需要填写有效的化学品 ID，例如 mekanism:oxygen。");
+            throw new IllegalArgumentException(PlayerText.tr("%s需要填写有效的化学品 ID，例如 mekanism:oxygen。", label));
         }
         return id;
     }
@@ -2344,15 +2341,15 @@ public final class RecipeSnippetGenerator {
         try {
             amount = Long.parseLong(mekValue(fields, index, label).trim());
         } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException(label + "需要填写大于 0 的整数。 ");
+            throw new IllegalArgumentException(PlayerText.tr("%s需要填写大于 0 的整数。 ", label));
         }
-        if (amount < 1) throw new IllegalArgumentException(label + "需要大于 0。");
+        if (amount < 1) throw new IllegalArgumentException(PlayerText.tr("%s需要大于 0。", label));
         return amount;
     }
 
     private static String mekValue(String[] fields, int index, String label) {
         String value = index < fields.length && fields[index] != null ? fields[index] : "";
-        if (value.isBlank()) throw new IllegalArgumentException("请填写" + label + "。");
+        if (value.isBlank()) throw new IllegalArgumentException(PlayerText.tr("请填写%s。", label));
         return value;
     }
 

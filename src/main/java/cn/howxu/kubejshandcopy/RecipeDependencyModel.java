@@ -56,8 +56,8 @@ public final class RecipeDependencyModel {
         }
 
         public String label() {
-            if (!alternatives.isEmpty()) return "任一：" + String.join(" / ", alternatives.stream().map(Material::label).toList());
-            return (tag ? "#" : "") + (id.isBlank() ? "未知材料" : id);
+            if (!alternatives.isEmpty()) return PlayerText.tr("任一：%s", String.join(" / ", alternatives.stream().map(Material::label).toList()));
+            return (tag ? "#" : "") + (id.isBlank() ? PlayerText.tr("未知材料") : id);
         }
 
         public String key() {
@@ -124,9 +124,7 @@ public final class RecipeDependencyModel {
                                 : requirementType.contains("chemical") ? Kind.CHEMICAL
                                 : requirementType.equals("minecraft:item") ? Kind.ITEM : Kind.UNKNOWN;
                         if (hint == Kind.UNKNOWN) {
-                            notes.add(requirementType.contains("energy")
-                                    ? (input ? "输入 " : "输出 ") + number(object, "fe_per_tick", 0) + " FE/t"
-                                    : "其他机器条件请看完整 JSON");
+                            notes.add(requirementType.contains("energy") ? (input ? "输入 " : "输出 ") + number(object, "fe_per_tick", 0) + " FE/t" : PlayerText.tr("其他机器条件请看完整 JSON"));
                             continue;
                         }
                         Material value = material(object, hint, input);
@@ -141,14 +139,14 @@ public final class RecipeDependencyModel {
                         String outputType = string(object, "type", "");
                         Kind hint = outputType.contains("fluid") ? Kind.FLUID
                                 : outputType.equals("item") || outputType.endsWith(":item") ? Kind.ITEM : Kind.UNKNOWN;
-                        if (hint == Kind.UNKNOWN) { notes.add("其他机器产出请看完整 JSON"); continue; }
+                        if (hint == Kind.UNKNOWN) { notes.add(PlayerText.tr("其他机器产出请看完整 JSON")); continue; }
                         Material value = material(object, hint, false);
                         if (!outputs.contains(value)) outputs.add(value);
                     }
                 }
                 String pool = string(json, "recipe_pool", "");
                 if (pool.startsWith("mi_add:")) notes.add("mi add · " + MiAddRecipeCompatibility.labelForPool(pool));
-                notes.add("耗时 " + number(json, "tick_time", 0) + " 刻");
+                notes.add(PlayerText.tr("耗时 %s 刻", number(json, "tick_time", 0)));
             } else if (DieselRecipeCompatibility.editorType(type) != null) {
                 appendIngredients(json.get("ingredients"), inputs);
                 if (json.get("results") instanceof JsonArray results) for (JsonElement result : results) {
@@ -157,8 +155,8 @@ public final class RecipeDependencyModel {
                 }
                 if (json.has("mold")) inputs.add(new Material(Kind.ITEM, "createdieselgenerators:mold", false,
                         1, 0, "条件物品:模具 " + json.get("mold").getAsString()));
-                if (json.has("processing_time")) notes.add("耗时 " + json.get("processing_time").getAsString() + " 刻");
-                if (json.has("heat_requirement")) notes.add("加热条件 " + json.get("heat_requirement").getAsString());
+                if (json.has("processing_time")) notes.add(PlayerText.tr("耗时 %s 刻", json.get("processing_time").getAsString()));
+                if (json.has("heat_requirement")) notes.add(PlayerText.tr("加热条件 %s", json.get("heat_requirement").getAsString()));
             } else if (type.startsWith("ltxi:")) {
                 // LTX Industries: LimaCore's sized ingredient/result lists.
                 if (json.get("ingredients") instanceof JsonArray ingredients) {
@@ -181,23 +179,23 @@ public final class RecipeDependencyModel {
                 boolean fabricating = LtxRecipeCompatibility.supports(editorType)
                         && LtxRecipeCompatibility.limits(editorType).fabricating();
                 if (json.has("craft_time")) {
-                    notes.add("耗时 " + json.get("craft_time").getAsString() + " 刻");
+                    notes.add(PlayerText.tr("耗时 %s 刻", json.get("craft_time").getAsString()));
                 } else if (!fabricating && LtxRecipeCompatibility.supports(editorType)) {
-                    notes.add("耗时 " + LtxRecipeCompatibility.limits(editorType).defaultTime() + " 刻（默认）");
+                    notes.add(PlayerText.tr("耗时 %s 刻（默认）", LtxRecipeCompatibility.limits(editorType).defaultTime()));
                 }
-                if (json.has("energy_required")) notes.add("所需能量 " + json.get("energy_required").getAsString() + " FE");
-                if (json.has("mode")) notes.add("配方模式 " + json.get("mode").getAsString());
-                if (json.has("group")) notes.add("分组 " + json.get("group").getAsString());
+                if (json.has("energy_required")) notes.add(PlayerText.tr("所需能量 %s FE", json.get("energy_required").getAsString()));
+                if (json.has("mode")) notes.add(PlayerText.tr("配方模式 %s", json.get("mode").getAsString()));
+                if (json.has("group")) notes.add(PlayerText.tr("分组 %s", json.get("group").getAsString()));
             } else if (type.startsWith("ae2cs:")) {
                 // AE2 Crystal Science: flat sized inputs with a single item result.
                 for (String field : List.of("input_a", "input_b", "input_c", "input")) {
                     append(json, field, inputs, Kind.ITEM, true);
                 }
                 append(json, "result", outputs, Kind.ITEM, false);
-                if (json.has("energy_cost")) notes.add("能量消耗 " + json.get("energy_cost").getAsString() + " AE");
-                if (json.has("category")) notes.add("合成分类 " + json.get("category").getAsString());
+                if (json.has("energy_cost")) notes.add(PlayerText.tr("能量消耗 %s AE", json.get("energy_cost").getAsString()));
+                if (json.has("category")) notes.add(PlayerText.tr("合成分类 %s", json.get("category").getAsString()));
                 if (!json.has("input_a") && !json.has("input") && !json.has("result")) {
-                    notes.add("固定特殊合成：作用由模组定义");
+                    notes.add(PlayerText.tr("固定特殊合成：作用由模组定义"));
                 }
             } else if (type.startsWith("botania:")) {
                 // Botania Revived: item lists, or StateIngredient block predicates for flowers.
@@ -216,17 +214,16 @@ public final class RecipeDependencyModel {
                     append(json, "output", outputs, Kind.ITEM, false);
                 }
                 append(json, "result", outputs, Kind.ITEM, false);
-                if (json.has("mana")) notes.add("魔力消耗 " + json.get("mana").getAsString());
-                if (json.has("time")) notes.add("转化时间 " + json.get("time").getAsString() + " 刻");
-                if (json.has("weight")) notes.add("权重 " + json.get("weight").getAsString());
+                if (json.has("mana")) notes.add(PlayerText.tr("魔力消耗 %s", json.get("mana").getAsString()));
+                if (json.has("time")) notes.add(PlayerText.tr("转化时间 %s 刻", json.get("time").getAsString()));
+                if (json.has("weight")) notes.add(PlayerText.tr("权重 %s", json.get("weight").getAsString()));
                 if (json.has("biome_bonus_tag")) {
-                    notes.add("加成群系 " + json.get("biome_bonus_tag").getAsString()
-                            + (json.has("biome_bonus") ? "（+" + json.get("biome_bonus").getAsString() + "）" : ""));
+                    notes.add(PlayerText.tr("加成群系 %s%s", json.get("biome_bonus_tag").getAsString(), (json.has("biome_bonus") ? "（+" + json.get("biome_bonus").getAsString() + "）" : "")));
                 }
-                if (json.has("brew")) notes.add("酿造效果 " + json.get("brew").getAsString());
-                if (json.has("group")) notes.add("分组 " + json.get("group").getAsString());
-                if (json.has("catalyst")) notes.add("催化剂 " + json.get("catalyst"));
-                if (type.equals("botania:elven_trade_lexicon")) notes.add("固定特殊合成：精灵交易辞典");
+                if (json.has("brew")) notes.add(PlayerText.tr("酿造效果 %s", json.get("brew").getAsString()));
+                if (json.has("group")) notes.add(PlayerText.tr("分组 %s", json.get("group").getAsString()));
+                if (json.has("catalyst")) notes.add(PlayerText.tr("催化剂 %s", json.get("catalyst")));
+                if (type.equals("botania:elven_trade_lexicon")) notes.add(PlayerText.tr("固定特殊合成：精灵交易辞典"));
             } else if (type.startsWith("lychee:")) {
                 append(json, "item_in", inputs, Kind.ITEM, true);
                 append(json, "item_out", outputs, Kind.ITEM, false);
@@ -239,11 +236,11 @@ public final class RecipeDependencyModel {
                 }
                 append(json, "fluid_in", inputs, Kind.FLUID, true);
                 appendLycheePost(json.get("post"), outputs);
-                notes.add("世界交互的方块谓词和后置操作请查看完整 JSON");
+                notes.add(PlayerText.tr("世界交互的方块谓词和后置操作请查看完整 JSON"));
             } else if (type.equals("immersiveengineering:mineral_mix")) {
                 append(json, "ores", outputs, Kind.ITEM, false);
                 append(json, "spoils", outputs, Kind.ITEM, false);
-                notes.add("矿脉权重不是稳定加工产量");
+                notes.add(PlayerText.tr("矿脉权重不是稳定加工产量"));
             } else {
                 if (!shaped) appendIngredients(json.get("ingredients"), inputs);
                 append(json, "ingredient", inputs, Kind.ITEM, true);
@@ -283,7 +280,7 @@ public final class RecipeDependencyModel {
                     for (String field : List.of("result", "results", "output", "outputs")) {
                         append(json, field, outputs, outputHint(type, field, json.get(field)), false);
                     }
-                } else notes.add("此仪式没有固定物品产出");
+                } else notes.add(PlayerText.tr("此仪式没有固定物品产出"));
                 for (String field : List.of("item_output", "item_outputs", "itemOutput", "itemOutputs",
                         "output_item", "output_items", "outputItem", "outputItems", "main_output", "secondary_outputs", "secondaries",
                         "stripped", "stripping_secondaries", "strippingSecondaries", "secondaryOutputs", "slag")) {
@@ -308,7 +305,7 @@ public final class RecipeDependencyModel {
                 if (type.equals("immersiveengineering:generator_fuel")) {
                     append(json, "fluidList", inputs, Kind.FLUID, true);
                     if (json.has("fluidTag")) inputs.add(new Material(Kind.FLUID, json.get("fluidTag").getAsString(), true, 1, 1));
-                    notes.add("燃料类别不产出物品");
+                    notes.add(PlayerText.tr("燃料类别不产出物品"));
                 }
                 if (type.equals("create:sequenced_assembly")) appendSequence(json, inputs, outputs, notes);
                 if (type.equals("ae2:crafting_unit_transform")) {
@@ -323,18 +320,18 @@ public final class RecipeDependencyModel {
                     append(json, "cell", inputs, Kind.ITEM, true); append(json, "cell_disassembly_items", outputs, Kind.ITEM, false);
                 }
                 if (type.equals("immersiveengineering:thermoelectric_source")) {
-                    append(json, "singleBlock", inputs, Kind.ITEM, true); notes.add("热电源属性，不产生物品");
+                    append(json, "singleBlock", inputs, Kind.ITEM, true); notes.add(PlayerText.tr("热电源属性，不产生物品"));
                 }
             }
         } catch (RuntimeException exception) {
-            notes.add("部分结构无法投影，请查看完整 JSON");
+            notes.add(PlayerText.tr("部分结构无法投影，请查看完整 JSON"));
         }
         if (inputs.stream().anyMatch(m -> m.kind() == Kind.UNKNOWN) || outputs.stream().anyMatch(m -> m.kind() == Kind.UNKNOWN)) {
-            notes.add("复杂或未知的材料谓词保留为条件节点");
+            notes.add(PlayerText.tr("复杂或未知的材料谓词保留为条件节点"));
         }
         Material displayMaterial = null;
         if (outputs.isEmpty()) {
-            notes.add("未提取到固定物品或流体产出");
+            notes.add(PlayerText.tr("未提取到固定物品或流体产出"));
             if (inputs.stream().noneMatch(material -> material.kind() != Kind.UNKNOWN)) {
                 Material sample = findNestedRepresentative(json, Kind.UNKNOWN, 1, 1, 0);
                 if (sample.kind() != Kind.UNKNOWN && isResolvableRepresentative(sample)) displayMaterial = sample;
@@ -370,7 +367,7 @@ public final class RecipeDependencyModel {
                 JsonObject step = rawStep.getAsJsonObject();
                 String stepType = string(step, "type", "");
                 if (!List.of("create:deploying", "create:filling", "create:pressing", "create:cutting").contains(stepType)) {
-                    notes.add("未知组装步骤材料请查看 JSON");
+                    notes.add(PlayerText.tr("未知组装步骤材料请查看 JSON"));
                     continue;
                 }
                 if (!(step.get("ingredients") instanceof JsonArray ingredients)) continue;
@@ -396,7 +393,7 @@ public final class RecipeDependencyModel {
                 }
             }
         }
-        notes.add("步骤额外材料按 " + (long) loops + " 轮计算；中间件不重复消耗；最终产物按权重归一化");
+        notes.add(PlayerText.tr("步骤额外材料按 %s 轮计算；中间件不重复消耗；最终产物按权重归一化", (long) loops));
     }
 
     private static void appendIngredients(JsonElement value, List<Material> target) {
@@ -416,7 +413,7 @@ public final class RecipeDependencyModel {
         if (consume >= 1) return material;
         return new Material(material.kind(), material.id(), material.tag(), material.amount(), consume,
                 material.alternatives(), combineConstraints(material.constraint(),
-                consume <= 0 ? "输入不消耗" : "输入消耗概率 " + Math.round(consume * 100) + "%"));
+                consume <= 0 ? PlayerText.tr("输入不消耗") : PlayerText.tr("输入消耗概率 %s%", Math.round(consume * 100))));
     }
 
     /** Botania's StateIngredient wrapper: a block or block-tag predicate. */
