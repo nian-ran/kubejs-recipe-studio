@@ -5891,6 +5891,11 @@ public final class RecipeCreatorOverlay {
         return outputSlotCount() == 1 ? 48 : outputSlotCount() <= 4 ? 36 : 32;
     }
 
+    private static int parameterSlotReserveTop() {
+        if (isLycheeType() || isIeType() || isPneumaticType()) return top + 206;
+        return 0;
+    }
+
     private static int outputGroupCenterY() {
         if (isVanillaCraftingGrid()) return top + craftingGridLayout().centerY();
         if (inputLayout() == InputLayout.CREATE_MECHANICAL_9X9) return top + 189;
@@ -5900,6 +5905,16 @@ public final class RecipeCreatorOverlay {
             int blockHeight = Math.max(outputHeight, inputSlotSize());
             // Keep the IO group above the "选择默认" control at top+176.
             return top + 174 - (blockHeight + 1) / 2;
+        }
+        int reserveTop = parameterSlotReserveTop();
+        if (reserveTop > 0 && outputSlotCount() > 1) {
+            int rows = (outputSlotCount() + outputColumns() - 1) / Math.max(1, outputColumns());
+            int outputHeight = rows * outputSlotSize() + Math.max(0, rows - 1) * 4;
+            int defaultCenter = top + 160;
+            int lastBottom = defaultCenter + outputHeight / 2;
+            if (lastBottom > reserveTop) {
+                return reserveTop - outputHeight / 2;
+            }
         }
         return top + 160;
     }
@@ -5964,7 +5979,13 @@ public final class RecipeCreatorOverlay {
     }
 
     private static int gridFrameY() {
-        return top + (isVanillaCraftingGrid() || inputLayout() == InputLayout.CREATE_MECHANICAL_9X9 ? 94 : 90);
+        int base = top + (isVanillaCraftingGrid() || inputLayout() == InputLayout.CREATE_MECHANICAL_9X9 ? 94 : 90);
+        int reserve = parameterSlotReserveTop();
+        if (reserve <= 0) {
+            return base;
+        }
+        int lastBottom = base + 6 + gridExtent();
+        return lastBottom > reserve ? base - (lastBottom - reserve) : base;
     }
 
     private static int gridSlotTop() {
