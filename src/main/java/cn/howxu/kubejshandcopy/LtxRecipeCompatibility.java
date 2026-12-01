@@ -115,7 +115,7 @@ final class LtxRecipeCompatibility {
 
     static String label(RecipeSnippetGenerator.Type type) {
         Limits limits = limits(type);
-        return Component.translatableWithFallback("recipe_type.ltxi." + limits.path(), limits.title()).getString();
+        return Component.translatableWithFallback("recipe_type.ltxi." + limits.path(), PlayerText.tr(limits.title())).getString();
     }
 
     //#region Layout helpers used by the editor overlay
@@ -239,8 +239,8 @@ final class LtxRecipeCompatibility {
     private static void requireRange(int value, int minimum, int maximum, String label) {
         if (value >= minimum && value <= maximum) return;
         String expected = minimum == maximum ? Integer.toString(minimum)
-                : minimum == 0 ? "最多 " + maximum : minimum + " 到 " + maximum;
-        throw new IllegalArgumentException(PlayerText.tr("此配方需要 %s 个%s，当前为 %s 个。", expected, label, value));
+                : minimum == 0 ? PlayerText.tr("最多 %s", maximum) : PlayerText.tr("%s 到 %s", minimum, maximum);
+        throw new IllegalArgumentException(PlayerText.tr("此配方需要 %s 个%s，当前为 %s 个。", expected, PlayerText.tr(label), value));
     }
 
     private static JsonObject itemIngredient(NativeRecipeJson.Request request, HoveredIngredient value,

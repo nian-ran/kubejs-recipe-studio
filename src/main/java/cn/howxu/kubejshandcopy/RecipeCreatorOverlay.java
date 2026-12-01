@@ -921,7 +921,7 @@ public final class RecipeCreatorOverlay {
         graphics.drawString(font, tr("stage.reorder_hint"), x + 10, previewBottom + 3, COLOR_SECONDARY, false);
         if (matches.size() > visibleRows || matches.size() != stagedRecipes.size()) {
             String page = (stageRemoveScroll + 1) + "–" + last + " / " + matches.size()
-                    + (matches.size() == stagedRecipes.size() ? "" : " · 共 " + stagedRecipes.size());
+                    + (matches.size() == stagedRecipes.size() ? "" : PlayerText.tr(" · 共 ") + stagedRecipes.size());
             int pageX = Math.max(x + 94, x + stageWidth() - 10 - font.width(page));
             graphics.drawString(font, page, pageX, previewBottom + 3, COLOR_SECONDARY, false);
         }
@@ -1199,9 +1199,10 @@ public final class RecipeCreatorOverlay {
     }
 
     private static String stagedRecipeSummary(int index) {
-        String typeName = stagedOriginalRecipeTypes.get(index).isBlank()
-                ? stagedRecipeTypes.get(index).label() : stagedOriginalRecipeTypes.get(index);
-        String title = stagedRecipeIds.get(index).isBlank() ? "新增 #" + (index + 1) : stagedRecipeIds.get(index);
+        String rawType = stagedOriginalRecipeTypes.get(index);
+        String typeName = rawType.isBlank() ? stagedRecipeTypes.get(index).label()
+                : "脚本文件代码块".equals(rawType) ? PlayerText.tr(rawType) : rawType;
+        String title = stagedRecipeIds.get(index).isBlank() ? PlayerText.tr("新增 #") + (index + 1) : stagedRecipeIds.get(index);
         RecipeDependencyModel.Definition definition = stagedGraphDefinitions.get(index);
         if (definition != null && !definition.outputs().isEmpty()) {
             title = definition.outputs().getFirst().label() + " → " + title;
@@ -1359,10 +1360,10 @@ public final class RecipeCreatorOverlay {
     }
 
     private static List<String> stagePreviewLines(Font font) {
-        if (stagedRecipes.isEmpty()) return List.of("暂存区为空。", "填写配方后按 Ctrl+Enter 可快速暂存。");
+        if (stagedRecipes.isEmpty()) return List.of(PlayerText.tr("暂存区为空。"), PlayerText.tr("填写配方后按 Ctrl+Enter 可快速暂存。"));
         if (cachedStageLines != null && cachedStageFont == font) return cachedStageLines;
         List<String> selectedRecipes = filteredStagedRecipes();
-        if (selectedRecipes.isEmpty()) return List.of("当前筛选类型没有配方。", "点击上方按钮切换筛选类型。");
+        if (selectedRecipes.isEmpty()) return List.of(PlayerText.tr("当前筛选类型没有配方。"), PlayerText.tr("点击上方按钮切换筛选类型。"));
         String script = RecipeSnippetGenerator.wrapFragments(selectedRecipes, includeEventWrapper);
         List<String> lines = new ArrayList<>();
         int maxWidth = stageWidth() - 42;
@@ -2076,10 +2077,18 @@ public final class RecipeCreatorOverlay {
         oldRecipeTargetItemId = "";
     }
 
+    private static int mekLabelWidth(Font font) {
+        int labelWidth = 104;
+        for (MekFieldRow field : mekFieldRows()) {
+            labelWidth = Math.max(labelWidth, font.width(PlayerText.tr(field.label())) + 6);
+        }
+        return Math.min(labelWidth, 150);
+    }
+
     private static void drawMekFields(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
         List<MekFieldRow> rows = mekFieldRows();
         int x = left + 18;
-        int labelWidth = 104;
+        int labelWidth = mekLabelWidth(font);
         int right = left + formWidth() - 18;
         int amountX = right - 58;
         int idX = x + labelWidth;
@@ -2087,7 +2096,7 @@ public final class RecipeCreatorOverlay {
         for (int row = 0; row < rows.size(); row++) {
             MekFieldRow field = rows.get(row);
             int y = top + 188 + row * 25;
-            graphics.drawString(font, field.label(), x, y + 6, COLOR_TEXT, false);
+            graphics.drawString(font, PlayerText.tr(field.label()), x, y + 6, COLOR_TEXT, false);
             if (field.idIndex() >= 0) {
                 int fieldIndex = field.idIndex();
                 drawEditorTextField(graphics, font, "mek:" + fieldIndex, mekFields[fieldIndex],
@@ -2102,9 +2111,9 @@ public final class RecipeCreatorOverlay {
                     amountX, y, 58, 21, mouseX, mouseY);
         }
         if (!rows.isEmpty()) {
-            String note = type == RecipeSnippetGenerator.Type.MEK_ENERGY_CONVERSION ? "能量单位为焦耳。"
-                    : type == RecipeSnippetGenerator.Type.MEK_METALLURGIC_INFUSING ? "填写 Mekanism 灌注类型 ID 和灌注量。"
-                    : "化学品 ID 使用 Mekanism 注册 ID；数量单位为 mB。";
+            String note = type == RecipeSnippetGenerator.Type.MEK_ENERGY_CONVERSION ? PlayerText.tr("能量单位为焦耳。")
+                    : type == RecipeSnippetGenerator.Type.MEK_METALLURGIC_INFUSING ? PlayerText.tr("填写 Mekanism 灌注类型 ID 和灌注量。")
+                    : PlayerText.tr("化学品 ID 使用 Mekanism 注册 ID；数量单位为 mB。");
             graphics.drawString(font, note, x, top + 188 + rows.size() * 25 + 2,
                     COLOR_SECONDARY, false);
         }
@@ -2115,14 +2124,14 @@ public final class RecipeCreatorOverlay {
                 .map(c -> new MekFieldRow(c.label(), c.id(), c.amount())).toList();
         return switch (type) {
             case MEK_COMPRESSING, MEK_PURIFYING, MEK_INJECTING ->
-                    List.of(new MekFieldRow("气体输入 ID", 0, 1));
-            case MEK_METALLURGIC_INFUSING -> List.of(new MekFieldRow("灌注类型 ID", 0, 1));
-            case MEK_CHEMICAL_INFUSING -> List.of(new MekFieldRow("左侧化学品 ID", 0, 1),
-                    new MekFieldRow("右侧化学品 ID", 2, 3), new MekFieldRow("输出化学品 ID", 4, 5));
-            case MEK_CRYSTALLIZING -> List.of(new MekFieldRow("输入化学品 ID", 0, 1));
-            case MEK_DISSOLUTION -> List.of(new MekFieldRow("输入气体 ID", 0, 1),
-                    new MekFieldRow("输出气体 ID", 4, 5));
-            case MEK_ENERGY_CONVERSION -> List.of(new MekFieldRow("能量输出（J）", -1, 6));
+                    List.of(new MekFieldRow(PlayerText.tr("气体输入 ID"), 0, 1));
+            case MEK_METALLURGIC_INFUSING -> List.of(new MekFieldRow(PlayerText.tr("灌注类型 ID"), 0, 1));
+            case MEK_CHEMICAL_INFUSING -> List.of(new MekFieldRow(PlayerText.tr("左侧化学品 ID"), 0, 1),
+                    new MekFieldRow(PlayerText.tr("右侧化学品 ID"), 2, 3), new MekFieldRow(PlayerText.tr("输出化学品 ID"), 4, 5));
+            case MEK_CRYSTALLIZING -> List.of(new MekFieldRow(PlayerText.tr("输入化学品 ID"), 0, 1));
+            case MEK_DISSOLUTION -> List.of(new MekFieldRow(PlayerText.tr("输入气体 ID"), 0, 1),
+                    new MekFieldRow(PlayerText.tr("输出气体 ID"), 4, 5));
+            case MEK_ENERGY_CONVERSION -> List.of(new MekFieldRow(PlayerText.tr("能量输出（J）"), -1, 6));
             default -> List.of();
         };
     }
@@ -2130,7 +2139,7 @@ public final class RecipeCreatorOverlay {
     private static int mekFieldAt(double mouseX, double mouseY) {
         List<MekFieldRow> rows = mekFieldRows();
         int x = left + 18;
-        int labelWidth = 104;
+        int labelWidth = mekLabelWidth(Minecraft.getInstance().font);
         int right = left + formWidth() - 18;
         int amountX = right - 58;
         int idX = x + labelWidth;
@@ -2214,14 +2223,14 @@ public final class RecipeCreatorOverlay {
                 for (int step = 0; step < 4; step++) {
                     int y = top + 100 + step * 42;
                     int fieldIndex = 8 + step;
-                    graphics.drawString(font, "搅拌 " + (step + 1), left + 166, y + 7, COLOR_TEXT, false);
+                    graphics.drawString(font, PlayerText.tr("搅拌 ") + (step + 1), left + 166, y + 7, COLOR_TEXT, false);
                     drawEditorTextField(graphics, font, "eidolon:" + fieldIndex, eidolonFields[fieldIndex],
                             value -> eidolonFields[fieldIndex] = value, INTEGER_INPUT,
                             left + 211, y + 1, 42, 21, mouseX, mouseY);
                 }
             }
             case EIDOLON_RITUAL_BRAZIER_COMMAND -> {
-                graphics.drawString(font, "仪式命令（最多 4 条）", left + 254, top + 89, COLOR_TEXT, false);
+                graphics.drawString(font, PlayerText.tr("仪式命令（最多 4 条）"), left + 254, top + 89, COLOR_TEXT, false);
                 for (int index = 0; index < 4; index++) {
                     int y = top + 108 + index * 25;
                     int fieldIndex = 4 + index;
@@ -2236,19 +2245,19 @@ public final class RecipeCreatorOverlay {
                 drawEidolonHealthField(graphics, font, left + 254, top + 222,
                         Math.max(80, formWidth() - 272), mouseX, mouseY);
                 drawButton(graphics, font, left + 254, top + 252, Math.max(80, formWidth() - 272), 22,
-                        "保留试剂 NBT：" + (Boolean.parseBoolean(eidolonFields[2]) ? "开" : "关"),
+                        PlayerText.tr("保留试剂 NBT：") + (Boolean.parseBoolean(eidolonFields[2]) ? PlayerText.tr("开") : PlayerText.tr("关")),
                         mouseX, mouseY, false);
             }
             case EIDOLON_RITUAL_BRAZIER_LOCATION, EIDOLON_RITUAL_BRAZIER_SUMMONING -> {
                 String label = type == RecipeSnippetGenerator.Type.EIDOLON_RITUAL_BRAZIER_LOCATION
-                        ? "目标结构 ID" : "召唤实体 ID";
+                        ? PlayerText.tr("目标结构 ID") : PlayerText.tr("召唤实体 ID");
                 graphics.drawString(font, label, left + 254, top + 111, COLOR_TEXT, false);
                 drawEditorTextField(graphics, font, "eidolon:3", eidolonFields[3],
                         value -> eidolonFields[3] = value, SINGLE_LINE_INPUT,
                         left + 254, top + 130, Math.max(80, formWidth() - 272), 22, mouseX, mouseY);
                 int healthY = type == RecipeSnippetGenerator.Type.EIDOLON_RITUAL_BRAZIER_SUMMONING ? top + 190 : top + 220;
                 if (type == RecipeSnippetGenerator.Type.EIDOLON_RITUAL_BRAZIER_SUMMONING) {
-                    graphics.drawString(font, "召唤数量", left + 254, top + 166, COLOR_TEXT, false);
+                    graphics.drawString(font, PlayerText.tr("召唤数量"), left + 254, top + 166, COLOR_TEXT, false);
                     drawEditorTextField(graphics, font, "eidolon:1", eidolonFields[1],
                             value -> eidolonFields[1] = value, INTEGER_INPUT,
                             left + 324, top + 160, 74, 22, mouseX, mouseY);
@@ -2262,7 +2271,7 @@ public final class RecipeCreatorOverlay {
 
     private static void drawEidolonHealthField(GuiGraphics graphics, Font font, int x, int y, int width,
                                               int mouseX, int mouseY) {
-        graphics.drawString(font, "生命值要求", x, y + 6, COLOR_TEXT, false);
+        graphics.drawString(font, PlayerText.tr("生命值要求"), x, y + 6, COLOR_TEXT, false);
         int fieldX = x + 78;
         drawEditorTextField(graphics, font, "eidolon:0", eidolonFields[0],
                 value -> eidolonFields[0] = value, DECIMAL_INPUT,
@@ -2321,7 +2330,7 @@ public final class RecipeCreatorOverlay {
             var parameter = parameters.get(row);
             int x = left + 18 + row % 2 * (width + 10);
             int y = top + AdditionalRecipeCompatibility.fieldTop(type) + row / 2 * 44;
-            graphics.drawString(font, clipped(font, parameter.label(), width), x, y, COLOR_TEXT, false);
+            graphics.drawString(font, clipped(font, PlayerText.tr(parameter.label()), width), x, y, COLOR_TEXT, false);
             int index = parameter.index();
             drawEditorTextField(graphics, font, "ie:" + index, ieFields[index], value -> ieFields[index] = value,
                     parameter.numeric() ? DECIMAL_INPUT : SINGLE_LINE_INPUT, x, y + 14, width, 22, mouseX, mouseY);
@@ -2334,28 +2343,28 @@ public final class RecipeCreatorOverlay {
             return;
         }
         if (Ae2csRecipeCompatibility.special(type)) {
-            graphics.drawString(font, "固定特殊合成：作用由 AE2 Crystal Science 定义，不需要输入/输出槽。",
+            graphics.drawString(font, PlayerText.tr("固定特殊合成：作用由 AE2 Crystal Science 定义，不需要输入/输出槽。"),
                     left + 18, top + 108, COLOR_SECONDARY, false);
-            graphics.drawString(font, "合成分类可填 building / redstone / equipment / misc。",
+            graphics.drawString(font, PlayerText.tr("合成分类可填 building / redstone / equipment / misc。"),
                     left + 18, top + 124, COLOR_SECONDARY, false);
             return;
         }
         if (type == RecipeSnippetGenerator.Type.BOTANIA_ELVEN_TRADE_LEXICON) {
-            graphics.drawString(font, "固定特殊合成：精灵交易辞典，不需要输入/输出槽。",
+            graphics.drawString(font, PlayerText.tr("固定特殊合成：精灵交易辞典，不需要输入/输出槽。"),
                     left + 18, top + 108, COLOR_SECONDARY, false);
             return;
         }
         if (type == RecipeSnippetGenerator.Type.EXTENDED_RAINBOWABLE_DYE) {
-            graphics.drawString(font, "固定特殊配方：作用由扩展现代工业化定义，不需要配置输入和产物。", left + 18, top + 108, COLOR_SECONDARY, false);
+            graphics.drawString(font, PlayerText.tr("固定特殊配方：作用由扩展现代工业化定义，不需要配置输入和产物。"), left + 18, top + 108, COLOR_SECONDARY, false);
             return;
         }
-        graphics.drawString(font, "输入", left + 18, top + 76, COLOR_TEXT, false);
-        graphics.drawString(font, outputSlotCount() == 0 ? "加工参数 / 化学品见下方" : "输出",
+        graphics.drawString(font, PlayerText.tr("输入"), left + 18, top + 76, COLOR_TEXT, false);
+        graphics.drawString(font, outputSlotCount() == 0 ? PlayerText.tr("加工参数 / 化学品见下方") : PlayerText.tr("输出"),
                 left + formWidth() - (outputSlotCount() == 0 ? 152 : 48), top + 76, COLOR_TEXT, false);
         if (inputSlotCount() == 17 && type == RecipeSnippetGenerator.Type.EIDOLON_RITUAL_BRAZIER) {
-            graphics.drawString(font, "试剂", left + 24, top + 126, COLOR_SECONDARY, false);
-            graphics.drawString(font, "台座物品（最多 8 项）", left + 82, top + 108, COLOR_SECONDARY, false);
-            graphics.drawString(font, "焦点物品（最多 8 项）", left + 82, top + 192, COLOR_SECONDARY, false);
+            graphics.drawString(font, PlayerText.tr("试剂"), left + 24, top + 126, COLOR_SECONDARY, false);
+            graphics.drawString(font, PlayerText.tr("台座物品（最多 8 项）"), left + 82, top + 108, COLOR_SECONDARY, false);
+            graphics.drawString(font, PlayerText.tr("焦点物品（最多 8 项）"), left + 82, top + 192, COLOR_SECONDARY, false);
         }
         for (boolean output : new boolean[]{false, true}) {
             int count = output ? outputSlotCount() : inputSlotCount();
@@ -2366,24 +2375,24 @@ public final class RecipeCreatorOverlay {
                 drawSlot(graphics, x, y, size, size, (output ? pickingOutput : pickingInput) == index);
                 HoveredIngredient ingredient = output ? outputs[index] : inputs[index];
                 drawIngredient(graphics, font, ingredient, x, y, size, output ? outputChances[index] : 1);
-                if (ingredient == null && isFluidSlot(output, index)) drawCentered(font, graphics, "液", x, y + size / 2 - 4, size, COLOR_ACCENT);
+                if (ingredient == null && isFluidSlot(output, index)) drawCentered(font, graphics, PlayerText.tr("液"), x, y + size / 2 - 4, size, COLOR_ACCENT);
             }
         }
         if (inputSlotCount() > 0 && outputSlotCount() > 0) drawCentered(font, graphics, "→", inputOutputArrowX() - 6, top + 156, 12, COLOR_TEXT);
         if (type == RecipeSnippetGenerator.Type.BOTANIA_PETAL_APOTHECARY) {
-            graphics.drawString(font, "试剂 →", left + 56, top + 170, COLOR_SECONDARY, false);
+            graphics.drawString(font, PlayerText.tr("试剂 →"), left + 56, top + 170, COLOR_SECONDARY, false);
         }
     }
 
     private static void drawLtxGrid(GuiGraphics graphics, Font font) {
         var limits = LtxRecipeCompatibility.limits(type);
-        graphics.drawString(font, "输入", left + 18, top + 76, COLOR_TEXT, false);
-        graphics.drawString(font, "输出", left + formWidth() - 48, top + 76, COLOR_TEXT, false);
+        graphics.drawString(font, PlayerText.tr("输入"), left + 18, top + 76, COLOR_TEXT, false);
+        graphics.drawString(font, PlayerText.tr("输出"), left + formWidth() - 48, top + 76, COLOR_TEXT, false);
         if (limits.maxItemsIn() > 0) {
-            graphics.drawString(font, "物品", left + 24, top + 92, COLOR_SECONDARY, false);
+            graphics.drawString(font, PlayerText.tr("物品"), left + 24, top + 92, COLOR_SECONDARY, false);
         }
         if (limits.maxFluidsIn() > 0) {
-            graphics.drawString(font, "流体", left + 24,
+            graphics.drawString(font, PlayerText.tr("流体"), left + 24,
                     top + 108 + LtxRecipeCompatibility.itemInputRows(type) * 32 - 2, COLOR_SECONDARY, false);
         }
         for (boolean output : new boolean[]{false, true}) {
@@ -2397,7 +2406,7 @@ public final class RecipeCreatorOverlay {
                 double chance = output ? outputChances[index] : miInputChances[index];
                 drawIngredient(graphics, font, ingredient, x, y, size, chance);
                 if (ingredient == null && isFluidSlot(output, index)) {
-                    drawCentered(font, graphics, "液", x, y + size / 2 - 4, size, COLOR_ACCENT);
+                    drawCentered(font, graphics, PlayerText.tr("液"), x, y + size / 2 - 4, size, COLOR_ACCENT);
                 }
             }
         }
@@ -2408,13 +2417,13 @@ public final class RecipeCreatorOverlay {
 
     private static void drawDieselFields(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
         if (DieselRecipeCompatibility.heat(type)) {
-            graphics.drawString(font, "加工时间（刻）", left + 18, top + 214, COLOR_TEXT, false);
+            graphics.drawString(font, PlayerText.tr("加工时间（刻）"), left + 18, top + 214, COLOR_TEXT, false);
             drawEditorTextField(graphics, font, "cooking_time", cookingTime, value -> cookingTime = value,
                     INTEGER_INPUT, left + 106, top + 208, 76, 22, mouseX, mouseY);
         }
         if (DieselRecipeCompatibility.mold(type)) {
             int y = top + (DieselRecipeCompatibility.heat(type) ? 235 : 208);
-            drawMiField(graphics, font, "模具 ID", 0, ieFields[0], SINGLE_LINE_INPUT,
+            drawMiField(graphics, font, PlayerText.tr("模具 ID"), 0, ieFields[0], SINGLE_LINE_INPUT,
                     left + 18, y, Math.max(170, formWidth() - (DieselRecipeCompatibility.heat(type) ? 190 : 36)), mouseX, mouseY);
         }
     }
@@ -2654,7 +2663,7 @@ public final class RecipeCreatorOverlay {
             case PNEUMATIC_THERMO_PLANT -> new String[]{
                     Component.translatable("screen.kubejs_hand_copy.pneumatic.input.fluid_optional").getString(),
                     Component.translatable("screen.kubejs_hand_copy.pneumatic.input.item_optional").getString()};
-            default -> new String[]{"输入", "额外输入"};
+            default -> new String[]{PlayerText.tr("输入"), PlayerText.tr("额外输入")};
         };
     }
 
@@ -2698,32 +2707,32 @@ public final class RecipeCreatorOverlay {
     private static void drawIeInputLabels(GuiGraphics graphics, Font font) {
         switch (type) {
             case IE_ARC_FURNACE -> {
-                graphics.drawString(font, "主输入", left + 22, top + 111, COLOR_SECONDARY, false);
-                graphics.drawString(font, "辅料（最多 6 项）", left + 78, top + 83, COLOR_SECONDARY, false);
+                graphics.drawString(font, PlayerText.tr("主输入"), left + 22, top + 111, COLOR_SECONDARY, false);
+                graphics.drawString(font, PlayerText.tr("辅料（最多 6 项）"), left + 78, top + 83, COLOR_SECONDARY, false);
             }
-            case IE_BLUEPRINT -> graphics.drawString(font, "蓝图材料（最多 9 项）", left + 22, top + 83, COLOR_SECONDARY, false);
+            case IE_BLUEPRINT -> graphics.drawString(font, PlayerText.tr("蓝图材料（最多 9 项）"), left + 22, top + 83, COLOR_SECONDARY, false);
             case IE_BOTTLING_MACHINE -> {
-                graphics.drawString(font, "流体", left + 25, top + 113, COLOR_ACCENT, false);
-                graphics.drawString(font, "物品输入", left + 90, top + 83, COLOR_SECONDARY, false);
+                graphics.drawString(font, PlayerText.tr("流体"), left + 25, top + 113, COLOR_ACCENT, false);
+                graphics.drawString(font, PlayerText.tr("物品输入"), left + 90, top + 83, COLOR_SECONDARY, false);
             }
             case IE_CLOCHE -> {
-                graphics.drawString(font, "种子", left + 22, top + 111, COLOR_SECONDARY, false);
-                graphics.drawString(font, "土壤", left + 68, top + 111, COLOR_SECONDARY, false);
-                graphics.drawString(font, "水", left + 114, top + 111, COLOR_ACCENT, false);
+                graphics.drawString(font, PlayerText.tr("种子"), left + 22, top + 111, COLOR_SECONDARY, false);
+                graphics.drawString(font, PlayerText.tr("土壤"), left + 68, top + 111, COLOR_SECONDARY, false);
+                graphics.drawString(font, PlayerText.tr("水"), left + 114, top + 111, COLOR_ACCENT, false);
             }
-            case IE_GENERATOR_FUEL -> graphics.drawString(font, "流体燃料", left + 24, top + 111, COLOR_ACCENT, false);
+            case IE_GENERATOR_FUEL -> graphics.drawString(font, PlayerText.tr("流体燃料"), left + 24, top + 111, COLOR_ACCENT, false);
             case IE_MINERAL_MIX -> {
-                graphics.drawString(font, "矿石结果", left + 24, top + 83, COLOR_SECONDARY, false);
-                graphics.drawString(font, "副产物", left + 138, top + 83, COLOR_SECONDARY, false);
+                graphics.drawString(font, PlayerText.tr("矿石结果"), left + 24, top + 83, COLOR_SECONDARY, false);
+                graphics.drawString(font, PlayerText.tr("副产物"), left + 138, top + 83, COLOR_SECONDARY, false);
             }
             case IE_MIXER -> {
-                graphics.drawString(font, "流体输入", left + 20, top + 111, COLOR_ACCENT, false);
-                graphics.drawString(font, "物品输入", left + 74, top + 83, COLOR_SECONDARY, false);
+                graphics.drawString(font, PlayerText.tr("流体输入"), left + 20, top + 111, COLOR_ACCENT, false);
+                graphics.drawString(font, PlayerText.tr("物品输入"), left + 74, top + 83, COLOR_SECONDARY, false);
             }
             case IE_REFINERY -> {
-                graphics.drawString(font, "流体 A", left + 19, top + 111, COLOR_ACCENT, false);
-                graphics.drawString(font, "催化剂", left + 63, top + 111, COLOR_SECONDARY, false);
-                graphics.drawString(font, "流体 B", left + 107, top + 111, COLOR_ACCENT, false);
+                graphics.drawString(font, PlayerText.tr("流体 A"), left + 19, top + 111, COLOR_ACCENT, false);
+                graphics.drawString(font, PlayerText.tr("催化剂"), left + 63, top + 111, COLOR_SECONDARY, false);
+                graphics.drawString(font, PlayerText.tr("流体 B"), left + 107, top + 111, COLOR_ACCENT, false);
             }
             default -> { }
         }
@@ -2731,15 +2740,15 @@ public final class RecipeCreatorOverlay {
 
     private static String ieInputLabel() {
         return switch (type) {
-            case IE_ARC_FURNACE -> "输入（主原料 + 辅料）";
-            case IE_BLUEPRINT -> "输入（蓝图材料）";
-            case IE_BOTTLING_MACHINE -> "输入（物品 + 流体）";
-            case IE_CLOCHE -> "输入（种子 / 土壤 / 可选流体）";
-            case IE_GENERATOR_FUEL -> "输入（流体燃料，可选流体标签）";
-            case IE_MINERAL_MIX -> "矿脉结果与副产物";
-            case IE_MIXER -> "输入（流体 + 物品）";
-            case IE_REFINERY -> "输入（最多 2 种流体 + 催化剂）";
-            default -> "输入（物品）";
+            case IE_ARC_FURNACE -> PlayerText.tr("输入（主原料 + 辅料）");
+            case IE_BLUEPRINT -> PlayerText.tr("输入（蓝图材料）");
+            case IE_BOTTLING_MACHINE -> PlayerText.tr("输入（物品 + 流体）");
+            case IE_CLOCHE -> PlayerText.tr("输入（种子 / 土壤 / 可选流体）");
+            case IE_GENERATOR_FUEL -> PlayerText.tr("输入（流体燃料，可选流体标签）");
+            case IE_MINERAL_MIX -> PlayerText.tr("矿脉结果与副产物");
+            case IE_MIXER -> PlayerText.tr("输入（流体 + 物品）");
+            case IE_REFINERY -> PlayerText.tr("输入（最多 2 种流体 + 催化剂）");
+            default -> PlayerText.tr("输入（物品）");
         };
     }
 
@@ -2914,7 +2923,7 @@ public final class RecipeCreatorOverlay {
         }
         InputLayout layout = inputLayout();
         int inputCount = inputSlotCount();
-        String inputLabel = DieselRecipeCompatibility.supports(type) ? (DieselRecipeCompatibility.basin(type) ? "输入（物品总数 ≤9，流体 ≤2 种）" : DieselRecipeCompatibility.fluidInputs(type) > 0 ? "输入（流体）" : "输入（物品）") : isIeType() ? ieInputLabel() : isPneumaticType() ? pneumaticInputLabel() : isLycheeType() ? switch (type) {
+        String inputLabel = DieselRecipeCompatibility.supports(type) ? (DieselRecipeCompatibility.basin(type) ? PlayerText.tr("输入（物品总数 ≤9，流体 ≤2 种）") : DieselRecipeCompatibility.fluidInputs(type) > 0 ? PlayerText.tr("输入（流体）") : PlayerText.tr("输入（物品）")) : isIeType() ? ieInputLabel() : isPneumaticType() ? pneumaticInputLabel() : isLycheeType() ? switch (type) {
             case LYCHEE_ANVIL_CRAFTING -> Component.translatable("screen.kubejs_hand_copy.lychee.input.anvil").getString();
             case LYCHEE_ITEM_BURNING -> Component.translatable("screen.kubejs_hand_copy.lychee.input.burning").getString();
             case LYCHEE_BLOCK_CRUSHING -> Component.translatable("screen.kubejs_hand_copy.lychee.input.crushing").getString();
@@ -2922,22 +2931,22 @@ public final class RecipeCreatorOverlay {
                     Component.translatable("screen.kubejs_hand_copy.lychee.input.trigger").getString();
             default -> Component.translatable("screen.kubejs_hand_copy.lychee.input.unsorted").getString();
         } : isEidolonType() ? switch (type) {
-            case EIDOLON_CRUCIBLE -> "坩埚步骤输入（最多 4 步）";
-            case EIDOLON_ATHAME_FORAGING -> "觅食方块";
-            case EIDOLON_WORKTABLE -> "工作台材料与试剂";
-            default -> "火盆仪式输入（试剂 / 台座 / 焦点）";
+            case EIDOLON_CRUCIBLE -> PlayerText.tr("坩埚步骤输入（最多 4 步）");
+            case EIDOLON_ATHAME_FORAGING -> PlayerText.tr("觅食方块");
+            case EIDOLON_WORKTABLE -> PlayerText.tr("工作台材料与试剂");
+            default -> PlayerText.tr("火盆仪式输入（试剂 / 台座 / 焦点）");
         } : isMekanismType() ? switch (type) {
-            case MEK_CHEMICAL_INFUSING, MEK_CRYSTALLIZING -> "输入（化学品）";
-            default -> "输入（物品）";
-        } : supportsFluids() ? "输入（物品最多 9 格 + 流体最多 2 格）" : switch (layout) {
-            case CRAFTING_3X3 -> "输入（有序配方 3×3）";
-            case CREATE_MECHANICAL_9X9 -> "输入（动力合成 9×9）";
-            case SEQUENCED_ASSEMBLY -> "输入与过渡物品";
-            case APPLIED_INSCRIBER -> "压印器输入（顶部 / 中间 / 底部）";
-            case APPLIED_TRANSFORM_FLUID -> "物品输入（最多 9 项）+ 流体环境";
-            case APPLIED_TRANSFORM_EXPLOSION -> "爆炸转化的物品输入（最多 9 项）";
-            case LIST9 -> "输入（无序）";
-            default -> "输入";
+            case MEK_CHEMICAL_INFUSING, MEK_CRYSTALLIZING -> PlayerText.tr("输入（化学品）");
+            default -> PlayerText.tr("输入（物品）");
+        } : supportsFluids() ? PlayerText.tr("输入（物品最多 9 格 + 流体最多 2 格）") : switch (layout) {
+            case CRAFTING_3X3 -> PlayerText.tr("输入（有序配方 3×3）");
+            case CREATE_MECHANICAL_9X9 -> PlayerText.tr("输入（动力合成 9×9）");
+            case SEQUENCED_ASSEMBLY -> PlayerText.tr("输入与过渡物品");
+            case APPLIED_INSCRIBER -> PlayerText.tr("压印器输入（顶部 / 中间 / 底部）");
+            case APPLIED_TRANSFORM_FLUID -> PlayerText.tr("物品输入（最多 9 项）+ 流体环境");
+            case APPLIED_TRANSFORM_EXPLOSION -> PlayerText.tr("爆炸转化的物品输入（最多 9 项）");
+            case LIST9 -> PlayerText.tr("输入（无序）");
+            default -> PlayerText.tr("输入");
         };
         graphics.drawString(font, inputLabel,
                 left + 16, top + 76, COLOR_TEXT, false);
@@ -2949,28 +2958,28 @@ public final class RecipeCreatorOverlay {
             int gridY = gridFrameY();
             drawGridFrame(graphics, gridX, gridY, gridSize, slotSize);
             if (layout == InputLayout.BASIN) {
-                graphics.drawString(font, "流体", left + 146, top + 109, COLOR_ACCENT, false);
+                graphics.drawString(font, PlayerText.tr("流体"), left + 146, top + 109, COLOR_ACCENT, false);
             } else if (layout == InputLayout.APPLIED_TRANSFORM_FLUID) {
-                graphics.drawString(font, "流体环境", left + 137, top + 114, COLOR_ACCENT, false);
+                graphics.drawString(font, PlayerText.tr("流体环境"), left + 137, top + 114, COLOR_ACCENT, false);
             }
         } else if (layout == InputLayout.EIDOLON_WORKTABLE) {
-            drawCentered(font, graphics, "核心配方（3×3）", left + 18, top + 88, 80, COLOR_SECONDARY);
+            drawCentered(font, graphics, PlayerText.tr("核心配方（3×3）"), left + 18, top + 88, 80, COLOR_SECONDARY);
             drawGridFrame(graphics, left + 18, top + 105, 3, 28, 32);
-            drawCentered(font, graphics, "试剂（按顺序，最多 4 项）", left + 136, top + 88, 116, COLOR_SECONDARY);
+            drawCentered(font, graphics, PlayerText.tr("试剂（按顺序，最多 4 项）"), left + 136, top + 88, 116, COLOR_SECONDARY);
         } else if (layout == InputLayout.EIDOLON_CRUCIBLE) {
             for (int step = 0; step < 4; step++) {
                 graphics.drawString(font, (step + 1) + ".", left + 22, top + 109 + step * 42,
                         COLOR_SECONDARY, false);
             }
         } else if (layout == InputLayout.EIDOLON_RITUAL) {
-            drawCentered(font, graphics, "试剂", left + 22, top + 122, 30, COLOR_SECONDARY);
-            drawCentered(font, graphics, "台座物品（最多 8 项）", left + 82, top + 109, 124, COLOR_SECONDARY);
-            drawCentered(font, graphics, "焦点物品（最多 8 项）", left + 82, top + 194, 124, COLOR_SECONDARY);
+            drawCentered(font, graphics, PlayerText.tr("试剂"), left + 22, top + 122, 30, COLOR_SECONDARY);
+            drawCentered(font, graphics, PlayerText.tr("台座物品（最多 8 项）"), left + 82, top + 109, 124, COLOR_SECONDARY);
+            drawCentered(font, graphics, PlayerText.tr("焦点物品（最多 8 项）"), left + 82, top + 194, 124, COLOR_SECONDARY);
         } else if (layout == InputLayout.SMITHING || layout == InputLayout.TWO
                 || layout == InputLayout.APPLIED_INSCRIBER) {
             String[] labels = switch (layout) {
-                case SMITHING -> new String[]{"模板", "基础", "添加物"};
-                case APPLIED_INSCRIBER -> new String[]{"顶部", "中间", "底部"};
+                case SMITHING -> new String[]{PlayerText.tr("模板"), PlayerText.tr("基础"), PlayerText.tr("添加物")};
+                case APPLIED_INSCRIBER -> new String[]{PlayerText.tr("顶部"), PlayerText.tr("中间"), PlayerText.tr("底部")};
                 case TWO -> type == RecipeSnippetGenerator.Type.LYCHEE_ANVIL_CRAFTING
                         ? new String[]{Component.translatable("screen.kubejs_hand_copy.lychee.input.left").getString(),
                                 Component.translatable("screen.kubejs_hand_copy.lychee.input.right").getString()}
@@ -2978,8 +2987,8 @@ public final class RecipeCreatorOverlay {
                         : isLycheeType() ? new String[]{
                                 Component.translatable("screen.kubejs_hand_copy.lychee.input.first").getString(),
                                 Component.translatable("screen.kubejs_hand_copy.lychee.input.second").getString()}
-                        : new String[]{"主输入", "额外输入"};
-                default -> new String[]{"主输入", "额外输入"};
+                        : new String[]{PlayerText.tr("主输入"), PlayerText.tr("额外输入")};
+                default -> new String[]{PlayerText.tr("主输入"), PlayerText.tr("额外输入")};
             };
             for (int index = 0; index < inputCount; index++) {
                 int x = inputSlotX(index);
@@ -2987,9 +2996,9 @@ public final class RecipeCreatorOverlay {
                         top + 123, 42, COLOR_SECONDARY);
             }
         } else if (layout == InputLayout.SEQUENCED_ASSEMBLY) {
-            drawCentered(font, graphics, "初始物品", inputSlotX(0) - (42 - inputSlotSize()) / 2,
+            drawCentered(font, graphics, PlayerText.tr("初始物品"), inputSlotX(0) - (42 - inputSlotSize()) / 2,
                     top + 123, 42, COLOR_SECONDARY);
-            drawCentered(font, graphics, "过渡物品", inputSlotX(1) - (42 - inputSlotSize()) / 2,
+            drawCentered(font, graphics, PlayerText.tr("过渡物品"), inputSlotX(1) - (42 - inputSlotSize()) / 2,
                     top + 123, 42, COLOR_SECONDARY);
         }
 
@@ -3006,7 +3015,7 @@ public final class RecipeCreatorOverlay {
             double inputChance = RecipeSnippetGenerator.ieInputChance(type, index) ? outputChances[index] : 1.0;
             drawIngredient(graphics, font, inputs[index], x, y, slotSize, inputChance);
             if (inputs[index] == null && isFluidSlot(false, index)) {
-                graphics.drawString(font, "液", x + 3, y + 3, COLOR_ACCENT, false);
+                graphics.drawString(font, PlayerText.tr("液"), x + 3, y + 3, COLOR_ACCENT, false);
             }
         }
 
@@ -3014,15 +3023,15 @@ public final class RecipeCreatorOverlay {
         if (outputCount == 0) {
             if (type == RecipeSnippetGenerator.Type.MEK_CHEMICAL_INFUSING
                     || type == RecipeSnippetGenerator.Type.MEK_DISSOLUTION) {
-                drawCentered(font, graphics, "输出（化学品）", left + formWidth() - 114, top + 76, 180, COLOR_TEXT);
+                drawCentered(font, graphics, PlayerText.tr("输出（化学品）"), left + formWidth() - 114, top + 76, 180, COLOR_TEXT);
             } else if (type == RecipeSnippetGenerator.Type.MEK_ENERGY_CONVERSION) {
-                drawCentered(font, graphics, "输出（能量）", left + formWidth() - 114, top + 76, 180, COLOR_TEXT);
+                drawCentered(font, graphics, PlayerText.tr("输出（能量）"), left + formWidth() - 114, top + 76, 180, COLOR_TEXT);
             } else if (type == RecipeSnippetGenerator.Type.EIDOLON_RITUAL_BRAZIER_COMMAND) {
-                drawCentered(font, graphics, "输出（命令列表）", left + formWidth() - 114, top + 76, 180, COLOR_TEXT);
+                drawCentered(font, graphics, PlayerText.tr("输出（命令列表）"), left + formWidth() - 114, top + 76, 180, COLOR_TEXT);
             } else if (type == RecipeSnippetGenerator.Type.EIDOLON_RITUAL_BRAZIER_LOCATION) {
-                drawCentered(font, graphics, "输出（结构 ID）", left + formWidth() - 114, top + 76, 180, COLOR_TEXT);
+                drawCentered(font, graphics, PlayerText.tr("输出（结构 ID）"), left + formWidth() - 114, top + 76, 180, COLOR_TEXT);
             } else if (type == RecipeSnippetGenerator.Type.EIDOLON_RITUAL_BRAZIER_SUMMONING) {
-                drawCentered(font, graphics, "输出（实体 ID）", left + formWidth() - 114, top + 76, 180, COLOR_TEXT);
+                drawCentered(font, graphics, PlayerText.tr("输出（实体 ID）"), left + formWidth() - 114, top + 76, 180, COLOR_TEXT);
             } else if (isIeType()) {
                 drawCentered(font, graphics,
                         Component.translatable(type == RecipeSnippetGenerator.Type.IE_MINERAL_MIX
@@ -3039,33 +3048,33 @@ public final class RecipeCreatorOverlay {
         int outputX = outputSlotX(0);
         int outputY = outputSlotY(0);
         int outputWidth = outputCount > 1 ? outputColumns() * outputSize + (outputColumns() - 1) * 4 : outputSize;
-        String outputLabel = DieselRecipeCompatibility.supports(type) ? (DieselRecipeCompatibility.basin(type) ? "输出（物品 / 流体）" : DieselRecipeCompatibility.fluidOutputs(type) > 0 ? "输出（流体）" : "输出（物品）") : isIeType()
+        String outputLabel = DieselRecipeCompatibility.supports(type) ? (DieselRecipeCompatibility.basin(type) ? PlayerText.tr("输出（物品 / 流体）") : DieselRecipeCompatibility.fluidOutputs(type) > 0 ? PlayerText.tr("输出（流体）") : PlayerText.tr("输出（物品）")) : isIeType()
                 ? Component.translatable("screen.kubejs_hand_copy.ie.output").getString()
                 : isPneumaticType()
                 ? pneumaticOutputLabel()
                 : isLycheePostType()
                 ? Component.translatable("screen.kubejs_hand_copy.lychee.output.drops").getString()
                 : type == RecipeSnippetGenerator.Type.MEK_CHEMICAL_INFUSING
-                || type == RecipeSnippetGenerator.Type.MEK_DISSOLUTION ? "输出（化学品）"
-                : type == RecipeSnippetGenerator.Type.MEK_ENERGY_CONVERSION ? "输出（能量）"
-                : supportsFluids() ? "输出（物品 / 流体）"
+                || type == RecipeSnippetGenerator.Type.MEK_DISSOLUTION ? PlayerText.tr("输出（化学品）")
+                : type == RecipeSnippetGenerator.Type.MEK_ENERGY_CONVERSION ? PlayerText.tr("输出（能量）")
+                : supportsFluids() ? PlayerText.tr("输出（物品 / 流体）")
                 : type == RecipeSnippetGenerator.Type.CREATE_SEQUENCED_ASSEMBLY
-                ? "输出（主产物 / 随机废料）" : outputCount > 1 ? "输出（可多项）" : "输出";
+                ? PlayerText.tr("输出（主产物 / 随机废料）") : outputCount > 1 ? PlayerText.tr("输出（可多项）") : PlayerText.tr("输出");
         drawCenteredStringWithColor(graphics, font, outputLabel,
                 outputX + outputWidth / 2, top + 76, COLOR_TEXT);
         if (type == RecipeSnippetGenerator.Type.PNEUMATIC_FLUID_MIXER
                 || type == RecipeSnippetGenerator.Type.PNEUMATIC_THERMO_PLANT) {
             String[] labels = type == RecipeSnippetGenerator.Type.PNEUMATIC_FLUID_MIXER
-                    ? new String[]{"物品", "流体"} : new String[]{"流体", "物品"};
+                    ? new String[]{PlayerText.tr("物品"), PlayerText.tr("流体")} : new String[]{PlayerText.tr("流体"), PlayerText.tr("物品")};
             for (int index = 0; index < labels.length; index++) {
                 drawCentered(font, graphics, labels[index], outputSlotX(index), top + 123,
                         outputSlotSize(), COLOR_SECONDARY);
             }
         }
         if (hasCreateFluidOutputs()) {
-            drawCentered(font, graphics, "物品", outputSlotX(0), top + 101,
+            drawCentered(font, graphics, PlayerText.tr("物品"), outputSlotX(0), top + 101,
                     outputSlotSize() * 2 + 4, COLOR_SECONDARY);
-            drawCentered(font, graphics, "流体", outputSlotX(4), top + 101,
+            drawCentered(font, graphics, PlayerText.tr("流体"), outputSlotX(4), top + 101,
                     outputSlotSize(), COLOR_ACCENT);
         }
         for (int index = 0; index < outputCount; index++) {
@@ -3074,7 +3083,7 @@ public final class RecipeCreatorOverlay {
             drawSlot(graphics, x, y, outputSize, outputSize, isSlotHighlighted(true, index));
             drawIngredient(graphics, font, outputs[index], x, y, outputSize, outputChances[index]);
             if (outputs[index] == null && isFluidSlot(true, index)) {
-                graphics.drawString(font, "液", x + 3, y + 3, COLOR_ACCENT, false);
+                graphics.drawString(font, PlayerText.tr("液"), x + 3, y + 3, COLOR_ACCENT, false);
             }
         }
         int arrowY = outputCount > 1 ? outputGroupCenterY() - 5 : outputY + outputSize / 2 - 5;
@@ -3094,9 +3103,9 @@ public final class RecipeCreatorOverlay {
             boolean items = output ? RecipeSnippetGenerator.miSupportsItemOutput(type) : RecipeSnippetGenerator.miSupportsItemInput(type);
             boolean fluids = output ? RecipeSnippetGenerator.miSupportsFluidOutput(type) : RecipeSnippetGenerator.miSupportsFluidInput(type);
             int labelY = top + layout.gridY() - 24;
-            if (items) drawCentered(font, graphics, output ? "物品输出 (9)" : "物品输入 (9)",
+            if (items) drawCentered(font, graphics, output ? PlayerText.tr("物品输出 (9)") : PlayerText.tr("物品输入 (9)"),
                     left + layout.x(output, 0), labelY, layout.itemWidth(), COLOR_TEXT);
-            if (fluids) drawCentered(font, graphics, "流体 (4)",
+            if (fluids) drawCentered(font, graphics, PlayerText.tr("流体 (4)"),
                     left + layout.x(output, 9), labelY, layout.fluidWidth(), COLOR_TEXT);
             for (int index = 0; index < 13; index++) {
                 if (!isSupportedMiSlot(output, index)) continue;
@@ -3106,7 +3115,7 @@ public final class RecipeCreatorOverlay {
                 HoveredIngredient ingredient = output ? outputs[index] : inputs[index];
                 drawSlot(graphics, x, y, size, size, isSlotHighlighted(output, index));
                 drawIngredient(graphics, font, ingredient, x, y, size, output ? outputChances[index] : miInputChances[index]);
-                if (ingredient == null && index >= 9) drawCentered(font, graphics, "液", x, y + size / 2 - 4, size, COLOR_ACCENT);
+                if (ingredient == null && index >= 9) drawCentered(font, graphics, PlayerText.tr("液"), x, y + size / 2 - 4, size, COLOR_ACCENT);
             }
         }
         drawCentered(font, graphics, "→", left + formWidth() / 2 - 6,
@@ -3114,7 +3123,7 @@ public final class RecipeCreatorOverlay {
     }
 
     private static void drawMiAddGrid(GuiGraphics graphics, Font font) {
-        String[] labels = {"物品输入 (16)", "流体输入 (16)", "物品输出 (16)", "流体输出 (16)"};
+        String[] labels = {PlayerText.tr("物品输入 (16)"), PlayerText.tr("流体输入 (16)"), PlayerText.tr("物品输出 (16)"), PlayerText.tr("流体输出 (16)")};
         for (int group = 0; group < 4; group++) {
             boolean output = group >= 2;
             int offset = group % 2 * 16;
@@ -3128,7 +3137,7 @@ public final class RecipeCreatorOverlay {
                 drawSlot(graphics, x, y, size, size, isSlotHighlighted(output, index));
                 HoveredIngredient value = output ? outputs[index] : inputs[index];
                 drawIngredient(graphics, font, value, x, y, size, output ? outputChances[index] : miInputChances[index]);
-                if (value == null && index >= 16) graphics.drawString(font, "液", x + 5, y + 5, COLOR_ACCENT, false);
+                if (value == null && index >= 16) graphics.drawString(font, PlayerText.tr("液"), x + 5, y + 5, COLOR_ACCENT, false);
             }
         }
     }
@@ -3136,29 +3145,29 @@ public final class RecipeCreatorOverlay {
     private static void drawMiAddFields(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
         int width = Math.max(120, (formWidth() - 38) / 2);
         int secondX = left + 26 + width;
-        drawMiField(graphics, font, "输入 FE/t", 0, ieFields[0], INTEGER_INPUT, left + 16, top + 202, width, mouseX, mouseY);
-        graphics.drawString(font, "耗时（刻）", secondX, top + 207, COLOR_TEXT, false);
+        drawMiField(graphics, font, PlayerText.tr("输入 FE/t"), 0, ieFields[0], INTEGER_INPUT, left + 16, top + 202, width, mouseX, mouseY);
+        graphics.drawString(font, PlayerText.tr("耗时（刻）"), secondX, top + 207, COLOR_TEXT, false);
         drawEditorTextField(graphics, font, "cooking_time", cookingTime, value -> cookingTime = value,
                 INTEGER_INPUT, secondX + 92, top + 212, Math.max(45, width - 92), 19, mouseX, mouseY);
-        drawMiField(graphics, font, "输出 FE/t", 1, ieFields[1], INTEGER_INPUT, left + 16, top + 239, width, mouseX, mouseY);
-        drawMiField(graphics, font, "线程上限", 2, ieFields[2], INTEGER_INPUT, secondX, top + 239, width, mouseX, mouseY);
-        graphics.drawString(font, "能量 0：无此项条件", left + 16, top + 281, COLOR_SECONDARY, false);
+        drawMiField(graphics, font, PlayerText.tr("输出 FE/t"), 1, ieFields[1], INTEGER_INPUT, left + 16, top + 239, width, mouseX, mouseY);
+        drawMiField(graphics, font, PlayerText.tr("线程上限"), 2, ieFields[2], INTEGER_INPUT, secondX, top + 239, width, mouseX, mouseY);
+        graphics.drawString(font, PlayerText.tr("能量 0：无此项条件"), left + 16, top + 281, COLOR_SECONDARY, false);
         drawOldRecipeControls(graphics, font, mouseX, mouseY);
     }
 
     private static void drawSequenceControls(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
         drawButton(graphics, font, inputSlotX(1) - 12, top + 176, 62, 18,
-                "选择默认", mouseX, mouseY, false);
+                PlayerText.tr("选择默认"), mouseX, mouseY, false);
         int headerY = top + 198;
-        graphics.drawString(font, "组装步骤 " + assemblySteps.size() + "/" + MAX_ASSEMBLY_STEPS,
+        graphics.drawString(font, PlayerText.tr("组装步骤 ") + assemblySteps.size() + "/" + MAX_ASSEMBLY_STEPS,
                 left + 16, headerY + 6, COLOR_TEXT, false);
-        graphics.drawString(font, "循环", left + 143, headerY + 6, COLOR_SECONDARY, false);
+        graphics.drawString(font, PlayerText.tr("循环"), left + 143, headerY + 6, COLOR_SECONDARY, false);
         drawEditorTextField(graphics, font, "assembly_loops", assemblyLoops,
                 value -> assemblyLoops = value, INTEGER_INPUT,
                 left + 176, headerY, 44, 22, mouseX, mouseY);
         drawButton(graphics, font, sequenceItemRegistrationButtonX(), headerY, 88, 22,
-                "注册物品", mouseX, mouseY, false);
-        drawButton(graphics, font, left + formWidth() - 78, headerY, 62, 22, "+ 步骤", mouseX, mouseY, false);
+                PlayerText.tr("注册物品"), mouseX, mouseY, false);
+        drawButton(graphics, font, left + formWidth() - 78, headerY, 62, 22, PlayerText.tr("+ 步骤"), mouseX, mouseY, false);
 
         int listX = left + 14;
         int listY = top + 222;
@@ -3170,7 +3179,7 @@ public final class RecipeCreatorOverlay {
         assemblyStepScroll = Mth.clamp(assemblyStepScroll, 0, maxScroll);
         int count = Math.min(VISIBLE_ASSEMBLY_STEPS, assemblySteps.size() - assemblyStepScroll);
         if (count <= 0) {
-            graphics.drawString(font, "添加步骤：压制、部署、注液或切割。", listX + 10, listY + 12,
+            graphics.drawString(font, PlayerText.tr("添加步骤：压制、部署、注液或切割。"), listX + 10, listY + 12,
                     COLOR_SECONDARY, false);
             return;
         }
@@ -3188,32 +3197,32 @@ public final class RecipeCreatorOverlay {
                 int slotX = assemblyStepIngredientX();
                 drawSlot(graphics, slotX, rowY, 22, 20, pickingAssemblyStep == index);
                 if (step.ingredient() == null) {
-                    graphics.drawString(font, step.operation().fluidRequired() ? "液" : "物",
+                    graphics.drawString(font, step.operation().fluidRequired() ? PlayerText.tr("液") : PlayerText.tr("物"),
                             slotX + 7, rowY + 6, COLOR_ACCENT, false);
                 } else {
                     drawIngredient(graphics, font, step.ingredient(), slotX + 1, rowY + 1, 18, 1.0);
                 }
-                graphics.drawString(font, step.operation().fluidRequired() ? "选择流体" : "选择物品",
+                graphics.drawString(font, step.operation().fluidRequired() ? PlayerText.tr("选择流体") : PlayerText.tr("选择物品"),
                         slotX + 28, rowY + 6, COLOR_SECONDARY, false);
             } else {
-                graphics.drawString(font, "使用过渡物品加工", assemblyStepIngredientX(), rowY + 6,
+                graphics.drawString(font, PlayerText.tr("使用过渡物品加工"), assemblyStepIngredientX(), rowY + 6,
                         COLOR_SECONDARY, false);
             }
-            drawButton(graphics, font, assemblyStepDuplicateX(), rowY + 1, 32, 18, "复制", mouseX, mouseY, false);
+            drawButton(graphics, font, assemblyStepDuplicateX(), rowY + 1, 32, 18, PlayerText.tr("复制"), mouseX, mouseY, false);
             drawButton(graphics, font, assemblyStepMoveUpX(), rowY + 1, 18, 18, "↑", mouseX, mouseY, false);
             drawButton(graphics, font, assemblyStepMoveDownX(), rowY + 1, 18, 18, "↓", mouseX, mouseY, false);
             drawButton(graphics, font, assemblyStepRemoveX(), rowY + 1, 22, 18, "×", mouseX, mouseY, false);
             if (inside(mouseX, mouseY, assemblyStepDuplicateX(), rowY + 1, 32, 18)) {
                 Ae2UiStyle.drawTooltip(graphics, font, Component.literal(assemblySteps.size() >= MAX_ASSEMBLY_STEPS
-                        ? "已达到步骤上限" : "复制此步骤到下一行"), mouseX, mouseY,
+                        ? PlayerText.tr("已达到步骤上限") : PlayerText.tr("复制此步骤到下一行")), mouseX, mouseY,
                         left, top, formWidth(), panelHeight);
             } else if (inside(mouseX, mouseY, assemblyStepMoveUpX(), rowY + 1, 18, 18)) {
                 Ae2UiStyle.drawTooltip(graphics, font,
-                        Component.literal(index == 0 ? "已是第一步" : "上移步骤"), mouseX, mouseY,
+                        Component.literal(index == 0 ? PlayerText.tr("已是第一步") : PlayerText.tr("上移步骤")), mouseX, mouseY,
                         left, top, formWidth(), panelHeight);
             } else if (inside(mouseX, mouseY, assemblyStepMoveDownX(), rowY + 1, 18, 18)) {
                 Ae2UiStyle.drawTooltip(graphics, font, Component.literal(index == assemblySteps.size() - 1
-                        ? "已是最后一步" : "下移步骤"), mouseX, mouseY,
+                        ? PlayerText.tr("已是最后一步") : PlayerText.tr("下移步骤")), mouseX, mouseY,
                         left, top, formWidth(), panelHeight);
             }
         }
@@ -3246,9 +3255,9 @@ public final class RecipeCreatorOverlay {
         int x = sequenceDefaultPickerX(), y = sequenceDefaultPickerY();
         graphics.fill(left, top, left + panelWidth, top + panelHeight, 0x88000000);
         drawPanelTexture(graphics, x, y, 280, 130);
-        drawCentered(font, graphics, "选择机械动力过渡物品", x, y + 10, 280, COLOR_TEXT);
+        drawCentered(font, graphics, PlayerText.tr("选择机械动力过渡物品"), x, y + 10, 280, COLOR_TEXT);
         List<ItemStack> items = sequenceDefaultItems();
-        if (items.isEmpty()) graphics.drawString(font, "未找到机械动力默认物品", x + 14, y + 42, COLOR_SECONDARY, false);
+        if (items.isEmpty()) graphics.drawString(font, PlayerText.tr("未找到机械动力默认物品"), x + 14, y + 42, COLOR_SECONDARY, false);
         for (int i = 0; i < items.size(); i++) {
             int rowY = y + 28 + i * 26;
             ItemStack item = items.get(i);
@@ -3256,7 +3265,7 @@ public final class RecipeCreatorOverlay {
             graphics.renderItem(item, x + 14, rowY + 3);
             graphics.drawString(font, clipped(font, item.getHoverName().getString(), 220), x + 36, rowY + 7, COLOR_TEXT, false);
         }
-        drawCentered(font, graphics, "Esc 取消 · 仍可从 JEI 选择其他物品", x, y + 111, 280, COLOR_SECONDARY);
+        drawCentered(font, graphics, PlayerText.tr("Esc 取消 · 仍可从 JEI 选择其他物品"), x, y + 111, 280, COLOR_SECONDARY);
     }
 
     private static boolean clickSequenceDefaultPicker(double mouseX, double mouseY, int button) {
@@ -3303,14 +3312,14 @@ public final class RecipeCreatorOverlay {
 
     private static String defaultSequenceItemName() {
         if (outputs[0] != null && !outputs[0].isFluid() && !outputs[0].isTag()) {
-            return "未完成" + outputs[0].itemStack().getHoverName().getString();
+            return PlayerText.tr("未完成") + outputs[0].itemStack().getHoverName().getString();
         }
-        return "未完成构件";
+        return PlayerText.tr("未完成构件");
     }
 
     private static void ensureSequenceItemRegistrationBoxes(Font font) {
         if (sequenceItemIdBox == null) {
-            sequenceItemIdBox = new EditBox(font, 0, 0, 100, 12, Component.literal("物品 ID"));
+            sequenceItemIdBox = new EditBox(font, 0, 0, 100, 12, Component.literal(PlayerText.tr("物品 ID")));
             sequenceItemIdBox.setMaxLength(128);
             sequenceItemIdBox.setBordered(false);
             sequenceItemIdBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
@@ -3319,13 +3328,13 @@ public final class RecipeCreatorOverlay {
             sequenceItemIdBox.setHint(Ae2UiStyle.textFieldHint("kubejs:incomplete_component"));
         }
         if (sequenceItemNameBox == null) {
-            sequenceItemNameBox = new EditBox(font, 0, 0, 100, 12, Component.literal("显示名称"));
+            sequenceItemNameBox = new EditBox(font, 0, 0, 100, 12, Component.literal(PlayerText.tr("显示名称")));
             sequenceItemNameBox.setMaxLength(128);
             sequenceItemNameBox.setBordered(false);
             sequenceItemNameBox.setTextColor(Ae2UiStyle.TEXT_FIELD_TEXT);
             sequenceItemNameBox.setTextShadow(false);
             sequenceItemNameBox.setFilter(SINGLE_LINE_INPUT);
-            sequenceItemNameBox.setHint(Ae2UiStyle.textFieldHint("未完成构件"));
+            sequenceItemNameBox.setHint(Ae2UiStyle.textFieldHint(PlayerText.tr("未完成构件")));
         }
     }
 
@@ -3349,10 +3358,10 @@ public final class RecipeCreatorOverlay {
         int height = 158;
         graphics.fill(left, top, left + panelWidth, top + panelHeight, 0x88000000);
         drawPanelTexture(graphics, x, y, width, height);
-        drawCentered(font, graphics, "注册序列组装过渡物品", x, y + 11, width, COLOR_TEXT);
+        drawCentered(font, graphics, PlayerText.tr("注册序列组装过渡物品"), x, y + 11, width, COLOR_TEXT);
         drawSeparator(graphics, x + 8, y + 28, width - 16);
-        graphics.drawString(font, "物品 ID", x + 14, y + 43, COLOR_TEXT, false);
-        graphics.drawString(font, "显示名称", x + 14, y + 72, COLOR_TEXT, false);
+        graphics.drawString(font, PlayerText.tr("物品 ID"), x + 14, y + 43, COLOR_TEXT, false);
+        graphics.drawString(font, PlayerText.tr("显示名称"), x + 14, y + 72, COLOR_TEXT, false);
         ensureSequenceItemRegistrationBoxes(font);
         Ae2UiStyle.positionTextField(sequenceItemIdBox, x + 75, y + 35, width - 90, 20);
         Ae2UiStyle.positionTextField(sequenceItemNameBox, x + 75, y + 64, width - 90, 20);
@@ -3360,10 +3369,10 @@ public final class RecipeCreatorOverlay {
         Ae2UiStyle.drawTextFieldBackground(graphics, x + 75, y + 64, width - 90, 20, sequenceItemNameBox.isFocused());
         sequenceItemIdBox.render(graphics, mouseX, mouseY, 0.0F);
         sequenceItemNameBox.render(graphics, mouseX, mouseY, 0.0F);
-        graphics.drawString(font, "仅支持 kubejs: 命名空间。注册后需重启游戏，再从 JEI 选择它。",
+        graphics.drawString(font, PlayerText.tr("仅支持 kubejs: 命名空间。注册后需重启游戏，再从 JEI 选择它。"),
                 x + 14, y + 96, COLOR_SECONDARY, false);
-        drawButton(graphics, font, x + 78, y + 122, 104, 22, "注册", mouseX, mouseY, true);
-        drawButton(graphics, font, x + 192, y + 122, 68, 22, "取消", mouseX, mouseY, false);
+        drawButton(graphics, font, x + 78, y + 122, 104, 22, PlayerText.tr("注册"), mouseX, mouseY, true);
+        drawButton(graphics, font, x + 192, y + 122, 68, 22, PlayerText.tr("取消"), mouseX, mouseY, false);
     }
 
     private static boolean clickSequenceItemRegistration(double mouseX, double mouseY, int button) {
@@ -3454,7 +3463,7 @@ public final class RecipeCreatorOverlay {
                 int blockSize = size >= 28 ? size - 8 : Math.min(16, size - 4);
                 int blockInset = (size - blockSize) / 2;
                 graphics.fill(x + blockInset, y + blockInset, x + blockInset + blockSize, y + blockInset + blockSize, 0xFF496D9B);
-                graphics.drawString(font, "液", x + blockInset + 2, y + blockInset + 2, 0xFFFFFFFF, false);
+                graphics.drawString(font, PlayerText.tr("液"), x + blockInset + 2, y + blockInset + 2, 0xFFFFFFFF, false);
             }
             String amount = fluid.getAmount() >= 10000 ? (fluid.getAmount() / 1000) + "k" : "" + fluid.getAmount();
             float textScale = Math.min(1.0F, (float) (size - 4) / Math.max(1, font.width(amount)));
@@ -4314,7 +4323,8 @@ public final class RecipeCreatorOverlay {
                     lastRemovedStageEntry, lastRemovedStageIndex, pendingEditorDraft,
                     pendingEditorDraftEditingIndex, pendingEditorDraftBaseFragment, organizeStageOutput));
             if (editorDraftSaved) editorDraftDirty = false;
-            if (!stageMessage.contains("· 自动保存")) stageMessage += " · 自动保存";
+            String savedMarker = PlayerText.tr("· 自动保存");
+            if (!stageMessage.contains(savedMarker)) stageMessage += " " + savedMarker;
         } catch (IOException | RuntimeException exception) {
             stageMessage =PlayerText.tr("暂存已更新，但本地保存失败");
             status =PlayerText.tr("暂存保存失败：%s", (exception.getMessage() == null
@@ -4549,8 +4559,8 @@ public final class RecipeCreatorOverlay {
             double previous = chances[index];
             chances[index] = Mth.clamp(Math.round(chances[index] * 20 + direction) / 20.0, 0.0, 1.0);
             if (chances[index] != previous) markEditorDraftDirty();
-            status = (output ? "产出概率：" : "输入消耗概率：") + Math.round(chances[index] * 100) + "%"
-                    + (chances[index] == 0 ? "（不消耗）" : "。");
+            status = (output ? PlayerText.tr("产出概率：") : PlayerText.tr("输入消耗概率：")) + Math.round(chances[index] * 100) + "%"
+                    + (chances[index] == 0 ? PlayerText.tr("（不消耗）") : "。");
             return true;
         }
         if (isMIMachineType() && Screen.hasShiftDown()) {
@@ -4559,7 +4569,7 @@ public final class RecipeCreatorOverlay {
             double previous = chances[index];
             chances[index] = Mth.clamp(Math.round(chances[index] * 20 + direction) / 20.0, minimum, 1.0);
             if (chances[index] != previous) markEditorDraftDirty();
-            status = (output ? "产出概率：" : "消耗概率：") + Math.round(chances[index] * 100) + "%。";
+            status = (output ? PlayerText.tr("产出概率：") : PlayerText.tr("消耗概率：")) + Math.round(chances[index] * 100) + "%。";
             return true;
         }
         if (ingredient.isFluid()) {
@@ -5003,7 +5013,7 @@ public final class RecipeCreatorOverlay {
                 graphDefinition = captureStagedGraph(graphId);
             } catch (RuntimeException exception) {
                 graphDefinition = new RecipeDependencyModel.Definition(graphId, type.label(), List.of(), List.of(),
-                        "无法生成物料预览；完整配方代码仍可查看。");
+                        PlayerText.tr("无法生成物料预览；完整配方代码仍可查看。"));
             }
             boolean replacing = editingStagedIndex >= 0 && editingStagedIndex < stagedRecipes.size();
             if (replacing) {
@@ -5038,9 +5048,9 @@ public final class RecipeCreatorOverlay {
             saveStagedState();
         } catch (NumberFormatException exception) {
             status = switch (type) {
-                case CREATE_SEQUENCED_ASSEMBLY -> "循环次数需要填写大于 0 的整数。";
-                case APPLIED_MATTER_CANNON -> "物质炮弹药权重需要填写有效数字。";
-                default -> "数值字段需要填写有效的整数。";
+                case CREATE_SEQUENCED_ASSEMBLY -> PlayerText.tr("循环次数需要填写大于 0 的整数。");
+                case APPLIED_MATTER_CANNON -> PlayerText.tr("物质炮弹药权重需要填写有效数字。");
+                default -> PlayerText.tr("数值字段需要填写有效的整数。");
             };
         } catch (RuntimeException exception) {
             status =exception.getMessage() == null ? PlayerText.tr("无法生成此配方。") : exception.getMessage();
@@ -5186,9 +5196,11 @@ public final class RecipeCreatorOverlay {
                 };
             }
             String id = stagedRecipeIds.get(index);
-            String title = id.isBlank() ? "新增配方 #" + (index + 1) : id;
+            String title = id.isBlank() ? PlayerText.tr("新增配方 #") + (index + 1) : id;
+            String shownType = originalType.isBlank() ? recipeType.label()
+                    : "脚本文件代码块".equals(originalType) ? PlayerText.tr(originalType) : originalType;
             entries.add(new CurrentRecipePanel.StagedEntry(title, mod,
-                    originalType.isBlank() ? recipeType.label() : originalType, stagedRecipes.get(index), id,
+                    shownType, stagedRecipes.get(index), id,
                     stagedGraphDefinitions.get(index)));
         }
         return entries;
@@ -5256,7 +5268,7 @@ public final class RecipeCreatorOverlay {
                 : MiAddRecipeCompatibility.supports(type) ? MiAddRecipeCompatibility.machineId(type) : type.label();
         RecipeDependencyModel.Definition merged = RecipeDependencyModel.fromMaterials(graphId, graphType, required, produced);
         return new RecipeDependencyModel.Definition(graphId, graphType, merged.inputs(), merged.outputs(),
-                "展示配方物料关系；触发条件、工具和加工参数以配方代码为准。");
+                PlayerText.tr("展示配方物料关系；触发条件、工具和加工参数以配方代码为准。"));
     }
 
     private static RecipeDependencyModel.Material graphMaterial(HoveredIngredient ingredient, double chance) {
@@ -5442,7 +5454,7 @@ public final class RecipeCreatorOverlay {
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, 7000);
         Ae2UiStyle.drawPanelBackground(graphics, x, y, width, height);
-        graphics.drawString(font, "选择输入物品标签", x + 7, y + 7, COLOR_ACCENT, false);
+        graphics.drawString(font, PlayerText.tr("选择输入物品标签"), x + 7, y + 7, COLOR_ACCENT, false);
         String count = PlayerText.tr("%s 个标签", inputTagOptions.size());
         graphics.drawString(font, count, x + width - font.width(count) - 7, y + 7, COLOR_SECONDARY, false);
         graphics.fill(x + 5, y + 23, x + width - 5, y + 24, Ae2UiStyle.FRAME);
@@ -5459,12 +5471,12 @@ public final class RecipeCreatorOverlay {
                     hovered ? COLOR_ACCENT : COLOR_TEXT, false);
         }
         int footerY = y + height - 20;
-        drawButton(graphics, font, x + 5, footerY, 54, 17, "← 上页", mouseX, mouseY,
+        drawButton(graphics, font, x + 5, footerY, 54, 17, PlayerText.tr("← 上页"), mouseX, mouseY,
                 inputTagScroll > 0);
         String page = (inputTagScroll + 1) + "–" + Math.min(inputTagOptions.size(), inputTagScroll + rows)
                 + "/" + inputTagOptions.size();
         drawCentered(font, graphics, page, x + 62, footerY + 4, width - 124, COLOR_SECONDARY);
-        drawButton(graphics, font, x + width - 59, footerY, 54, 17, "下页 →", mouseX, mouseY,
+        drawButton(graphics, font, x + width - 59, footerY, 54, 17, PlayerText.tr("下页 →"), mouseX, mouseY,
                 inputTagScroll + rows < inputTagOptions.size());
         graphics.pose().popPose();
     }
@@ -5659,7 +5671,7 @@ public final class RecipeCreatorOverlay {
 
     private static String heatConditionLabel() {
         String key = heatLevel == 0 ? "none" : heatLevel == 1 ? "heated" : "superheated";
-        String fallback = heatLevel == 0 ? "无需加热" : heatLevel == 1 ? "加热" : "超级加热";
+        String fallback = heatLevel == 0 ? PlayerText.tr("无需加热") : heatLevel == 1 ? PlayerText.tr("加热") : PlayerText.tr("超级加热");
         return Component.translatableWithFallback("create.recipe.heat_requirement." + key, fallback).getString();
     }
 
@@ -6712,13 +6724,13 @@ public final class RecipeCreatorOverlay {
 
     private static void drawOldRecipeSelectionHint(Screen screen, GuiGraphics graphics, int mouseX, int mouseY) {
         Font font = Minecraft.getInstance().font;
-        String title = selectingOldRecipe ? "禁用旧配方"
+        String title = selectingOldRecipe ? PlayerText.tr("禁用旧配方")
                 : jeiRecipeSelectionAction == JeiRecipeSelectionAction.SCRIPT_BLOCK_DELETE
-                ? "删除脚本配方块" : "从 JEI 删除配方";
-        String prompt = oldRecipeSelectionPrompt.startsWith("无来源") ? "无来源 ID · 换一个配方"
-                : oldRecipeSelectionPrompt.startsWith("JEI 卡片读取失败") ? "读取失败 · 请重试"
-                : selectingOldRecipe ? "可点选多张配方卡片 · Esc 完成" : "按 R 打开配方后点卡片 · Esc 返回";
-        String selectedCount = selectingOldRecipe ? "已选 " + oldRecipeIdsToRemove.size() : "JEI";
+                ? PlayerText.tr("删除脚本配方块") : PlayerText.tr("从 JEI 删除配方");
+        String prompt = oldRecipeSelectionPrompt.startsWith("无来源") ? PlayerText.tr("无来源 ID · 换一个配方")
+                : oldRecipeSelectionPrompt.startsWith("JEI 卡片读取失败") ? PlayerText.tr("读取失败 · 请重试")
+                : selectingOldRecipe ? PlayerText.tr("可点选多张配方卡片 · Esc 完成") : PlayerText.tr("按 R 打开配方后点卡片 · Esc 返回");
+        String selectedCount = selectingOldRecipe ? PlayerText.tr("已选 ") + oldRecipeIdsToRemove.size() : "JEI";
         int boxWidth = Math.min(190, Math.max(1, screenWidth(screen) - 16));
         int boxHeight = 32;
         int x = 8;

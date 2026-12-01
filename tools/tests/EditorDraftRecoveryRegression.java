@@ -15,6 +15,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -111,8 +112,143 @@ public final class EditorDraftRecoveryRegression {
 
         checkCreateProcessing(registries);
         checkRotaryRouting(registries);
+        checkCoreCustomRecipes(registries);
 
         System.out.println("EDITOR_DRAFT_RECOVERY_PASS " + checks + " checks");
+    }
+
+    /** Mekanism, AE2, and Immersive Engineering event.custom documents the editor itself writes. */
+    private static void checkCoreCustomRecipes(RegistryAccess registries) throws Exception {
+        check(!RecipeEditorDraftRecovery.canRecover(RecipeSnippetGenerator.Type.EXISTING,
+                "脚本文件代码块", null, "event.custom({\"type\":\"mekanism:crushing\"})"),
+                "crushing JSON without an input stays unrestorable");
+        check(!RecipeEditorDraftRecovery.canRecover(RecipeSnippetGenerator.Type.EXISTING,
+                "脚本文件代码块", null, "event.custom({\"type\":\"mekanism:crushing\",\"input\":{\"item\":\"minecraft:stone\",\"count\":1},"
+                        + "\"output\":{\"id\":\"minecraft:cobblestone\",\"count\":1},\"extra\":true})"),
+                "crushing JSON with an unmodeled field stays unrestorable");
+        check(!RecipeEditorDraftRecovery.canRecover(RecipeSnippetGenerator.Type.EXISTING,
+                "脚本文件代码块", null, "event.custom({\"type\":\"ae2:inscriber\",\"mode\":\"press\"})"),
+                "inscriber JSON without ingredients stays unrestorable");
+        check(!RecipeEditorDraftRecovery.canRecover(RecipeSnippetGenerator.Type.EXISTING,
+                "脚本文件代码块", null, "event.custom({\"type\":\"mekanism:activating\"})"),
+                "incomplete activating JSON does not offer restore");
+        check(!RecipeEditorDraftRecovery.canRecover(RecipeSnippetGenerator.Type.EXISTING,
+                "脚本文件代码块", null,
+                "event.custom({\"type\":\"createdieselgenerators:hammering\",\"ingredients\":[],\"results\":[]})"),
+                "empty diesel JSON does not open a blank form");
+
+        List<HoveredIngredient> hammerIn = new ArrayList<>(Collections.nCopies(81, null));
+        List<HoveredIngredient> hammerOut = new ArrayList<>(Collections.nCopies(32, null));
+        hammerIn.set(0, HoveredIngredient.item(new ItemStack(Items.IRON_INGOT)));
+        hammerOut.set(0, HoveredIngredient.item(new ItemStack(Items.IRON_NUGGET)));
+        double[] hammerChances = new double[32];
+        Arrays.fill(hammerChances, 1);
+        String[] hammerFields = new String[8];
+        Arrays.fill(hammerFields, "");
+        com.google.gson.JsonObject hammer = DieselRecipeCompatibility.createJson(
+                RecipeSnippetGenerator.Type.DIESEL_HAMMERING, hammerIn, hammerOut, hammerChances, 200, 0,
+                hammerFields, registries);
+        String hammerCode = "event.custom(" + hammer + ")";
+        check(RecipeEditorDraftRecovery.canRecover(RecipeSnippetGenerator.Type.EXISTING,
+                "脚本文件代码块", null, hammerCode), "complete diesel hammering can be restored");
+        RecipeEditorDraft hammerDraft = RecipeEditorDraftRecovery.recover(RecipeSnippetGenerator.Type.EXISTING,
+                "脚本文件代码块", "example:hammer", null, hammerCode, registries);
+        check(hammerDraft != null && "DIESEL_HAMMERING".equals(hammerDraft.type())
+                && hammerDraft.inputs()[0] != null && "minecraft:iron_ingot".equals(hammerDraft.inputs()[0].itemId()),
+                "diesel hammering input restored");
+
+        var overlay = RecipeCreatorOverlay.class;
+        var selected = overlay.getDeclaredField("type");
+        selected.setAccessible(true);
+        var inputCount = overlay.getDeclaredMethod("inputSlotCount");
+        inputCount.setAccessible(true);
+        var outputCount = overlay.getDeclaredMethod("outputSlotCount");
+        outputCount.setAccessible(true);
+        var fluidSlot = overlay.getDeclaredMethod("isFluidSlot", boolean.class, int.class);
+        fluidSlot.setAccessible(true);
+        var resetFields = overlay.getDeclaredMethod("resetIeFields");
+        resetFields.setAccessible(true);
+        String[] chemicals = {"mekanism:hydrogen", "1", "mekanism:oxygen", "2", "mekanism:water_vapor", "3", "1000"};
+        for (RecipeSnippetGenerator.Type type : RecipeSnippetGenerator.Type.values()) {
+            boolean coreMek = type.name().startsWith("MEK_") && !AdditionalRecipeCompatibility.supports(type);
+            boolean coreAe2 = type.name().startsWith("APPLIED_") && !AdditionalRecipeCompatibility.supports(type);
+            boolean coreIe = RecipeSnippetGenerator.isImmersiveEngineering(type)
+                    && !AdditionalRecipeCompatibility.supports(type);
+            if (!coreMek && !coreAe2 && !coreIe) continue;
+            selected.set(null, type);
+            if (coreIe) resetFields.invoke(null);
+            int inputsN = (int) inputCount.invoke(null);
+            int outputsN = (int) outputCount.invoke(null);
+            List<HoveredIngredient> inputs = new ArrayList<>(Collections.nCopies(81, null));
+            List<HoveredIngredient> outputs = new ArrayList<>(Collections.nCopies(32, null));
+            for (int index = 0; index < inputsN; index++) {
+                inputs.set(index, (boolean) fluidSlot.invoke(null, false, index)
+                        ? HoveredIngredient.fluid(new FluidStack(Fluids.WATER, 250))
+                        : HoveredIngredient.item(new ItemStack(Items.STONE, 3)));
+            }
+            for (int index = 0; index < outputsN; index++) {
+                outputs.set(index, (boolean) fluidSlot.invoke(null, true, index)
+                        ? HoveredIngredient.fluid(new FluidStack(Fluids.LAVA, 100))
+                        : HoveredIngredient.item(new ItemStack(Items.COBBLESTONE, 2)));
+            }
+            double[] chances = new double[32];
+            Arrays.fill(chances, 1);
+            chances[1] = 0.4;
+            String[] fields = new String[24];
+            Arrays.fill(fields, "");
+            if (coreIe) {
+                var ieFields = overlay.getDeclaredField("ieFields");
+                ieFields.setAccessible(true);
+                fields = ((String[]) ieFields.get(null)).clone();
+            }
+            var request = new NativeRecipeJson.Request(type, inputs, outputs, chances, 200, 0, List.of(), 5, 32,
+                    chemicals.clone(), new String[12], fields, chances, registries);
+            com.google.gson.JsonObject original = NativeRecipeJson.create(request);
+            String code = NativeRecipeJson.generate(request, "example:" + type.name().toLowerCase(Locale.ROOT));
+            check(RecipeEditorDraftRecovery.canRecover(RecipeSnippetGenerator.Type.EXISTING,
+                    "脚本文件代码块", null, code), type + " custom JSON can be restored");
+            RecipeEditorDraft draft = RecipeEditorDraftRecovery.recover(RecipeSnippetGenerator.Type.EXISTING,
+                    "脚本文件代码块", "example:" + type.name().toLowerCase(Locale.ROOT), null, code, registries);
+            check(draft != null && type.name().equals(draft.type()), type + " editor type");
+            List<HoveredIngredient> restoredIn = new ArrayList<>(Collections.nCopies(81, null));
+            List<HoveredIngredient> restoredOut = new ArrayList<>(Collections.nCopies(32, null));
+            for (int index = 0; index < draft.inputs().length && index < restoredIn.size(); index++) {
+                if (draft.inputs()[index] != null) restoredIn.set(index, draft.inputs()[index].restore(registries));
+            }
+            for (int index = 0; index < draft.outputs().length && index < restoredOut.size(); index++) {
+                if (draft.outputs()[index] != null) restoredOut.set(index, draft.outputs()[index].restore(registries));
+            }
+            double[] restoredChances = new double[32];
+            Arrays.fill(restoredChances, 1);
+            System.arraycopy(draft.outputChances(), 0, restoredChances, 0,
+                    Math.min(draft.outputChances().length, restoredChances.length));
+            com.google.gson.JsonObject again = NativeRecipeJson.create(new NativeRecipeJson.Request(type, restoredIn,
+                    restoredOut, restoredChances, 200, 0, List.of(), 5,
+                    type == RecipeSnippetGenerator.Type.APPLIED_MATTER_CANNON
+                            ? Double.parseDouble(draft.matterCannonWeight()) : 32,
+                    draft.mekFields(), new String[12], draft.ieFields(), chances, registries));
+            check(original.equals(again), type + " JSON round trip\n" + original + "\n" + again);
+            if (type == RecipeSnippetGenerator.Type.MEK_CRUSHING) {
+                check(draft.inputs()[0] != null && draft.inputs()[0].itemCount() == 3, "crushing input count");
+                check(draft.outputs()[0] != null && draft.outputs()[0].itemCount() == 2, "crushing output count");
+            }
+            if (type == RecipeSnippetGenerator.Type.MEK_SAWING) {
+                check(Math.abs(draft.outputChances()[1] - 0.4) < 0.0001, "sawing secondary chance");
+            }
+            if (type == RecipeSnippetGenerator.Type.MEK_ENERGY_CONVERSION) {
+                check("1000".equals(draft.mekFields()[6]), "energy output joules: " + Arrays.toString(draft.mekFields()));
+            }
+            if (type == RecipeSnippetGenerator.Type.MEK_METALLURGIC_INFUSING) {
+                check("mekanism:hydrogen".equals(draft.mekFields()[0]), "infusion type restored");
+            }
+            if (type == RecipeSnippetGenerator.Type.APPLIED_ENTROPY_HEAT) {
+                check(draft.inputs()[0] != null && "minecraft:stone".equals(draft.inputs()[0].itemId()),
+                        "entropy block input");
+            }
+            if (type == RecipeSnippetGenerator.Type.IE_MIXER) {
+                check(draft.inputs()[0] != null && draft.inputs()[0].fluidAmount() == 250, "mixer fluid amount");
+            }
+        }
     }
 
     private static void checkCreateProcessing(RegistryAccess registries) {

@@ -165,7 +165,7 @@ public final class MiAddRecipeCompatibility {
         String value = fields == null || fields.length <= index || fields[index] == null ? "" : fields[index].trim();
         if (value.isEmpty()) return fallback;
         try { long result = Long.parseLong(value); if (result >= 0) return result; } catch (NumberFormatException ignored) { }
-        throw new IllegalArgumentException(PlayerText.tr("%s必须为非负整数。", label));
+        throw new IllegalArgumentException(PlayerText.tr("%s必须为非负整数。", PlayerText.tr(label)));
     }
 
     /** Recover representable recipes; advanced predicates retain the full JSON editing path. */

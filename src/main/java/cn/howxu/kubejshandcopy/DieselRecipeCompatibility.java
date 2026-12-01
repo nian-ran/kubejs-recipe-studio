@@ -26,13 +26,13 @@ public final class DieselRecipeCompatibility {
     }
     public static String label(RecipeSnippetGenerator.Type type) {
         String fallback = switch (type) {
-            case DIESEL_BASIN_FERMENTING -> "发酵";
-            case DIESEL_BULK_FERMENTING -> "批量发酵";
-            case DIESEL_DISTILLATION -> "分馏";
-            case DIESEL_CASTING -> "铸造";
-            case DIESEL_COMPRESSION_MOLDING -> "铸模冲压";
-            case DIESEL_HAMMERING -> "锤击";
-            case DIESEL_WIRE_CUTTING -> "剪线";
+            case DIESEL_BASIN_FERMENTING -> PlayerText.tr("发酵");
+            case DIESEL_BULK_FERMENTING -> PlayerText.tr("批量发酵");
+            case DIESEL_DISTILLATION -> PlayerText.tr("分馏");
+            case DIESEL_CASTING -> PlayerText.tr("铸造");
+            case DIESEL_COMPRESSION_MOLDING -> PlayerText.tr("铸模冲压");
+            case DIESEL_HAMMERING -> PlayerText.tr("锤击");
+            case DIESEL_WIRE_CUTTING -> PlayerText.tr("剪线");
             default -> throw new IllegalArgumentException("Not a diesel recipe");
         };
         return Component.translatableWithFallback("createdieselgenerators.recipe." + path(type), fallback).getString();
@@ -187,6 +187,16 @@ public final class DieselRecipeCompatibility {
             String[] fields = new String[24]; Arrays.fill(fields, "");
             if (json.has("mold")) fields[0] = json.get("mold").getAsString();
             int heat = json.has("heat_requirement") ? switch (json.get("heat_requirement").getAsString()) { case "heated" -> 1; case "superheated" -> 2; default -> 0; } : 0;
+            int ticks = json.has("processing_time") ? json.get("processing_time").getAsInt() : 200;
+            List<HoveredIngredient> restoredIn = new ArrayList<>(Collections.nCopies(inputs.length, null));
+            List<HoveredIngredient> restoredOut = new ArrayList<>(Collections.nCopies(outputs.length, null));
+            for (int index = 0; index < inputs.length; index++) {
+                if (inputs[index] != null) restoredIn.set(index, inputs[index].restore(registries));
+            }
+            for (int index = 0; index < outputs.length; index++) {
+                if (outputs[index] != null) restoredOut.set(index, outputs[index].restore(registries));
+            }
+            if (!json.equals(createJson(type, restoredIn, restoredOut, chances, ticks, heat, fields, registries))) return null;
             return new RecipeEditorDraft(type.name(), id, inputs, outputs, chances,
                     json.has("processing_time") ? json.get("processing_time").getAsString() : "200", "5", "1",
                     new String[7], new String[4], new String[12], fields, heat,

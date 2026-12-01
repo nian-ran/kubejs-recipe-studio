@@ -47,10 +47,22 @@ public final class RecipeEditorDraftRecovery {
         JsonObject json = extractCustomRecipe(fragment);
         if (json == null) return false;
         String jsonType = string(json, "type", "");
-        if (AdditionalRecipeCompatibility.typeFor(jsonType, json) != null) return true;
-        if (DieselRecipeCompatibility.editorType(jsonType) != null) return true;
+        RegistryAccess registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        // A type name alone is not enough: the restore button stays off unless the document
+        // loads a complete form. Incomplete JSON and fields the editor does not model return null.
+        if (AdditionalRecipeCompatibility.typeFor(jsonType, json) != null) {
+            return AdditionalRecipeRecovery.recover(json, "", registries) != null;
+        }
+        if (DieselRecipeCompatibility.editorType(jsonType) != null) {
+            return DieselRecipeCompatibility.recover(json, "", registries) != null;
+        }
         if ("mmcr:machine_recipe".equals(jsonType)
-                && MiAddRecipeCompatibility.typeForPool(string(json, "recipe_pool", "")) != null) return true;
+                && MiAddRecipeCompatibility.typeForPool(string(json, "recipe_pool", "")) != null) {
+            return MiAddRecipeCompatibility.recover(json, "", registries) != null;
+        }
+        if (CoreCustomRecipeRecovery.handles(json)) {
+            return CoreCustomRecipeRecovery.recover(json, "", registries) != null;
+        }
         RecipeSnippetGenerator.Type resolved = editorType(jsonType, json);
         if (resolved != null && isCreateProcessing(resolved)) return createProcessingRestorable(json, resolved);
         return resolved != null && jsonRestoresSlots(resolved);
@@ -89,6 +101,10 @@ public final class RecipeEditorDraftRecovery {
             return DieselRecipeCompatibility.recover(json, recipeId, registryAccess);
         if (json != null && "mmcr:machine_recipe".equals(string(json, "type", ""))) {
             return MiAddRecipeCompatibility.recover(json, recipeId, registryAccess);
+        }
+        if (json != null && CoreCustomRecipeRecovery.handles(json)) {
+            RecipeEditorDraft restored = CoreCustomRecipeRecovery.recover(json, recipeId, registryAccess);
+            if (restored != null || definition == null) return restored;
         }
         RecipeSnippetGenerator.Type type = resolveEditorType(stagedType, originalRecipeType, json);
         if (type == null || type == RecipeSnippetGenerator.Type.EXISTING || registryAccess == null) {

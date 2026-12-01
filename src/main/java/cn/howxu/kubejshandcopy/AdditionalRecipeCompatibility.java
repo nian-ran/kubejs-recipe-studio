@@ -88,7 +88,7 @@ final class AdditionalRecipeCompatibility {
     static boolean supports(RecipeSnippetGenerator.Type t){return TYPES.containsKey(t);}
     static Spec spec(RecipeSnippetGenerator.Type t){return TYPES.get(t);}
     static String modId(RecipeSnippetGenerator.Type t){return spec(t).id().split(":")[0];}
-    static String label(RecipeSnippetGenerator.Type t){if(BotaniaRecipeCompatibility.supports(t))return BotaniaRecipeCompatibility.label(t);Spec s=spec(t);String title=s.translation.isEmpty()?s.title:Component.translatableWithFallback(s.translation,s.title).getString();if(t.name().startsWith("MEK_ROTARY_"))return title+PlayerText.tr(t.name().endsWith("FLUID")?"：冷凝":"：气化");return title;}
+    static String label(RecipeSnippetGenerator.Type t){if(BotaniaRecipeCompatibility.supports(t))return BotaniaRecipeCompatibility.label(t);Spec s=spec(t);String fallback=PlayerText.tr(s.title);String title=s.translation.isEmpty()?fallback:Component.translatableWithFallback(s.translation,fallback).getString();if(t.name().startsWith("MEK_ROTARY_"))return title+PlayerText.tr(t.name().endsWith("FLUID")?"：冷凝":"：气化");return title;}
     /** One editor type, or null when the id is unknown or shared by more than one form. */
     static RecipeSnippetGenerator.Type typeFor(String id) {
         List<RecipeSnippetGenerator.Type> found = typesFor(id);
@@ -198,7 +198,7 @@ final class AdditionalRecipeCompatibility {
         if(encoded.has("components"))result.add("components",encoded.get("components").deepCopy());return result;
     }
     private static String fluidId(HoveredIngredient value){return net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(value.fluidStack().getFluid()).toString();}
-    private static void require(JsonArray values,String message){if(values.isEmpty())throw new IllegalArgumentException(message);}
+    private static void require(JsonArray values,String message){if(values.isEmpty())throw new IllegalArgumentException(PlayerText.tr(message));}
     private static void addIfNotEmpty(JsonObject target,String key,JsonArray values){if(!values.isEmpty())target.add(key,values);}
     private static void createProcessing(Request r,JsonObject j){
         JsonArray inputs=new JsonArray(),outputs=new JsonArray();for(var v:r.in())if(v!=null){if(v.isFluid())inputs.add(createFluid(r,v));else {if(v.itemStack().getCount()!=1)throw new IllegalArgumentException(PlayerText.tr("此 Create 配方每个输入格只能消耗一个物品。"));inputs.add(r.ing(v));}}

@@ -138,11 +138,11 @@ final class BotaniaRecipeCompatibility {
 
     static String label(RecipeSnippetGenerator.Type type) {
         Info info = info(type);
-        String base = Component.translatableWithFallback(info.titleKey(), info.title()).getString();
+        String base = Component.translatableWithFallback(info.titleKey(), PlayerText.tr(info.title())).getString();
         return base + switch (info.kind()) {
-            case COPYING_DAISY -> "（复制方块状态）";
-            case RUNIC_ALTAR_HEAD -> "（头颅）";
-            case ELVEN_TRADE_LEXICON -> "（辞典）";
+            case COPYING_DAISY -> PlayerText.tr("（复制方块状态）");
+            case RUNIC_ALTAR_HEAD -> PlayerText.tr("（头颅）");
+            case ELVEN_TRADE_LEXICON -> PlayerText.tr("（辞典）");
             default -> "";
         };
     }
@@ -292,14 +292,14 @@ final class BotaniaRecipeCompatibility {
 
     private static HoveredIngredient requireInput(NativeRecipeJson.Request request, int index, String message) {
         HoveredIngredient value = request.input(index);
-        if (value == null) throw new IllegalArgumentException(message);
+        if (value == null) throw new IllegalArgumentException(PlayerText.tr(message));
         if (value.isFluid()) throw new IllegalArgumentException(PlayerText.tr("此配方类型的输入必须是物品或方块。"));
         return value;
     }
 
     private static HoveredIngredient requireOutput(NativeRecipeJson.Request request, int index, String message) {
         HoveredIngredient value = request.output(index);
-        if (value == null) throw new IllegalArgumentException(message);
+        if (value == null) throw new IllegalArgumentException(PlayerText.tr(message));
         if (value.isFluid()) throw new IllegalArgumentException(PlayerText.tr("此配方类型的产物必须是物品或方块。"));
         if (value.isTag()) throw new IllegalArgumentException(PlayerText.tr("配方产物必须是具体物品，不能使用物品标签。"));
         return value;
@@ -307,7 +307,7 @@ final class BotaniaRecipeCompatibility {
 
     private static HoveredIngredient requireStateOutput(NativeRecipeJson.Request request, int index, String message) {
         HoveredIngredient value = request.output(index);
-        if (value == null) throw new IllegalArgumentException(message);
+        if (value == null) throw new IllegalArgumentException(PlayerText.tr(message));
         if (value.isFluid()) throw new IllegalArgumentException(PlayerText.tr("此配方类型的产物必须是方块。"));
         return value;
     }
@@ -375,7 +375,7 @@ final class BotaniaRecipeCompatibility {
     private static String resourceId(String raw, String label) {
         String value = raw == null ? "" : raw.trim();
         if (ResourceLocation.tryParse(value) == null) {
-            throw new IllegalArgumentException(PlayerText.tr("%s需要是有效 ID，例如 minecraft:stone。", label));
+            throw new IllegalArgumentException(PlayerText.tr("%s需要是有效 ID，例如 minecraft:stone。", PlayerText.tr(label)));
         }
         return value;
     }
@@ -387,7 +387,7 @@ final class BotaniaRecipeCompatibility {
         } catch (NumberFormatException ignored) {
             // Fall through to the shared message.
         }
-        throw new IllegalArgumentException(message);
+        throw new IllegalArgumentException(PlayerText.tr(message));
     }
 
     /** Restores a form draft only when re-generating the identical JSON keeps every value. */

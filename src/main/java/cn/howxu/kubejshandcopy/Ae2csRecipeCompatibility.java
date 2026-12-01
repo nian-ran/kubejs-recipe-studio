@@ -103,8 +103,9 @@ final class Ae2csRecipeCompatibility {
 
     static String label(RecipeSnippetGenerator.Type type) {
         Info info = info(type);
-        return info.titleKey().isEmpty() ? info.title()
-                : Component.translatableWithFallback(info.titleKey(), info.title()).getString();
+        String fallback = PlayerText.tr(info.title());
+        return info.titleKey().isEmpty() ? fallback
+                : Component.translatableWithFallback(info.titleKey(), fallback).getString();
     }
 
     static List<AdditionalRecipeCompatibility.Parameter> parameters(RecipeSnippetGenerator.Type type) {

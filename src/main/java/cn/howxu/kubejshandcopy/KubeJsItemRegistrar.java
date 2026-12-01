@@ -24,7 +24,7 @@ public final class KubeJsItemRegistrar {
     public static Registration register(Path gameDirectory, String requestedId, String displayName) throws IOException {
         ResourceLocation id = normalizeId(requestedId);
         String path = id.getPath();
-        String name = displayName == null || displayName.isBlank() ? "未完成构件" : displayName.trim();
+        String name = displayName == null || displayName.isBlank() ? PlayerText.tr("未完成构件") : displayName.trim();
         Path file = gameDirectory.resolve("kubejs").resolve("startup_scripts").resolve(FILE_NAME);
         Files.createDirectories(file.getParent());
 
