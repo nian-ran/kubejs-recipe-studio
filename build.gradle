@@ -11,6 +11,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 repositories {
     maven { url = 'https://maven.blamejared.com' }
+    maven { url = 'https://maven.firstdark.dev/snapshots' }
 }
 
 neoForge {
@@ -36,6 +37,10 @@ dependencies {
     } else {
         compileOnly "mezz.jei:jei-${mc_version}-neoforge-api:${jei_version}"
     }
+    // Official LDLib2 1.21 coordinate uses the :all classifier. The unshaded artifact
+    // is compile-only so Yoga/Taffy transitives are available when building the chrome UI.
+    implementation "com.lowdragmc.ldlib2:ldlib2-neoforge-${mc_version}:${ldlib2_version}:all"
+    compileOnly "com.lowdragmc.ldlib2:ldlib2-neoforge-${mc_version}:${ldlib2_version}"
 }
 
 tasks.withType(JavaCompile).configureEach {

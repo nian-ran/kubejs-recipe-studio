@@ -11,14 +11,14 @@ public final class FloatingMenuEvents {
         // RecipeCreatorScreen renders the editor itself; other editor pages are drawn over their owner screen.
         if (RecipeCreatorOverlay.isOpen()) {
             if (!(event.getScreen() instanceof RecipeCreatorScreen)) {
-                RecipeCreatorOverlay.render(event.getScreen(), event.getGuiGraphics(), event.getMouseX(), event.getMouseY());
+                RecipeCreatorOverlay.render(event.getScreen(), event.getGuiGraphics(), event.getMouseX(), event.getMouseY(), event.getPartialTick());
             }
             return;
         }
         if (event.getScreen() instanceof RecipeCreatorScreen) return;
         FloatingCopyMenu.updatePointer(event.getScreen(), event.getMouseX(), event.getMouseY());
         FloatingCopyMenu.render(event.getScreen(), event.getGuiGraphics(), event.getMouseX(), event.getMouseY());
-        RecipeCreatorOverlay.render(event.getScreen(), event.getGuiGraphics(), event.getMouseX(), event.getMouseY());
+        RecipeCreatorOverlay.render(event.getScreen(), event.getGuiGraphics(), event.getMouseX(), event.getMouseY(), event.getPartialTick());
     }
 
     public static void mousePressed(ScreenEvent.MouseButtonPressed.Pre event) {

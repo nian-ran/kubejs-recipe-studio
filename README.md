@@ -8,6 +8,7 @@ A NeoForge 1.21.1 client helper for editing KubeJS recipes visually and generati
 
 - Minecraft 1.21.1 (NeoForge)
 - JEI
+- LDLib2 2.2.48 or later (client, used to draw the workshop UI)
 - KubeJS (needed to generate and apply scripts)
 
 ## Features

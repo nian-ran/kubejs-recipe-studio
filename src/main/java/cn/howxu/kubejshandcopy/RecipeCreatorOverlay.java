@@ -61,6 +61,7 @@ public final class RecipeCreatorOverlay {
     private static final int CLEAR_BUTTON_WIDTH = 42;
     private static final int ZOOM_BUTTON_WIDTH = 32;
     private static final int ZOOM_RESET_WIDTH = 50;
+    private static final WorkshopModularChrome workshopChrome = new WorkshopModularChrome();
     private static final int OLD_RECIPE_CHECKBOX_WIDTH = 76;
     private static final int OLD_RECIPE_SELECT_WIDTH = 70;
     private static final int OLD_RECIPE_CLEAR_WIDTH = 20;
@@ -446,6 +447,7 @@ public final class RecipeCreatorOverlay {
                 && Minecraft.getInstance().screen == creator) {
             Minecraft.getInstance().setScreen(creator.parentScreen());
         }
+        workshopChrome.release();
     }
 
     public static void tick() {
@@ -454,7 +456,7 @@ public final class RecipeCreatorOverlay {
         }
     }
 
-    public static void render(Screen screen, GuiGraphics graphics, int mouseX, int mouseY) {
+    public static void render(Screen screen, GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         if (!isOpen()) {
             return;
         }
@@ -505,7 +507,10 @@ public final class RecipeCreatorOverlay {
 
         int scaledMouseX = (int) (mouseX / uiScale);
         int scaledMouseY = (int) (mouseY / uiScale);
-        drawWindow(graphics, font, scaledMouseX, scaledMouseY);
+        workshopChrome.render(graphics, mouseX, mouseY, partialTick,
+                Math.max(1, Math.round(screenWidth(screen) / uiScale)),
+                Math.max(1, Math.round(screenHeight(screen) / uiScale)),
+                panelWidth, panelHeight);
         if (STAGE_ON_LEFT) drawStage(graphics, font, scaledMouseX, scaledMouseY);
         PoseStack editorPose = graphics.pose();
         editorPose.pushPose();
@@ -525,7 +530,6 @@ public final class RecipeCreatorOverlay {
         }
         editorPose.popPose();
         if (!STAGE_ON_LEFT) drawStage(graphics, font, scaledMouseX, scaledMouseY);
-        drawWindowTooltips(graphics, font, scaledMouseX, scaledMouseY);
         drawScriptReloadToast(graphics, font);
         if (registeringSequenceItem) drawSequenceItemRegistration(graphics, font, scaledMouseX, scaledMouseY);
         if (choosingSequenceDefaultItem) drawSequenceDefaultPicker(graphics, font, scaledMouseX, scaledMouseY);
@@ -3652,70 +3656,7 @@ public final class RecipeCreatorOverlay {
 
         pickingLycheePredicate = -1;
 
-        if (inside(mouseX, mouseY, headerCloseX(), top + 8, CLOSE_BUTTON_WIDTH, HEADER_BUTTON_HEIGHT)) {
-            clearTypeSearchFocus();
-            close();
-            return true;
-        }
-
-        if (currentRecipePanel.isOpen()
-                && inside(mouseX, mouseY, treeFullscreenButtonX(), top + 8, treeFullscreenButtonWidth(), HEADER_BUTTON_HEIGHT)) {
-            clearTypeSearchFocus();
-            toggleTreeCanvasFullscreen();
-            return true;
-        }
-
-        if (inside(mouseX, mouseY, headerZoomOutX(), top + 8, ZOOM_BUTTON_WIDTH, HEADER_BUTTON_HEIGHT)) {
-            if (button == 0) adjustUiSize(-1);
-            return true;
-        }
-        if (inside(mouseX, mouseY, headerZoomResetX(), top + 8, ZOOM_RESET_WIDTH, HEADER_BUTTON_HEIGHT)) {
-            if (button == 0) resetUiSize();
-            return true;
-        }
-        if (inside(mouseX, mouseY, headerZoomInX(), top + 8, ZOOM_BUTTON_WIDTH, HEADER_BUTTON_HEIGHT)) {
-            if (button == 0) adjustUiSize(1);
-            return true;
-        }
-
-        if (inside(mouseX, mouseY, left + 12, top + 8, 86, HEADER_BUTTON_HEIGHT)) {
-            clearTypeSearchFocus();
-            if (button == 0) openRecipeTree();
-            return true;
-        }
-
-        if (showMbd2Button() && inside(mouseX, mouseY, left + 106, top + 8, 76, HEADER_BUTTON_HEIGHT)) {
-            if (button == 0) openMbd2Editor();
-            return true;
-        }
-
-        if (inside(mouseX, mouseY, left + 106, top + 8, 76, HEADER_BUTTON_HEIGHT)
-                && (currentRecipePanel.isOpen() || scriptInsertPanel.isOpen() || page != Page.TYPE_SELECT)) {
-            if (currentRecipePanel.isOpen()) {
-                if (!currentRecipePanel.handleEscape()) currentRecipePanel.close();
-            } else if (scriptInsertPanel.isOpen()) {
-                scriptInsertPanel.close();
-            } else {
-                page = Page.TYPE_SELECT;
-                typeScrollbarDragging = false;
-                clearMultiSlotSelection();
-                clearInputTagPicker();
-                clearRecipeInputFocus();
-                pickingInput = pickingOutput = pickingAssemblyStep = pickingLycheePredicate = -1;
-                status =PlayerText.tr("返回类型列表；已填内容会保留。");
-            }
-            return true;
-        }
-
-        if (page == Page.EDIT && !currentRecipePanel.isOpen() && !scriptInsertPanel.isOpen()
-                && inside(mouseX, mouseY, headerClearButtonX(), top + 8,
-                CLEAR_BUTTON_WIDTH, HEADER_BUTTON_HEIGHT)) {
-            if (button == 0) {
-                clearRecipeSelections();
-                if (type == RecipeSnippetGenerator.Type.CREATE_SEQUENCED_ASSEMBLY) applyDefaultSequenceTransitionItem();
-                markEditorDraftDirty();
-                status = tr("editor.status.cleared");
-            }
+        if (workshopChrome.mouseClickedLocal(mouseX, mouseY, button)) {
             return true;
         }
 
@@ -4420,6 +4361,9 @@ public final class RecipeCreatorOverlay {
         }
         mouseX /= uiScale;
         mouseY /= uiScale;
+        if (workshopChrome.mouseDraggedLocal(mouseX, mouseY, button, dragX / uiScale, dragY / uiScale)) {
+            return true;
+        }
         if (button == 0 && stageDividerDragging) {
             resizeStageDivider(mouseX);
             return true;
@@ -4442,6 +4386,7 @@ public final class RecipeCreatorOverlay {
         if (currentRecipePanel.isOpen() && treeFullscreen) {
             return currentRecipePanel.mouseReleased(mouseX, mouseY, button);
         }
+        workshopChrome.mouseReleasedLocal(mouseX / uiScale, mouseY / uiScale, button);
         boolean releasedStageDivider = button == 0 && stageDividerDragging;
         if (releasedStageDivider) {
             stageDividerDragging = false;
@@ -4480,6 +4425,9 @@ public final class RecipeCreatorOverlay {
         }
         mouseX /= uiScale;
         mouseY /= uiScale;
+        if (workshopChrome.mouseScrolledLocal(mouseX, mouseY, deltaY)) {
+            return true;
+        }
         if (!inside(mouseX, mouseY, left, top, panelWidth, panelHeight)) return false;
         if (inside(mouseX, mouseY, stageLeft() + 10, top + 92, stageWidth() - 20, 22)) {
             cycleStagedCopyFilter(deltaY > 0 ? 1 : -1);
@@ -7013,5 +6961,146 @@ public final class RecipeCreatorOverlay {
             ieFields[ieFieldFocused] = value;
             markEditorDraftDirty();
         }
+    }
+
+
+    static String chromeText(String key, Object... args) {
+        return tr(key, args);
+    }
+
+    static String chromeTitle() {
+        if (currentRecipePanel.isOpen()) return tr("header.title.tree");
+        if (scriptInsertPanel.isOpen()) return tr("header.title.insert");
+        if (page == Page.TYPE_SELECT) return tr("header.title.types");
+        return type != null ? type.label() : tr("title");
+    }
+
+    static String chromeBackLabel() {
+        return currentRecipePanel.isOpen() || scriptInsertPanel.isOpen() ? tr("header.back") : tr("header.types");
+    }
+
+    static String chromeZoomLabel() {
+        return Math.round(effectiveZoom() * 100) + "%";
+    }
+
+    static String chromeCloseShortcut() {
+        return ClientKeyRegistration.OPEN_RECIPE_CREATOR.getTranslatedKeyMessage().getString();
+    }
+
+    static boolean chromeShowBack() {
+        return currentRecipePanel.isOpen() || scriptInsertPanel.isOpen() || page != Page.TYPE_SELECT;
+    }
+
+    static boolean chromeShowMbd2() {
+        return showMbd2Button();
+    }
+
+    static boolean chromeShowClear() {
+        return page == Page.EDIT && !currentRecipePanel.isOpen() && !scriptInsertPanel.isOpen();
+    }
+
+    static boolean chromeShowFullscreen() {
+        return currentRecipePanel.isOpen();
+    }
+
+    static int chromeTreeX() {
+        return 12;
+    }
+
+    static int chromeBackX() {
+        return 106;
+    }
+
+    static int chromeCloseX() {
+        return headerCloseX() - left;
+    }
+
+    static int chromeClearX() {
+        return headerClearButtonX() - left;
+    }
+
+    static int chromeFullscreenX() {
+        return treeFullscreenButtonX() - left;
+    }
+
+    static int chromeFullscreenWidth() {
+        return treeFullscreenButtonWidth();
+    }
+
+    static int chromeZoomOutX() {
+        return headerZoomOutX() - left;
+    }
+
+    static int chromeZoomResetX() {
+        return headerZoomResetX() - left;
+    }
+
+    static int chromeZoomInX() {
+        return headerZoomInX() - left;
+    }
+
+    static int chromeTitleX() {
+        boolean showBack = chromeShowBack();
+        int titleX = STAGE_ON_LEFT ? editorLeft() + 10 : left + (showBack ? 190 : 106);
+        return titleX - left;
+    }
+
+    static int chromeTitleWidth() {
+        return Math.max(0, (headerZoomOutX() - 8) - (chromeTitleX() + left));
+    }
+
+    static void chromeOpenRecipeTree() {
+        clearTypeSearchFocus();
+        openRecipeTree();
+    }
+
+    static void chromeGoBack() {
+        clearTypeSearchFocus();
+        if (currentRecipePanel.isOpen()) {
+            if (!currentRecipePanel.handleEscape()) currentRecipePanel.close();
+        } else if (scriptInsertPanel.isOpen()) {
+            scriptInsertPanel.close();
+        } else {
+            page = Page.TYPE_SELECT;
+            typeScrollbarDragging = false;
+            clearMultiSlotSelection();
+            clearInputTagPicker();
+            clearRecipeInputFocus();
+            pickingInput = pickingOutput = pickingAssemblyStep = pickingLycheePredicate = -1;
+            status = PlayerText.tr("返回类型列表；已填内容会保留。");
+        }
+    }
+
+    static void chromeOpenMbd2() {
+        openMbd2Editor();
+    }
+
+    static void chromeClear() {
+        clearRecipeSelections();
+        if (type == RecipeSnippetGenerator.Type.CREATE_SEQUENCED_ASSEMBLY) applyDefaultSequenceTransitionItem();
+        markEditorDraftDirty();
+        status = tr("editor.status.cleared");
+    }
+
+    static void chromeToggleFullscreen() {
+        clearTypeSearchFocus();
+        toggleTreeCanvasFullscreen();
+    }
+
+    static void chromeZoomOut() {
+        adjustUiSize(-1);
+    }
+
+    static void chromeZoomReset() {
+        resetUiSize();
+    }
+
+    static void chromeZoomIn() {
+        adjustUiSize(1);
+    }
+
+    static void chromeClose() {
+        clearTypeSearchFocus();
+        close();
     }
 }

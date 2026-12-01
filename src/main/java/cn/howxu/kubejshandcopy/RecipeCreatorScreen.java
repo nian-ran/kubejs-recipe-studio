@@ -20,7 +20,7 @@ public final class RecipeCreatorScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
-        RecipeCreatorOverlay.render(this, graphics, mouseX, mouseY);
+        RecipeCreatorOverlay.render(this, graphics, mouseX, mouseY, partialTick);
     }
 
     @Override

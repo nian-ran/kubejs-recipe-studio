@@ -8,6 +8,7 @@
 
 - Minecraft 1.21.1（NeoForge）
 - JEI
+- LDLib2 2.2.48 或更新版本（客户端，用于绘制工作台界面）
 - KubeJS（用于生成并应用脚本）
 
 ## 功能

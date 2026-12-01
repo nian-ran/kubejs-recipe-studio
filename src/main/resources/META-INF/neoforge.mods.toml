@@ -32,3 +32,10 @@ type="required"
 versionRange="[19.0.0,)"
 ordering="AFTER"
 side="CLIENT"
+
+[[dependencies.kubejs_hand_copy]]
+modId="ldlib2"
+type="required"
+versionRange="[2.2.48,)"
+ordering="NONE"
+side="CLIENT"
