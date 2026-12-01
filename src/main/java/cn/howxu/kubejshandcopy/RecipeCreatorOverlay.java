@@ -121,11 +121,11 @@ public final class RecipeCreatorOverlay {
         SMITHING
     }
 
-    private record TypeCardRow(int topOffset, RecipeSnippetGenerator.Type first,
+    record TypeCardRow(int topOffset, RecipeSnippetGenerator.Type first,
                                RecipeSnippetGenerator.Type second) {
     }
 
-    private record TypeGroupLayout(String key, int headerOffset, List<TypeCardRow> rows, int bottomOffset,
+    record TypeGroupLayout(String key, int headerOffset, List<TypeCardRow> rows, int bottomOffset,
                                    List<RecipeSnippetGenerator.Type> matchingTypes) {
     }
 
@@ -256,6 +256,7 @@ public final class RecipeCreatorOverlay {
     private static int stageWidth = DEFAULT_STAGE_WIDTH;
     private static long lastStageDividerClickMillis;
     private static boolean stageDividerDragging;
+    private static boolean ldlibStageSearch = true;
     private static int stageDividerDragOffset;
     private static float uiScale = 1.0F;
     private static boolean treeFullscreen;
@@ -511,7 +512,7 @@ public final class RecipeCreatorOverlay {
                 Math.max(1, Math.round(screenWidth(screen) / uiScale)),
                 Math.max(1, Math.round(screenHeight(screen) / uiScale)),
                 panelWidth, panelHeight);
-        if (STAGE_ON_LEFT) drawStage(graphics, font, scaledMouseX, scaledMouseY);
+        // Staging is drawn by WorkshopModularChrome via LDLib2 widgets.
         PoseStack editorPose = graphics.pose();
         editorPose.pushPose();
         editorPose.translate(editorLeft() - left, 0, 0);
@@ -524,13 +525,12 @@ public final class RecipeCreatorOverlay {
             scriptInsertPanel.render(graphics, font, left, top, formWidth(), panelHeight,
                     editorMouseX, scaledMouseY, filteredStagedRecipes().size(), includeEventWrapper);
         } else if (page == Page.TYPE_SELECT) {
-            drawTypeSelect(graphics, font, editorMouseX, scaledMouseY);
+            // Type list is drawn by WorkshopModularChrome via LDLib2 widgets.
         } else {
             drawEditor(graphics, font, editorMouseX, scaledMouseY);
         }
         editorPose.popPose();
-        if (!STAGE_ON_LEFT) drawStage(graphics, font, scaledMouseX, scaledMouseY);
-        drawScriptReloadToast(graphics, font);
+        // Reload toast is drawn by WorkshopModularChrome via LDLib2 widgets.
         if (registeringSequenceItem) drawSequenceItemRegistration(graphics, font, scaledMouseX, scaledMouseY);
         if (choosingSequenceDefaultItem) drawSequenceDefaultPicker(graphics, font, scaledMouseX, scaledMouseY);
         pose.popPose();
@@ -849,12 +849,14 @@ public final class RecipeCreatorOverlay {
         int searchX = x + 11;
         int searchY = previewTop + 2;
         int searchWidth = stageWidth() - 22;
-        ensureStageSearch(font);
-        Ae2UiStyle.positionTextField(stageSearchBox, searchX, searchY, searchWidth, 18);
-        Ae2UiStyle.drawTextFieldBackground(graphics, searchX, searchY,
-                searchWidth, 18, stageSearchBox.isFocused());
-        stageSearchBox.render(graphics, mouseX, mouseY, 0.0F);
-        stageSearchFocused = stageSearchBox.isFocused();
+        if (!ldlibStageSearch) {
+            ensureStageSearch(font);
+            Ae2UiStyle.positionTextField(stageSearchBox, searchX, searchY, searchWidth, 18);
+            Ae2UiStyle.drawTextFieldBackground(graphics, searchX, searchY,
+                    searchWidth, 18, stageSearchBox.isFocused());
+            stageSearchBox.render(graphics, mouseX, mouseY, 0.0F);
+            stageSearchFocused = stageSearchBox.isFocused();
+        }
         int listTop = stageListTop();
         int rowHeight = 22;
         int visibleRows = Math.max(1, (previewBottom - listTop) / rowHeight);
@@ -972,28 +974,28 @@ public final class RecipeCreatorOverlay {
         Ae2UiStyle.positionTextField(typeSearchBox, x, y, width, 20);
     }
 
-    private static int typeSearchX() {
+    static int typeSearchX() {
         return left + 51;
     }
 
-    private static int typeSearchWidth() {
+    static int typeSearchWidth() {
         return Math.max(80, formWidth() - 237);
     }
 
-    private static int typeFavoritesButtonX() {
+    static int typeFavoritesButtonX() {
         return left + formWidth() - 180;
     }
 
-    private static int typeGroupToggleButtonX() {
+    static int typeGroupToggleButtonX() {
         return left + formWidth() - 112;
     }
 
-    private static boolean areAllVisibleTypeGroupsCollapsed() {
+    static boolean areAllVisibleTypeGroupsCollapsed() {
         List<TypeGroupLayout> groups = typeGroupLayouts();
         return !groups.isEmpty() && groups.stream().allMatch(group -> collapsedTypeGroups.contains(group.key()));
     }
 
-    private static void toggleVisibleTypeGroups() {
+    static void toggleVisibleTypeGroups() {
         List<String> visibleGroups = typeGroupLayouts().stream().map(TypeGroupLayout::key).toList();
         if (visibleGroups.isEmpty()) return;
         boolean collapse = visibleGroups.stream().anyMatch(group -> !collapsedTypeGroups.contains(group));
@@ -1007,9 +1009,10 @@ public final class RecipeCreatorOverlay {
         status =collapse ? PlayerText.tr("已收起当前显示的全部配方分类。") : PlayerText.tr("已展开当前显示的全部配方分类。");
     }
 
-    private static void clearTypeSearchFocus() {
+    static void clearTypeSearchFocus() {
         typeSearchFocused = false;
         if (typeSearchBox != null) typeSearchBox.setFocused(false);
+        workshopChrome.blurTypeSearch();
     }
 
     private static void ensureRecipeIdBox(Font font) {
@@ -3661,11 +3664,7 @@ public final class RecipeCreatorOverlay {
         }
 
         if (isStageX(mouseX) && mouseY >= top + 42) {
-            clearTypeSearchFocus();
-            scriptInsertPanel.clearFocus();
-            currentRecipePanel.clearFocus();
-            clearRecipeInputFocus();
-            if (button == 0) clickStage(mouseX, mouseY);
+            // Staging clicks are handled by LDLib2 widgets in WorkshopModularChrome.
             return true;
         }
 
@@ -3681,52 +3680,7 @@ public final class RecipeCreatorOverlay {
         }
 
         if (page == Page.TYPE_SELECT) {
-            if (inside(mouseX, mouseY, typeSearchX(), top + 44, typeSearchWidth(), 20)) {
-                ensureTypeSearch(Minecraft.getInstance().font);
-                positionTypeSearch(typeSearchX(), top + 44, typeSearchWidth());
-                if (button == 0) {
-                    typeSearchBox.mouseClicked(mouseX, mouseY, button);
-                    typeSearchBox.setFocused(true);
-                } else {
-                    clearTypeSearchFocus();
-                }
-                typeSearchFocused = typeSearchBox.isFocused();
-                return true;
-            }
-            if (inside(mouseX, mouseY, left + formWidth() - 58, top + 44, 42, 20)) {
-                if (button == 0) {
-                    ensureTypeSearch(Minecraft.getInstance().font);
-                    typeSearchBox.setValue("");
-                    typeScroll = 0;
-                    clearTypeSearchFocus();
-                }
-                return true;
-            }
-            if (inside(mouseX, mouseY, typeFavoritesButtonX(), top + 44, 62, 20)) {
-                if (button == 0) {
-                    favoritesOnly = !favoritesOnly;
-                    typeScroll = 0;
-                    typeCursorIndex = 0;
-                    typeKeyboardNavigation = false;
-                    collapsedTypeGroups.clear();
-                    RecipeTypeViewConfig.saveFavoritesOnly(
-                            Minecraft.getInstance().gameDirectory.toPath(), favoritesOnly);
-                    RecipeTypeViewConfig.saveCollapsedGroups(
-                            Minecraft.getInstance().gameDirectory.toPath(), collapsedTypeGroups);
-                    status =favoritesOnly ? PlayerText.tr("现在只显示已收藏的配方类型。") : PlayerText.tr("现在显示全部配方类型。");
-                }
-                clearTypeSearchFocus();
-                return true;
-            }
-            if (inside(mouseX, mouseY, typeGroupToggleButtonX(), top + 44, 48, 20)) {
-                if (button == 0) toggleVisibleTypeGroups();
-                clearTypeSearchFocus();
-                return true;
-            }
-            clearTypeSearchFocus();
-            if (button == 0 && clickTypeGroupHeader(mouseX, mouseY)) return true;
-            if (button == 0 && handleTypeScrollbarClick(mouseX, mouseY)) return true;
-            clickTypeCard(mouseX, mouseY);
+            // Type-list clicks are handled by LDLib2 widgets in WorkshopModularChrome.
             return true;
         }
 
@@ -4318,7 +4272,7 @@ public final class RecipeCreatorOverlay {
         }
     }
 
-    private static void selectRecipeType(RecipeSnippetGenerator.Type selected) {
+    static void selectRecipeType(RecipeSnippetGenerator.Type selected) {
         if (selected == RecipeSnippetGenerator.Type.EXISTING) {
             status = tr("editor.status.existing_elsewhere");
             return;
@@ -4721,21 +4675,16 @@ public final class RecipeCreatorOverlay {
         }
         if (page == Page.TYPE_SELECT && !typeSearchFocused && Screen.hasControlDown()
                 && key == GLFW.GLFW_KEY_F) {
-            ensureTypeSearch(Minecraft.getInstance().font);
-            typeSearchBox.setFocused(true);
-            typeSearchFocused = true;
+            workshopChrome.focusTypeSearch();
             return true;
         }
-        if (page == Page.TYPE_SELECT && typeSearchBox != null && typeSearchBox.isFocused()) {
+        if (page == Page.TYPE_SELECT && typeSearchFocused) {
             if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_ENTER
                     || key == GLFW.GLFW_KEY_KP_ENTER) {
                 clearTypeSearchFocus();
                 return true;
             }
-            String previous = typeSearch;
-            typeSearchBox.keyPressed(key, event.getScanCode(), event.getModifiers());
-            if (!previous.equals(typeSearch)) typeScroll = 0;
-            return true;
+            return workshopChrome.keyPressed(key, event.getScanCode(), event.getModifiers());
         }
         EditBox focusedEditorBox = focusedEditorTextField();
         if (!idFocused && focusedEditorBox == null && !timeFocused && !loopsFocused && !matterCannonWeightFocused
@@ -4848,10 +4797,8 @@ public final class RecipeCreatorOverlay {
             stageSearchBox.charTyped(event.getCodePoint(), event.getModifiers());
             return true;
         }
-        if (isOpen() && event.getScreen() == owner && page == Page.TYPE_SELECT
-                && typeSearchBox != null && typeSearchBox.isFocused()) {
-            typeSearchBox.charTyped(event.getCodePoint(), event.getModifiers());
-            return true;
+        if (isOpen() && event.getScreen() == owner && page == Page.TYPE_SELECT && typeSearchFocused) {
+            return workshopChrome.charTyped(event.getCodePoint(), event.getModifiers());
         }
         if (isOpen() && event.getScreen() == owner && page == Page.EDIT
                 && recipeIdBox != null && recipeIdBox.isFocused()) {
@@ -5947,7 +5894,13 @@ public final class RecipeCreatorOverlay {
     private static int outputGroupCenterY() {
         if (isVanillaCraftingGrid()) return top + craftingGridLayout().centerY();
         if (inputLayout() == InputLayout.CREATE_MECHANICAL_9X9) return top + 189;
-        if (type == RecipeSnippetGenerator.Type.CREATE_SEQUENCED_ASSEMBLY) return top + 153;
+        if (type == RecipeSnippetGenerator.Type.CREATE_SEQUENCED_ASSEMBLY) {
+            int rows = (outputSlotCount() + outputColumns() - 1) / Math.max(1, outputColumns());
+            int outputHeight = rows * outputSlotSize() + Math.max(0, rows - 1) * 4;
+            int blockHeight = Math.max(outputHeight, inputSlotSize());
+            // Keep the IO group above the "选择默认" control at top+176.
+            return top + 174 - (blockHeight + 1) / 2;
+        }
         return top + 160;
     }
 
@@ -6018,7 +5971,7 @@ public final class RecipeCreatorOverlay {
         return gridFrameY() + 6;
     }
 
-    private static List<TypeGroupLayout> typeGroupLayouts() {
+    static List<TypeGroupLayout> typeGroupLayouts() {
         Map<String, List<RecipeSnippetGenerator.Type>> grouped = new LinkedHashMap<>();
         String query = typeSearch.trim().toLowerCase(Locale.ROOT);
         boolean favoritesQuery = !query.isEmpty()
@@ -6066,7 +6019,7 @@ public final class RecipeCreatorOverlay {
         return layouts;
     }
 
-    private static List<RecipeSnippetGenerator.Type> typeListTypes() {
+    static List<RecipeSnippetGenerator.Type> typeListTypes() {
         return typeListTypes(typeGroupLayouts());
     }
 
@@ -6081,7 +6034,7 @@ public final class RecipeCreatorOverlay {
         return List.copyOf(types);
     }
 
-    private static void moveTypeCursorTo(RecipeSnippetGenerator.Type recipeType) {
+    static void moveTypeCursorTo(RecipeSnippetGenerator.Type recipeType) {
         int index = typeListTypes().indexOf(recipeType);
         if (index >= 0) typeCursorIndex = index;
     }
@@ -6215,7 +6168,7 @@ public final class RecipeCreatorOverlay {
         }
     }
 
-    private static void toggleFavoriteRecipeType(RecipeSnippetGenerator.Type recipeType) {
+    static void toggleFavoriteRecipeType(RecipeSnippetGenerator.Type recipeType) {
         if (!favoriteRecipeTypes.remove(recipeType)) {
             favoriteRecipeTypes.add(recipeType);
         }
@@ -6231,7 +6184,7 @@ public final class RecipeCreatorOverlay {
         }
     }
 
-    private static String typeGroupKey(RecipeSnippetGenerator.Type type) {
+    static String typeGroupKey(RecipeSnippetGenerator.Type type) {
         if (AdditionalRecipeCompatibility.supports(type)) return switch (AdditionalRecipeCompatibility.modId(type)) {
             case "ae2" -> "applied"; case "eidolon_repraised" -> "eidolon"; default -> AdditionalRecipeCompatibility.modId(type);
         };
@@ -6249,7 +6202,7 @@ public final class RecipeCreatorOverlay {
         return "minecraft";
     }
 
-    private static String typeGroupTitle(String key) {
+    static String typeGroupTitle(String key) {
         String fallback = switch (key) {
             case "favorites" -> "Favorites";
             case "recent" -> "Recently Used";
@@ -6274,7 +6227,7 @@ public final class RecipeCreatorOverlay {
         return Component.translatableWithFallback("screen.kubejs_hand_copy.group." + key, fallback).getString();
     }
 
-    private static int typeListViewportHeight() {
+    static int typeListViewportHeight() {
         return Math.max(0, panelHeight - TYPE_LIST_TOP - TYPE_LIST_BOTTOM_MARGIN);
     }
 
@@ -6283,11 +6236,11 @@ public final class RecipeCreatorOverlay {
         return groups.isEmpty() ? 0 : groups.getLast().bottomOffset();
     }
 
-    private static int maxTypeScroll() {
+    static int maxTypeScroll() {
         return Math.max(0, typeListContentHeight() - typeListViewportHeight());
     }
 
-    private static int typeCardWidth() {
+    static int typeCardWidth() {
         return Math.max(80, (formWidth() - 52) / 2);
     }
 
@@ -6323,7 +6276,7 @@ public final class RecipeCreatorOverlay {
         return true;
     }
 
-    private static void moveTypeScrollbar(double mouseY) {
+    static void moveTypeScrollbar(double mouseY) {
         int listTop = top + TYPE_LIST_TOP;
         int listBottom = top + panelHeight - TYPE_LIST_BOTTOM_MARGIN;
         int maxScroll = maxTypeScroll();
@@ -7103,4 +7056,214 @@ public final class RecipeCreatorOverlay {
         clearTypeSearchFocus();
         close();
     }
+
+    static int uiLeft() { return left; }
+    static int uiTop() { return top; }
+    static int uiPanelWidth() { return panelWidth; }
+    static int uiPanelHeight() { return panelHeight; }
+    static int uiFormWidth() { return formWidth(); }
+    static int uiEditorOffsetX() { return editorLeft() - left; }
+    static int uiStageLeft() { return stageLeft() - left; }
+    static int uiStageWidth() { return stageWidth(); }
+    static float uiScale() { return uiScale; }
+    static boolean uiTypeSelectOpen() {
+        return page == Page.TYPE_SELECT && !currentRecipePanel.isOpen() && !scriptInsertPanel.isOpen();
+    }
+    static boolean uiEditorOpen() {
+        return page == Page.EDIT && !currentRecipePanel.isOpen() && !scriptInsertPanel.isOpen();
+    }
+    static boolean uiTreeOpen() { return currentRecipePanel.isOpen() && !treeFullscreen; }
+    static boolean uiTreeFullscreen() { return currentRecipePanel.isOpen() && treeFullscreen; }
+    static boolean uiInsertOpen() { return scriptInsertPanel.isOpen(); }
+    static boolean uiStagingVisible() { return true; }
+    static int typeListAreaTop() { return TYPE_LIST_TOP; }
+    static int typeListBottomMargin() { return TYPE_LIST_BOTTOM_MARGIN; }
+    static int typeListCardHeight() { return TYPE_CARD_HEIGHT; }
+    static int typeListGroupHeaderHeight() { return TYPE_GROUP_HEADER_HEIGHT; }
+    static int typeListScrollbarWidth() { return TYPE_SCROLLBAR_WIDTH; }
+    static int typeListScrollbarHitWidth() { return TYPE_SCROLLBAR_HIT_WIDTH; }
+    static int typeListScrollbarHandleHeight() { return TYPE_SCROLLBAR_HANDLE_HEIGHT; }
+    static int typeListScroll() { return typeScroll; }
+    static void setTypeListScroll(int value) { typeScroll = Mth.clamp(value, 0, maxTypeScroll()); }
+    static int typeListCursor() { return typeCursorIndex; }
+    static boolean typeListKeyboardSelected() { return typeKeyboardNavigation; }
+    static String typeSearchValue() { return typeSearch; }
+    static void applyTypeSearch(String value) {
+        if (!typeSearch.equals(value)) {
+            typeScroll = 0;
+            typeCursorIndex = 0;
+            typeKeyboardNavigation = false;
+            collapsedTypeGroups.clear();
+        }
+        typeSearch = value;
+        if (typeSearchBox != null && !typeSearchBox.getValue().equals(value)) typeSearchBox.setValue(value);
+    }
+    static boolean typeListFavoritesOnly() { return favoritesOnly; }
+    static boolean typeListFavorite(RecipeSnippetGenerator.Type recipeType) {
+        return favoriteRecipeTypes.contains(recipeType);
+    }
+    static boolean typeListGroupCollapsed(String key) { return collapsedTypeGroups.contains(key); }
+    static void typeListToggleFavorites() {
+        favoritesOnly = !favoritesOnly;
+        typeScroll = 0;
+        typeCursorIndex = 0;
+        typeKeyboardNavigation = false;
+        collapsedTypeGroups.clear();
+        RecipeTypeViewConfig.saveFavoritesOnly(Minecraft.getInstance().gameDirectory.toPath(), favoritesOnly);
+        RecipeTypeViewConfig.saveCollapsedGroups(Minecraft.getInstance().gameDirectory.toPath(), collapsedTypeGroups);
+        status = favoritesOnly ? PlayerText.tr("现在只显示已收藏的配方类型。") : PlayerText.tr("现在显示全部配方类型。");
+    }
+    static void typeListToggleGroup(String key) {
+        if (!collapsedTypeGroups.remove(key)) collapsedTypeGroups.add(key);
+        RecipeTypeViewConfig.saveCollapsedGroups(Minecraft.getInstance().gameDirectory.toPath(), collapsedTypeGroups);
+        typeCursorIndex = 0;
+        typeKeyboardNavigation = false;
+        typeScroll = Mth.clamp(typeScroll, 0, maxTypeScroll());
+        status = collapsedTypeGroups.contains(key)
+                ? PlayerText.tr("已收起“%s”配方分类。", typeGroupTitle(key))
+                : PlayerText.tr("已展开“%s”配方分类。", typeGroupTitle(key));
+    }
+    static void typeListClearSearch() {
+        applyTypeSearch("");
+        typeScroll = 0;
+        clearTypeSearchFocus();
+    }
+    static void typeListSetSearchFocused(boolean focused) {
+        typeSearchFocused = focused;
+        if (typeSearchBox != null) typeSearchBox.setFocused(false);
+    }
+    static boolean typeListScrollbarDragging() { return typeScrollbarDragging; }
+    static void typeListSetScrollbarDragging(boolean dragging) { typeScrollbarDragging = dragging; }
+    static void typeListBeginScrollbarDrag(int offset) {
+        typeScrollbarDragging = true;
+        typeScrollbarDragOffset = offset;
+    }
+    static int typeListScrollbarDragOffset() { return typeScrollbarDragOffset; }
+    static CurrentRecipePanel uiCurrentRecipePanel() { return currentRecipePanel; }
+    static RecipeScriptInsertPanel uiScriptInsertPanel() { return scriptInsertPanel; }
+    static void setUiStatus(String value) { status = value; }
+    static String uiStatus() { return status; }
+    static String uiToastText() {
+        if (scriptReloadToastText.isEmpty() || System.currentTimeMillis() >= scriptReloadToastExpiresAt) return "";
+        return scriptReloadToastText;
+    }
+    static boolean uiToastSuccess() { return scriptReloadToastSuccess; }
+
+    static void stageToggleWrapper() {
+        includeEventWrapper = !includeEventWrapper;
+        cachedStageLines = null;
+        stageMessage = includeEventWrapper ? PlayerText.tr("复制时包含事件外壳") : PlayerText.tr("复制时仅输出配方语句");
+        stageScroll = 0;
+        saveStagedState();
+    }
+    static void stageCycleFilter() { cycleStagedCopyFilter(1); }
+    static void stageOpenFile() { openRecipeFile(); }
+    static void stageOpenInsert() {
+        stageRemoveMode = false;
+        clearStageSearchFocus();
+        clearRecipeInputFocus();
+        pickingInput = pickingOutput = pickingAssemblyStep = pickingLycheePredicate = -1;
+        currentRecipePanel.close();
+        scriptInsertPanel.open();
+    }
+    static void stageReload() {
+        stageRemoveMode = false;
+        stageMessage = scriptInsertPanel.reloadScriptsAndRecipes();
+    }
+    static void stageCopyFiltered() { copyFilteredStagedRecipes(); }
+    static void stageOrganize() { organizeStagedCode(); }
+    static void stageUndo() { undoOrRestoreStagedRecipe(); }
+    static void stageToggleManage() {
+        if (stagedRecipes.isEmpty()) {
+            stageMessage = PlayerText.tr("暂存区为空");
+            stageRemoveMode = false;
+            clearStageSearchFocus();
+        } else {
+            stageRemoveMode = !stageRemoveMode;
+            stageRemoveScroll = 0;
+            stageListCursor = 0;
+            clearStageSearchFocus();
+            stageMessage = stageRemoveMode
+                    ? PlayerText.tr("Ctrl+F搜索 · ↑↓选择 · Alt+↑↓排序 · Enter复制 · R还原 · Shift+R新建副本 · Del删除 · Esc退出")
+                    : PlayerText.tr("已退出单条管理");
+        }
+    }
+    static void stageClearAll() {
+        clickStage(stageActionX(2) + 1, top + panelHeight - 42 + 1);
+    }
+    static boolean stageRemoveMode() { return stageRemoveMode; }
+    static boolean stageWrapperOn() { return includeEventWrapper; }
+    static boolean stageOrganizeOn() { return organizeStageOutput; }
+    static boolean stageHasDeleted() { return lastRemovedStageEntry != null; }
+    static String stageCountText() { return tr("stage.count", stagedRecipes.size(), stageMessage); }
+    static String stageWrapperLabel() { return includeEventWrapper ? tr("stage.wrapper_on") : tr("stage.wrapper_off"); }
+    static String stageFilterLabel() {
+        String filter = stagedCopyFilter == null ? tr("stage.filter_all") : clipped(Minecraft.getInstance().font, stagedCopyFilter.label(), stageWidth() - 78);
+        return tr("stage.filter", filter);
+    }
+    static String stageCopyLabel() { return stagedCopyFilter == null ? tr("stage.copy_all") : tr("stage.copy_type"); }
+    static String stageOrganizeLabel() { return organizeStageOutput ? tr("stage.organize_on") : tr("stage.organize"); }
+    static String stageUndoLabel() { return lastRemovedStageEntry == null ? tr("stage.undo") : tr("stage.restore_deleted"); }
+    static int stageActionXUi(int index) { return stageActionX(index) - stageLeft(); }
+    static int stageFooterActionXUi(int index) { return stageFooterActionX(index) - stageLeft(); }
+    static int stageActionW() { return stageActionWidth(); }
+    static int stageFooterActionW() { return stageFooterActionWidth(); }
+    static int stagePreviewTopUi() { return stagePreviewTop() - top; }
+    static int stagePreviewBottomUi() { return stagePreviewBottom() - top; }
+    static int stageListTopUi() { return stageListTop() - top; }
+    static boolean stageInsertOpen() { return scriptInsertPanel.isOpen(); }
+    static void paintStagePreview(net.minecraft.client.gui.GuiGraphics graphics, net.minecraft.client.gui.Font font) {
+        int x = stageLeft();
+        if (stageRemoveMode) drawStageRecipeList(graphics, font, x, stagePreviewTop(), stagePreviewBottom(), -10000, -10000);
+        else drawStageCode(graphics, font, x, stagePreviewTop(), stagePreviewBottom());
+    }
+    static void clickStagePreview(double localX, double localY, int button) {
+        if (button != 0) return;
+        clickStage(stageLeft() + localX, top + localY);
+    }
+    static void applyStageSearch(String value) {
+        if (value == null) value = "";
+        if (!value.equals(stageSearchQuery)) {
+            stageSearchQuery = value;
+            stageRemoveScroll = 0;
+            stageListCursor = 0;
+            invalidateStageSearchResults();
+        }
+        if (stageSearchBox != null && !stageSearchBox.getValue().equals(value)) stageSearchBox.setValue(value);
+    }
+    static String stageSearchValue() { return stageSearchQuery; }
+    static void stageScrollPreview(float deltaY) {
+        if (deltaY == 0) return;
+        if (stageRemoveMode) {
+            int visibleRows = stageListVisibleRows();
+            int maxScroll = Math.max(0, filteredStageIndices().size() - visibleRows);
+            stageRemoveScroll = Mth.clamp(stageRemoveScroll + (deltaY < 0 ? 3 : -3), 0, maxScroll);
+            keepStageListCursorVisible(filteredStageIndices().size(), visibleRows);
+            return;
+        }
+        int maxScroll = Math.max(0, stagePreviewLines(Minecraft.getInstance().font).size() - stageVisibleLines());
+        stageScroll = Mth.clamp(stageScroll + (deltaY < 0 ? 3 : -3), 0, maxScroll);
+    }
+    static void stageBeginDividerDrag(float windowX) {
+        long now = Util.getMillis();
+        if (lastStageDividerClickMillis != 0 && now - lastStageDividerClickMillis <= 300) {
+            stageWidth = DEFAULT_STAGE_WIDTH;
+            UiScaleConfig.setStageWidth(stageWidth);
+            stageDividerDragging = false;
+            lastStageDividerClickMillis = 0;
+            if (owner != null) layout(owner);
+            stageMessage = Component.translatable("screen.kubejs_hand_copy.stage.width_reset").getString();
+            return;
+        }
+        lastStageDividerClickMillis = now;
+        stageDividerDragging = true;
+        stageDividerDragOffset = Math.round(windowX - dividerX());
+    }
+    static boolean stageDividerOnLeft() { return STAGE_ON_LEFT; }
+    static void stageSetSearchFocused(boolean focused) {
+        stageSearchFocused = focused;
+        if (!focused && stageSearchBox != null) stageSearchBox.setFocused(false);
+    }
 }
+
+

@@ -52,7 +52,7 @@ public final class EditorSlotLayoutRegression {
             }
             if(type.name().startsWith("MEK_"))for(Rect r:slots)check(r.y+r.h<=184,"Mek parameter overlap "+type);
             if(type.name().startsWith("LYCHEE_")||RecipeSnippetGenerator.isImmersiveEngineering(type))for(Rect r:slots)check(r.y+r.h<=206,"machine parameter overlap "+type);
-            if(type==RecipeSnippetGenerator.Type.CREATE_SEQUENCED_ASSEMBLY)for(Rect r:slots)check(r.y+r.h<=196,"sequence toolbar overlap");
+            if(type==RecipeSnippetGenerator.Type.CREATE_SEQUENCED_ASSEMBLY)for(Rect r:slots)check(r.y+r.h<=176,"sequence toolbar overlap");
             if(AdditionalRecipeCompatibility.supports(type)) {
                 int fieldTop=AdditionalRecipeCompatibility.fieldTop(type);
                 if(!AdditionalRecipeCompatibility.parameters(type).isEmpty()||!AdditionalRecipeCompatibility.chemicals(type).isEmpty())

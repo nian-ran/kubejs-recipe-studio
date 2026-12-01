@@ -42,6 +42,9 @@ final class WorkshopModularChrome {
     private Button zoomResetButton;
     private Button zoomInButton;
     private Button closeButton;
+    private final WorkshopTypeListPanel typeList = new WorkshopTypeListPanel();
+    private final WorkshopToastPanel toast = new WorkshopToastPanel();
+    private final WorkshopStagingPanel staging = new WorkshopStagingPanel();
     private int lastScreenWidth;
     private int lastScreenHeight;
     private int lastPanelWidth;
@@ -100,6 +103,26 @@ final class WorkshopModularChrome {
         }
         modularUI.refreshHoveredElement((float) localX, (float) localY);
         return modularUI.getWidget().mouseScrolled(localX, localY, 0.0, deltaY);
+    }
+
+    boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        return modularUI != null && modularUI.getWidget().keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+        return modularUI != null && modularUI.getWidget().keyReleased(keyCode, scanCode, modifiers);
+    }
+
+    boolean charTyped(char codePoint, int modifiers) {
+        return modularUI != null && modularUI.getWidget().charTyped(codePoint, modifiers);
+    }
+
+    void blurTypeSearch() {
+        typeList.blurSearch();
+    }
+
+    void focusTypeSearch() {
+        typeList.focusSearch();
     }
 
     void release() {
@@ -203,6 +226,9 @@ final class WorkshopModularChrome {
         window.addChild(zoomResetButton);
         window.addChild(zoomInButton);
         window.addChild(closeButton);
+        typeList.attach(window);
+        toast.attach(window);
+        staging.attach(window);
 
         UIElement root = new UIElement()
                 .setAllowHitTest(false)
@@ -322,6 +348,9 @@ final class WorkshopModularChrome {
                 .top(17)
                 .width(Math.max(1, titleWidth))
                 .height(9));
+        typeList.sync(RecipeCreatorOverlay.uiTypeSelectOpen(), RecipeCreatorOverlay.uiEditorOffsetX(), panelHeight);
+        toast.sync(RecipeCreatorOverlay.uiToastText(), RecipeCreatorOverlay.uiToastSuccess(), panelWidth);
+        staging.sync(panelHeight);
     }
 
     private static void place(Button button, int x, int width, int previousX, int previousWidth) {
