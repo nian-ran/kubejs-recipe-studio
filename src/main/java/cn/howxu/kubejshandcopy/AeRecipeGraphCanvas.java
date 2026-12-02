@@ -1107,7 +1107,7 @@ public final class AeRecipeGraphCanvas {
         boolean rootOverview = allRootsMode && overviewRoots.size() >= MINIMAP_MIN_ROOTS;
         List<Positioned> mapNodes = rootOverview ? overviewRoots : positioned;
         String mapLabel = PlayerText.tr("导航 · ") + (rootOverview ? overviewRoots.size() : positioned.size());
-        graphics.drawString(font, clipped(font, mapLabel, mapWidth - 26),
+        graphics.drawString(font, clipped(font, mapLabel, RecipeGraphView.miniMapLabelBudget(miniMapBounds())),
                 mapX + 6, mapY + 5, TEXT, false);
         graphics.drawString(font, miniMapCollapsed ? "+" : "−", mapX + mapWidth - 14, mapY + 5, ACCENT, false);
         if (miniMapCollapsed) return;
@@ -1698,6 +1698,11 @@ public final class AeRecipeGraphCanvas {
         return RecipeGraphView.modeAt(x, y, mouseX, mouseY) >= 0;
     }
 
+    /** Text width inside the mode tooltip. The panel keeps 12px of chrome on each side. */
+    static int connectionTooltipTextWidth(int canvasWidth) {
+        return Math.max(1, canvasWidth - 24);
+    }
+
     private void drawConnectionTooltip(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
         int index = RecipeGraphView.modeAt(x, y, mouseX, mouseY);
         String text = switch (index) {
@@ -1707,13 +1712,22 @@ public final class AeRecipeGraphCanvas {
                     ? PlayerText.tr("全部：显示所有连接；大型配方树放大后查看更清晰")
                     : PlayerText.tr("全部：远景自动简化为主线；放大到 52% 后显示全部连接，悬停可查看共享原料");
         };
-        int tooltipWidth = Math.min(width - 12, font.width(text) + 12);
-        int tooltipX = Math.min(x + 6, x + width - tooltipWidth - 6);
+        int textWidth = connectionTooltipTextWidth(width);
+        List<String> lines = WorkshopWidgets.wrapped(font, text, textWidth);
+        if (lines.isEmpty()) return;
+        int tooltipWidth = Math.min(Math.max(1, width - 12), lines.stream().mapToInt(font::width).max().orElse(40) + 12);
+        int tooltipHeight = lines.size() * 10 + 8;
+        int tooltipX = Math.min(x + 6, Math.max(x + 4, x + width - tooltipWidth - 6));
         int tooltipY = y + 27;
+        if (tooltipY + tooltipHeight > y + height - 4) {
+            tooltipY = Math.max(y + 4, y + height - tooltipHeight - 4);
+        }
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, 800);
-        LdlibUiStyle.drawPanelBackground(graphics, tooltipX, tooltipY, tooltipWidth, 18);
-        graphics.drawString(font, clipped(font, text, tooltipWidth - 12), tooltipX + 6, tooltipY + 5, TEXT, false);
+        LdlibUiStyle.drawPanelBackground(graphics, tooltipX, tooltipY, tooltipWidth, tooltipHeight);
+        for (int line = 0; line < lines.size(); line++) {
+            graphics.drawString(font, lines.get(line), tooltipX + 6, tooltipY + 4 + line * 10, line == 0 ? TEXT : SECONDARY, false);
+        }
         graphics.pose().popPose();
     }
 

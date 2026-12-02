@@ -3,9 +3,15 @@ package cn.howxu.kubejshandcopy;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
+import java.util.List;
+
 /** Presentation and hit geometry shared by the graph's compact controls. */
 final class RecipeGraphView {
-    static final int CARD_WIDTH = 128;
+    /**
+     * Wide enough that a two-line title can show ordinary names such as
+     * "Stripped Mangrove Wood" beside the icon and the collapse control.
+     */
+    static final int CARD_WIDTH = 134;
     static final int CARD_HEIGHT = 60;
     static final int ICON_X = 9;
     static final int ICON_Y = 12;
@@ -47,8 +53,11 @@ final class RecipeGraphView {
         if (card.searchMatch()) graphics.renderOutline(x + 1, y + 1, CARD_WIDTH - 2, CARD_HEIGHT - 2,
                 card.selectedMatch() ? 0xFFC48A24 : LdlibUiStyle.MATCH);
 
-        int titleWidth = CARD_WIDTH - 34 - (card.expandable() ? 24 : 7);
-        graphics.drawString(font, clipped(font, card.title(), titleWidth), x + 34, y + 10, LdlibUiStyle.TEXT, false);
+        List<String> titles = titleLines(font, card.title(), card.expandable());
+        int titleTop = titles.size() > 1 ? y + 7 : y + 10;
+        for (int index = 0; index < titles.size(); index++) {
+            graphics.drawString(font, titles.get(index), x + 34, titleTop + index * 9, LdlibUiStyle.TEXT, false);
+        }
         graphics.drawString(font, clipped(font, card.quantity(), CARD_WIDTH - 41),
                 x + 34, y + 25, LdlibUiStyle.SECONDARY, false);
         int stateWidth = card.producer().isEmpty() ? CARD_WIDTH - 16 : CARD_WIDTH - 50;
@@ -98,10 +107,40 @@ final class RecipeGraphView {
         }
     }
 
+    /** English "Navigator · " plus a five-digit count is 95px, and the label keeps 26px for the fold control. */
+    static final int MINI_MAP_MIN_WIDTH = 122;
+    static final int MINI_MAP_LABEL_GUTTER = 26;
+
     static Bounds miniMapBounds(int x, int y, int width, int height, boolean collapsed) {
-        int mapWidth = Math.clamp(width / 5, 96, 128);
+        int mapWidth = Math.clamp(width / 5, MINI_MAP_MIN_WIDTH, 128);
         int mapHeight = collapsed ? 18 : Math.clamp(height / 4, 64, 88);
         return new Bounds(x + width - mapWidth - 8, y + height - mapHeight - 8, mapWidth, mapHeight);
+    }
+
+    static int miniMapLabelBudget(Bounds map) {
+        return map.width() - MINI_MAP_LABEL_GUTTER;
+    }
+
+    /** Width left for the title after the icon and, when present, the collapse control. */
+    static int titleWidth(boolean expandable) {
+        return CARD_WIDTH - 34 - (expandable ? 24 : 7);
+    }
+
+    /**
+     * One line when the name fits, otherwise a second line. Anything still past the
+     * second line keeps an ellipsis so the quantity row stays put.
+     */
+    static List<String> titleLines(Font font, String title, boolean expandable) {
+        int width = Math.max(1, titleWidth(expandable));
+        String text = title == null ? "" : title;
+        if (font.width(text) <= width) return List.of(text);
+        String first = font.plainSubstrByWidth(text, width);
+        if (first.isEmpty() && !text.isEmpty()) first = text.substring(0, text.offsetByCodePoints(0, 1));
+        int space = first.lastIndexOf(' ');
+        if (space > 0) first = first.substring(0, space);
+        String rest = text.substring(Math.min(text.length(), first.length())).stripLeading();
+        if (rest.isEmpty()) return List.of(clipped(font, text, width));
+        return List.of(first, clipped(font, rest, width));
     }
 
     private static String clipped(Font font, String text, int width) {

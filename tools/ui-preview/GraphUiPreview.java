@@ -67,6 +67,7 @@ public final class GraphUiPreview {
                     "mode click does not select its visible button");
         }
         check(RecipeGraphView.modeAt(10, 5, -1, -1) == -1, "outside click selects mode");
+        checkOrdinaryTitles(font);
         preview.drawString(font, "布局预览：占位图标；字体由软件渲染", 10, 252, LdlibUiStyle.SECONDARY, false);
         Path output = Path.of("build/reports/ui/graph-cards.png");
         Files.createDirectories(output.getParent());
@@ -76,5 +77,64 @@ public final class GraphUiPreview {
         graphics.drawImage(preview.image, 0, 0, large.getWidth(), large.getHeight(), null);
         graphics.dispose(); ImageIO.write(large, "png", output.toFile());
         System.out.println("GRAPH_UI_PASS " + checks + " checks; preview: " + output);
+    }
+
+    /**
+     * Cards are drawn at native size, which is what the canvas shows at the default zoom of 1.
+     * Ordinary names have to be complete, inside the card, and clear of the icon, collapse control and quantity.
+     */
+    private static void checkOrdinaryTitles(Font font) {
+        String[] names = {
+                "Oak Log",
+                "Stripped Oak Wood",
+                "Stripped Spruce Wood",
+                "Stripped Birch Wood",
+                "Stripped Jungle Wood",
+                "Stripped Acacia Wood",
+                "Stripped Dark Oak Wood",
+                "Stripped Mangrove Wood",
+                "Stripped Cherry Wood",
+                "Stripped Pale Oak Wood",
+                "Stripped Bamboo Block",
+                "Enchanted Golden Apple",
+                "Block of Stripped Oak"
+        };
+        var icon = new GuiGraphics.Rect(RecipeGraphView.ICON_X, RecipeGraphView.ICON_Y, 18, 18);
+        for (String name : names) {
+            for (boolean expandable : new boolean[]{true, false}) {
+                GuiGraphics card = new GuiGraphics(RecipeGraphView.CARD_WIDTH, RecipeGraphView.CARD_HEIGHT);
+                RecipeGraphView.drawCard(card, font, 0, 0, new RecipeGraphView.Card(
+                        name, "×1", "Raw", 0xFF465872, "", "", expandable, false, false, false, false, false));
+                List<String> lines = RecipeGraphView.titleLines(font, name, expandable);
+                check(!lines.isEmpty(), "missing title lines for " + name);
+                check(String.join(" ", lines).equals(name),
+                        "title not fully visible at default zoom: " + lines + " vs " + name);
+                for (String line : lines) check(line.indexOf('…') < 0, "title still clipped: " + lines);
+                check(card.labels.size() >= lines.size() + 2, "title, quantity or state was not drawn for " + name);
+                for (int index = 0; index < lines.size(); index++) {
+                    var label = card.labels.get(index);
+                    check(label.text().equals(lines.get(index)), "drawn title differs for " + name);
+                    var bounds = label.bounds();
+                    check(!bounds.overlaps(icon), "title crosses the icon: " + name);
+                    check(bounds.x() >= 34 && bounds.y() >= 5
+                            && bounds.x() + bounds.width() <= RecipeGraphView.CARD_WIDTH - (expandable ? 20 : 5)
+                            && bounds.y() + bounds.height() <= 25, "title escapes its row: " + name + " " + bounds);
+                    if (expandable) {
+                        var collapse = RecipeGraphView.collapseBounds(0, 0);
+                        check(!bounds.overlaps(new GuiGraphics.Rect(collapse.x(), collapse.y(), collapse.width(), collapse.height())),
+                                "title crosses collapse: " + name);
+                    }
+                }
+                if (lines.size() == 1) check(card.labels.getFirst().bounds().y() == 10, "single-line title moved: " + name);
+                else check(card.labels.get(0).bounds().y() == 7 && card.labels.get(1).bounds().y() == 16,
+                        "wrapped title rows moved: " + name);
+                var quantity = card.labels.get(lines.size());
+                check(quantity.text().equals("×1"), "quantity changed: " + quantity.text());
+                for (int index = 0; index < lines.size(); index++) {
+                    check(!quantity.bounds().overlaps(card.labels.get(index).bounds()), "title overlaps quantity: " + name);
+                }
+                check(card.labels.get(lines.size() + 1).text().equals("Raw"), "state footer missing");
+            }
+        }
     }
 }

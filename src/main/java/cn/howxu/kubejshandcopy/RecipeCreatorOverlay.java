@@ -5319,6 +5319,19 @@ public final class RecipeCreatorOverlay {
         return Math.min(8, inputTagOptions.size());
     }
 
+    /** False when that paging control cannot move, including a list that already fits on one page. */
+    static boolean inputTagPageButtonVisible(boolean next) {
+        int rows = inputTagVisibleRows();
+        return next ? inputTagScroll + rows < inputTagOptions.size() : inputTagScroll > 0;
+    }
+
+    static String inputTagPageLabel() {
+        int rows = inputTagVisibleRows();
+        if (inputTagOptions.isEmpty()) return "0–0/0";
+        return (inputTagScroll + 1) + "–" + Math.min(inputTagOptions.size(), inputTagScroll + rows)
+                + "/" + inputTagOptions.size();
+    }
+
     static int inputTagPickerWidth(Screen screen) {
         return Math.min(330, Math.max(180, screenWidth(screen) - 16));
     }
@@ -5396,13 +5409,12 @@ public final class RecipeCreatorOverlay {
             return true;
         }
         int footerY = y + height - 20;
-        if (inside(mouseX, mouseY, x + 5, footerY, 54, 17) && inputTagScroll > 0) {
-            inputTagScroll = Math.max(0, inputTagScroll - rows);
+        if (inputTagPageButtonVisible(false) && inside(mouseX, mouseY, x + 5, footerY, 54, 17)) {
+            inputTagPrevPage();
             return true;
         }
-        if (inside(mouseX, mouseY, x + width - 59, footerY, 54, 17)
-                && inputTagScroll + rows < inputTagOptions.size()) {
-            inputTagScroll = Math.min(inputTagOptions.size() - rows, inputTagScroll + rows);
+        if (inputTagPageButtonVisible(true) && inside(mouseX, mouseY, x + width - 59, footerY, 54, 17)) {
+            inputTagNextPage();
             return true;
         }
         return true;
@@ -5434,13 +5446,13 @@ public final class RecipeCreatorOverlay {
                     hovered ? COLOR_ACCENT : COLOR_TEXT, false);
         }
         int footerY = y + height - 20;
-        drawButton(graphics, font, x + 5, footerY, 54, 17, PlayerText.tr("← 上页"), mouseX, mouseY,
-                inputTagScroll > 0);
-        String page = (inputTagScroll + 1) + "–" + Math.min(inputTagOptions.size(), inputTagScroll + rows)
-                + "/" + inputTagOptions.size();
-        drawCentered(font, graphics, page, x + 62, footerY + 4, width - 124, COLOR_SECONDARY);
-        drawButton(graphics, font, x + width - 59, footerY, 54, 17, PlayerText.tr("下页 →"), mouseX, mouseY,
-                inputTagScroll + rows < inputTagOptions.size());
+        if (inputTagPageButtonVisible(false)) {
+            drawButton(graphics, font, x + 5, footerY, 54, 17, PlayerText.tr("← 上页"), mouseX, mouseY, true);
+        }
+        drawCentered(font, graphics, inputTagPageLabel(), x + 62, footerY + 4, width - 124, COLOR_SECONDARY);
+        if (inputTagPageButtonVisible(true)) {
+            drawButton(graphics, font, x + width - 59, footerY, 54, 17, PlayerText.tr("下页 →"), mouseX, mouseY, true);
+        }
         graphics.pose().popPose();
     }
 
@@ -7542,15 +7554,14 @@ public final class RecipeCreatorOverlay {
     static int inputTagScroll() { return inputTagScroll; }
 
     static void inputTagPrevPage() {
-        int rows = inputTagVisibleRows();
-        if (inputTagScroll > 0) inputTagScroll = Math.max(0, inputTagScroll - rows);
+        if (!inputTagPageButtonVisible(false)) return;
+        inputTagScroll = Math.max(0, inputTagScroll - inputTagVisibleRows());
     }
 
     static void inputTagNextPage() {
+        if (!inputTagPageButtonVisible(true)) return;
         int rows = inputTagVisibleRows();
-        if (inputTagScroll + rows < inputTagOptions.size()) {
-            inputTagScroll = Math.min(inputTagOptions.size() - rows, inputTagScroll + rows);
-        }
+        inputTagScroll = Math.min(inputTagOptions.size() - rows, inputTagScroll + rows);
     }
 
     static String jeiHintTitle() {
