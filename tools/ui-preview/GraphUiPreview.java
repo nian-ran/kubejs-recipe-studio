@@ -97,7 +97,23 @@ public final class GraphUiPreview {
                 "Stripped Pale Oak Wood",
                 "Stripped Bamboo Block",
                 "Enchanted Golden Apple",
-                "Block of Stripped Oak"
+                "Block of Stripped Oak",
+                "Light Blue Stained Glass Pane",
+                "Light Gray Stained Glass Pane",
+                "Magenta Stained Glass Pane",
+                "White Stained Glass Pane",
+                "Pink Stained Glass Pane",
+                "Purple Stained Glass Pane",
+                "Orange Stained Glass Pane",
+                "Yellow Stained Glass Pane",
+                "Black Stained Glass Pane",
+                "Brown Stained Glass Pane",
+                "Green Stained Glass Pane",
+                "Lime Stained Glass Pane",
+                "Blue Stained Glass Pane",
+                "Red Stained Glass Pane",
+                "Gray Stained Glass Pane",
+                "Cyan Stained Glass Pane"
         };
         var icon = new GuiGraphics.Rect(RecipeGraphView.ICON_X, RecipeGraphView.ICON_Y, 18, 18);
         for (String name : names) {
@@ -111,30 +127,72 @@ public final class GraphUiPreview {
                         "title not fully visible at default zoom: " + lines + " vs " + name);
                 for (String line : lines) check(line.indexOf('…') < 0, "title still clipped: " + lines);
                 check(card.labels.size() >= lines.size() + 2, "title, quantity or state was not drawn for " + name);
+                int[] rowY = switch (lines.size()) {
+                    case 1 -> new int[]{10};
+                    case 2 -> new int[]{7, 16};
+                    case 3 -> new int[]{5, 14, 23};
+                    default -> throw new AssertionError("title grew past three lines: " + name + " " + lines);
+                };
+                var quantity = card.labels.get(lines.size());
+                check(quantity.text().equals("×1"), "quantity changed: " + quantity.text());
+                int quantityY = lines.size() > 2 ? 32 : 25;
+                check(quantity.bounds().y() == quantityY, "quantity row moved: " + name + " " + quantity.bounds());
                 for (int index = 0; index < lines.size(); index++) {
                     var label = card.labels.get(index);
                     check(label.text().equals(lines.get(index)), "drawn title differs for " + name);
                     var bounds = label.bounds();
+                    check(bounds.y() == rowY[index], "title row moved: " + name + " " + bounds);
                     check(!bounds.overlaps(icon), "title crosses the icon: " + name);
                     check(bounds.x() >= 34 && bounds.y() >= 5
                             && bounds.x() + bounds.width() <= RecipeGraphView.CARD_WIDTH - (expandable ? 20 : 5)
-                            && bounds.y() + bounds.height() <= 25, "title escapes its row: " + name + " " + bounds);
+                            && bounds.y() + bounds.height() <= quantityY, "title escapes its row: " + name + " " + bounds);
                     if (expandable) {
                         var collapse = RecipeGraphView.collapseBounds(0, 0);
                         check(!bounds.overlaps(new GuiGraphics.Rect(collapse.x(), collapse.y(), collapse.width(), collapse.height())),
                                 "title crosses collapse: " + name);
                     }
+                    check(!quantity.bounds().overlaps(bounds), "title overlaps quantity: " + name);
                 }
-                if (lines.size() == 1) check(card.labels.getFirst().bounds().y() == 10, "single-line title moved: " + name);
-                else check(card.labels.get(0).bounds().y() == 7 && card.labels.get(1).bounds().y() == 16,
-                        "wrapped title rows moved: " + name);
-                var quantity = card.labels.get(lines.size());
-                check(quantity.text().equals("×1"), "quantity changed: " + quantity.text());
-                for (int index = 0; index < lines.size(); index++) {
-                    check(!quantity.bounds().overlaps(card.labels.get(index).bounds()), "title overlaps quantity: " + name);
-                }
-                check(card.labels.get(lines.size() + 1).text().equals("Raw"), "state footer missing");
+                var state = card.labels.get(lines.size() + 1);
+                check(state.text().equals("Raw"), "state footer missing");
+                check(state.bounds().y() == 47, "state footer moved: " + name);
+                check(!quantity.bounds().overlaps(state.bounds()), "quantity overlaps the footer: " + name);
             }
         }
+        checkOverflowKeepsFooter(font);
+        checkProducerCountFits(font);
+    }
+
+    /** A name that cannot fit three lines still ellipsizes, and the footer stays put. */
+    private static void checkOverflowKeepsFooter(Font font) {
+        String name = "Stained Stained Stained Stained Stained Stained";
+        GuiGraphics card = new GuiGraphics(RecipeGraphView.CARD_WIDTH, RecipeGraphView.CARD_HEIGHT);
+        RecipeGraphView.drawCard(card, font, 0, 0, new RecipeGraphView.Card(
+                name, "×1", "Raw", 0xFF465872, "+2", "99/99", true, false, false, false, false, false));
+        List<String> lines = RecipeGraphView.titleLines(font, name, true);
+        check(lines.size() == 3, "overflow title did not stay on three lines: " + lines);
+        check(lines.get(2).indexOf('…') >= 0, "overflow title dropped the ellipsis: " + lines);
+        check(card.labels.get(2).text().equals(lines.get(2)), "drawn overflow title differs");
+        var quantity = card.labels.get(3);
+        check(quantity.bounds().y() == 32, "overflow quantity left its row");
+        check(card.labels.get(4).text().equals("Raw") && card.labels.get(4).bounds().y() == 47,
+                "overflow moved the state footer");
+        for (int index = 0; index < 3; index++) {
+            check(!card.labels.get(index).bounds().overlaps(quantity.bounds()), "overflow title covers quantity");
+        }
+        var badge = RecipeGraphView.producerBounds(0, 0);
+        var producer = card.labels.stream().filter(label -> label.text().equals("99/99")).findFirst().orElseThrow();
+        check(producer.text().indexOf('…') < 0, "two-digit producer count still clipped: " + producer.text());
+        check(!producer.bounds().overlaps(card.labels.get(4).bounds()), "producer count covers the state");
+        check(producer.bounds().x() >= badge.x() && producer.bounds().x() + producer.bounds().width() <= badge.x() + badge.width(),
+                "producer count leaves its badge");
+        var extra = card.labels.stream().filter(label -> label.text().startsWith("+")).findFirst().orElseThrow();
+        check(!extra.bounds().overlaps(quantity.bounds()), "extra-output badge covers the lowered quantity");
+    }
+
+    private static void checkProducerCountFits(Font font) {
+        check(font.width("99/99") <= RecipeGraphView.producerTextWidth(),
+                "producer badge cannot hold a two-digit count");
+        check(font.width("9/9") <= RecipeGraphView.producerTextWidth(), "single-digit producer count no longer fits");
     }
 }

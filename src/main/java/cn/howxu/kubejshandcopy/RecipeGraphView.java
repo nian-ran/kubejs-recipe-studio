@@ -36,8 +36,25 @@ final class RecipeGraphView {
         return new Bounds(x + CARD_WIDTH - 20, y + 5, 14, 14);
     }
 
+    /** Wide enough that "99/99" fits inside the badge chrome. */
+    static final int PRODUCER_BADGE_WIDTH = 34;
+
     static Bounds producerBounds(int x, int y) {
-        return new Bounds(x + CARD_WIDTH - 38, y + FOOTER_Y + 2, 32, 12);
+        return new Bounds(x + CARD_WIDTH - 6 - PRODUCER_BADGE_WIDTH, y + FOOTER_Y + 2,
+                PRODUCER_BADGE_WIDTH, 12);
+    }
+
+    static int producerTextWidth() {
+        return PRODUCER_BADGE_WIDTH - 4;
+    }
+
+    static int quantityTextWidth() {
+        return CARD_WIDTH - 41;
+    }
+
+    /** Footer text. A producer badge keeps this clear of the count. */
+    static int stateTextWidth(boolean producer) {
+        return producer ? CARD_WIDTH - 50 : CARD_WIDTH - 16;
     }
 
     static void drawCard(GuiGraphics graphics, Font font, int x, int y, Card card) {
@@ -54,14 +71,15 @@ final class RecipeGraphView {
                 card.selectedMatch() ? 0xFFC48A24 : LdlibUiStyle.MATCH);
 
         List<String> titles = titleLines(font, card.title(), card.expandable());
-        int titleTop = titles.size() > 1 ? y + 7 : y + 10;
+        int titleTop = y + (titles.size() > 2 ? 5 : titles.size() > 1 ? 7 : 10);
         for (int index = 0; index < titles.size(); index++) {
             graphics.drawString(font, titles.get(index), x + 34, titleTop + index * 9, LdlibUiStyle.TEXT, false);
         }
-        graphics.drawString(font, clipped(font, card.quantity(), CARD_WIDTH - 41),
-                x + 34, y + 25, LdlibUiStyle.SECONDARY, false);
-        int stateWidth = card.producer().isEmpty() ? CARD_WIDTH - 16 : CARD_WIDTH - 50;
-        graphics.drawString(font, clipped(font, card.state(), stateWidth), x + 9, y + 47, card.color(), false);
+        int quantityY = y + (titles.size() > 2 ? 32 : 25);
+        graphics.drawString(font, clipped(font, card.quantity(), quantityTextWidth()),
+                x + 34, quantityY, LdlibUiStyle.SECONDARY, false);
+        graphics.drawString(font, clipped(font, card.state(), stateTextWidth(!card.producer().isEmpty())),
+                x + 9, y + 47, card.color(), false);
         if (!card.extraOutputs().isEmpty()) {
             int badgeWidth = Math.clamp(font.width(card.extraOutputs()) + 4, 16, 24);
             graphics.fill(x + 9, y + 31, x + 9 + badgeWidth, y + 41, 0xFF3A3A3A);
@@ -127,20 +145,31 @@ final class RecipeGraphView {
     }
 
     /**
-     * One line when the name fits, otherwise a second line. Anything still past the
-     * second line keeps an ellipsis so the quantity row stays put.
+     * One line when the name fits, otherwise a second line, and a third when an ordinary
+     * name such as "Light Blue Stained Glass Pane" still needs it. Anything past the third
+     * line keeps an ellipsis. One- and two-line cards leave the quantity where it is; a
+     * third line moves that row down, still above the footer.
      */
     static List<String> titleLines(Font font, String title, boolean expandable) {
         int width = Math.max(1, titleWidth(expandable));
         String text = title == null ? "" : title;
         if (font.width(text) <= width) return List.of(text);
-        String first = font.plainSubstrByWidth(text, width);
-        if (first.isEmpty() && !text.isEmpty()) first = text.substring(0, text.offsetByCodePoints(0, 1));
-        int space = first.lastIndexOf(' ');
-        if (space > 0) first = first.substring(0, space);
+        String first = wrappedLine(font, text, width);
         String rest = text.substring(Math.min(text.length(), first.length())).stripLeading();
         if (rest.isEmpty()) return List.of(clipped(font, text, width));
-        return List.of(first, clipped(font, rest, width));
+        if (font.width(rest) <= width) return List.of(first, rest);
+        String second = wrappedLine(font, rest, width);
+        String tail = rest.substring(Math.min(rest.length(), second.length())).stripLeading();
+        if (tail.isEmpty()) return List.of(first, clipped(font, rest, width));
+        return List.of(first, second, clipped(font, tail, width));
+    }
+
+    private static String wrappedLine(Font font, String text, int width) {
+        String line = font.plainSubstrByWidth(text, width);
+        if (line.isEmpty() && !text.isEmpty()) line = text.substring(0, text.offsetByCodePoints(0, 1));
+        int space = line.lastIndexOf(' ');
+        if (space > 0) line = line.substring(0, space);
+        return line;
     }
 
     private static String clipped(Font font, String text, int width) {

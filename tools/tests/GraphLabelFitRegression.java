@@ -81,6 +81,41 @@ public final class GraphLabelFitRegression {
                 }
             }
         }
+        assertCardChrome();
         System.out.println("GRAPH_LABEL_FIT_PASS");
+    }
+
+    /**
+     * Quantity, state, and the alternate-recipe count are single rows. English used to be
+     * longer than those rows, so the card drew an ellipsis through the status.
+     */
+    private static void assertCardChrome() throws Exception {
+        String[] files = {
+                "src/main/resources/assets/kubejs_hand_copy/lang/en_us.json",
+                "src/main/resources/assets/kubejs_hand_copy/lang/zh_cn.json"
+        };
+        int quantityBudget = RecipeGraphView.quantityTextWidth();
+        int stateBudget = RecipeGraphView.stateTextWidth(true);
+        for (String file : files) {
+            for (String pattern : new String[]{"用量见各路需求", "材料待识别", "产物未确定"}) {
+                assertFits(lang(file, pattern), quantityBudget, "quantity " + file + " " + pattern);
+            }
+            for (String pattern : new String[]{
+                    "查看配方定义", "代表物品", "示意图标", "概率产物", "展开上限", "循环引用", "未识别", "原料"}) {
+                assertFits(lang(file, pattern), stateBudget, "state " + file + " " + pattern);
+            }
+            String shared = lang(file, "共用 · ") + String.format(java.util.Locale.ROOT, lang(file, "%s 处"), "99999");
+            assertFits(shared, stateBudget, "shared count " + file);
+            assertFits(lang(file, "制作 ×") + "99999", stateBudget, "craft batches " + file);
+        }
+        check(EditorHintWrapRegression.measure("99/99") <= RecipeGraphView.producerTextWidth(),
+                "two-digit producer count does not fit the badge");
+        check(RecipeGraphView.CARD_HEIGHT == 60, "card height changed, so edge routing would move");
+    }
+
+    private static void assertFits(String text, int budget, String why) {
+        int width = EditorHintWrapRegression.measure(text);
+        check(width <= budget, why + " clips (" + width + ">" + budget + ") |" + text + "|");
+        check(text.indexOf('…') < 0, why + " contains an ellipsis |" + text + "|");
     }
 }
