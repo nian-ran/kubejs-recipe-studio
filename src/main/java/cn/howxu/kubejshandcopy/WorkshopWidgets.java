@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+import java.util.function.ToIntFunction;
 
 /** Shared LDLib2 layout helpers for workshop ModularUI panels drawn over a host screen. */
 final class WorkshopWidgets {
@@ -129,6 +130,11 @@ final class WorkshopWidgets {
     }
 
     static List<String> wrapped(Font font, String text, int width) {
+        return wrapped(text, width, font::width);
+    }
+
+    /** Word-wrap {@code text} to {@code width}. Breaks at spaces when a line would not fit. */
+    static List<String> wrapped(String text, int width, ToIntFunction<String> measure) {
         List<String> lines = new ArrayList<>();
         if (text == null || text.isEmpty() || width <= 0) {
             if (text != null && !text.isEmpty()) lines.add(text);
@@ -136,19 +142,29 @@ final class WorkshopWidgets {
         }
         String rest = text;
         while (!rest.isEmpty()) {
-            if (font.width(rest) <= width) {
+            if (measure.applyAsInt(rest) <= width) {
                 lines.add(rest);
                 break;
             }
-            String part = font.plainSubstrByWidth(rest, width);
+            String part = headByWidth(rest, width, measure);
             int breakAt = part.lastIndexOf(' ');
             if (breakAt > 0) part = part.substring(0, breakAt);
-            if (part.isEmpty()) part = font.plainSubstrByWidth(rest, Math.max(1, width));
+            if (part.isEmpty()) part = headByWidth(rest, Math.max(1, width), measure);
             if (part.isEmpty()) break;
             lines.add(part);
             rest = rest.substring(Math.min(rest.length(), part.length())).stripLeading();
         }
         return lines;
+    }
+
+    private static String headByWidth(String text, int width, ToIntFunction<String> measure) {
+        int end = 0;
+        while (end < text.length()) {
+            int next = text.offsetByCodePoints(end, 1);
+            if (measure.applyAsInt(text.substring(0, next)) > width) break;
+            end = next;
+        }
+        return text.substring(0, end);
     }
 
     static void drawWrapped(GuiGraphics graphics, Font font, String text, int x, int y, int width, int color) {

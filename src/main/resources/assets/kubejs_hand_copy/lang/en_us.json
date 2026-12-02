@@ -356,7 +356,7 @@
   "screen.kubejs_hand_copy.editor.hint.special_empty": "Fixed special recipe. There are no input or output slots.",
   "screen.kubejs_hand_copy.editor.hint.mek_chemical": "Enter two input chemicals and one output chemical below.",
   "screen.kubejs_hand_copy.editor.hint.mi_add": "Choose items or fluids. Scroll changes the amount; Shift+scroll changes the chance.",
-  "screen.kubejs_hand_copy.editor.hint.multi": " Shift+click input slots to select several. Ctrl+click a JEI item to use a tag.",
+  "screen.kubejs_hand_copy.editor.hint.multi": "Shift+click input slots to select several. Ctrl+click a JEI item to use a tag.",
   "screen.kubejs_hand_copy.editor.hint.ltx_amount": "Scroll changes item counts. On a fluid, scroll changes ±1 mB and Ctrl+scroll changes ±1000 mB.",
   "screen.kubejs_hand_copy.editor.hint.ltx_chance": "Shift+scroll changes input consume chance or output chance. Mode example: ltxi:foliage.",
   "screen.kubejs_hand_copy.editor.hint.scroll_both": "Scroll to change input and output counts.",
