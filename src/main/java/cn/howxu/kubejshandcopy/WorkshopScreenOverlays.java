@@ -203,9 +203,9 @@ final class WorkshopScreenOverlays {
         int scroll = RecipeCreatorOverlay.inputTagScroll();
         int rows = RecipeCreatorOverlay.inputTagVisibleRows();
         tagCount.setText(PlayerText.tr("%s 个标签", options.size()));
-        String page = options.isEmpty() ? "0–0/0"
-                : (scroll + 1) + "–" + Math.min(options.size(), scroll + rows) + "/" + options.size();
-        tagPage.setText(page);
+        tagPage.setText(RecipeCreatorOverlay.inputTagPageLabel());
+        tagPrev.setDisplay(RecipeCreatorOverlay.inputTagPageButtonVisible(false));
+        tagNext.setDisplay(RecipeCreatorOverlay.inputTagPageButtonVisible(true));
         if (lastTagScroll != scroll || lastTagSize != options.size() || tagRows.getChildren().isEmpty()) {
             lastTagScroll = scroll;
             lastTagSize = options.size();

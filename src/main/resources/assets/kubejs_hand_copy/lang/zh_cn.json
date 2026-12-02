@@ -359,7 +359,7 @@
   "screen.kubejs_hand_copy.editor.hint.special_empty": "固定特殊合成，无输入/输出槽。",
   "screen.kubejs_hand_copy.editor.hint.mek_chemical": "在下方填写两种输入化学品和一种输出化学品。",
   "screen.kubejs_hand_copy.editor.hint.mi_add": "选择物品/流体；滚轮改数量，Shift + 滚轮改概率。",
-  "screen.kubejs_hand_copy.editor.hint.multi": " Shift+输入槽多选；Ctrl+JEI物品选标签。",
+  "screen.kubejs_hand_copy.editor.hint.multi": "Shift+输入槽多选；Ctrl+JEI物品选标签。",
   "screen.kubejs_hand_copy.editor.hint.ltx_amount": "滚轮改物品数量；流体滚轮 ±1 mB，Ctrl + 滚轮 ±1000 mB。",
   "screen.kubejs_hand_copy.editor.hint.ltx_chance": "Shift + 滚轮改输入消耗概率或产出概率；模式示例 ltxi:foliage。",
   "screen.kubejs_hand_copy.editor.hint.scroll_both": "滚轮调整输入/输出物品数量。",
