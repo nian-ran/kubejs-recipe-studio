@@ -7,7 +7,7 @@ config="kubejs_hand_copy.mixins.json"
 
 [[mods]]
 modId="kubejs_hand_copy"
-version="1.0.2"
+version="1.0.3"
 displayName="KubeJS Recipe Studio"
 description='''Create, edit, organize, and inspect KubeJS recipes with JEI ingredient selection, staged scripts, and a recipe graph for vanilla and supported mod recipe types.'''
 logoFile="logo.png"
