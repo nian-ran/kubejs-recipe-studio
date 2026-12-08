@@ -189,6 +189,35 @@ final class WorkshopWidgets {
     }
 
     /**
+     * Staging status is "{count} · {message}". When the whole line does not fit, break after
+     * the first middle dot so the message stays on the next line. A message that is still
+     * wider than {@code width} falls back to ordinary word wrap. A line that already fits
+     * is returned unchanged, including when Chinese fits on one line.
+     * The staging label joins these lines with a newline. LDLib2 Label lays text out with
+     * Font.split, which keeps that newline as a hard break and still wraps a line that is too wide.
+     */
+    static List<String> stageStatusLines(String text, int width, ToIntFunction<String> measure) {
+        if (text == null || text.isEmpty()) return List.of();
+        if (width <= 0 || measure.applyAsInt(text) <= width) return List.of(text);
+        String separator = " · ";
+        int at = text.indexOf(separator);
+        if (at >= 0) {
+            String head = text.substring(0, at) + " ·";
+            String tail = text.substring(at + separator.length());
+            if (!head.isEmpty() && measure.applyAsInt(head) <= width) {
+                List<String> lines = new ArrayList<>();
+                lines.add(head);
+                if (!tail.isEmpty()) {
+                    if (measure.applyAsInt(tail) <= width) lines.add(tail);
+                    else lines.addAll(wrapped(tail, width, measure));
+                }
+                return lines;
+            }
+        }
+        return wrapped(text, width, measure);
+    }
+
+    /**
      * Wrap at {@code " · "} so each shortcut phrase stays together. A phrase that is itself
      * wider than {@code width} falls back to ordinary word wrap.
      */

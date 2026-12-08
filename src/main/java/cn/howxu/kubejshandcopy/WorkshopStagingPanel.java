@@ -90,11 +90,14 @@ final class WorkshopStagingPanel {
         int height = Math.max(1, panelHeight - 42);
         WorkshopWidgets.abs(root, RecipeCreatorOverlay.uiStageLeft(), 42, width, height);
         WorkshopWidgets.abs(body, 0, 0, width, height);
-        String countText = RecipeCreatorOverlay.stageCountText();
-        countLabel.setText(countText);
+        int labelWidth = RecipeCreatorOverlay.stageCountLabelWidth(width);
+        // Font.split honors '\n', so the status phrase stays together instead of wrapping at the last space.
+        String countText = String.join("\n", WorkshopWidgets.stageStatusLines(
+                RecipeCreatorOverlay.stageCountText(), labelWidth, WorkshopWidgets.font()::width));
+        countLabel.setText(Component.literal(countText));
         countLabel.textStyle(style -> style.textColor(WorkshopWidgets.LABEL_ON_DARK)
                 .adaptiveWidth(false).textWrap(TextWrap.WRAP).fontSize(9));
-        WorkshopWidgets.abs(countLabel, 10, 4, Math.max(1, width - 20), 24);
+        WorkshopWidgets.abs(countLabel, 10, 4, labelWidth, 24);
         wrapperButton.setText(RecipeCreatorOverlay.stageWrapperLabel());
         WorkshopWidgets.abs(wrapperButton, 10, 32, Math.max(1, width - 20), 22);
         filterButton.setText(RecipeCreatorOverlay.stageFilterLabel());

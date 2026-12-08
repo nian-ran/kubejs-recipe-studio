@@ -6772,6 +6772,11 @@ public final class RecipeCreatorOverlay {
         return stageWidth;
     }
 
+    /** Staging status label width. The label is inset 10px from each side of the column. */
+    static int stageCountLabelWidth(int stageColumnWidth) {
+        return Math.max(1, stageColumnWidth - 20);
+    }
+
     /** Empty-staging hint width. The hint is drawn inset 16px from each side of the column. */
     static int stageEmptyHintWidth(int stageColumnWidth) {
         return Math.max(1, stageColumnWidth - 32);
