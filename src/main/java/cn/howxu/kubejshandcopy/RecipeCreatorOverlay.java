@@ -353,7 +353,7 @@ public final class RecipeCreatorOverlay {
         loadRecipeTypeViewPreferences();
         restoreStagedState();
         owner = screen;
-        stageWidth = UiScaleConfig.stageWidth();
+        setStageColumnWidth(UiScaleConfig.stageWidth());
         stageDividerDragging = false;
         lastStageDividerClickMillis = 0;
         treeFullscreen = false;
@@ -831,11 +831,11 @@ public final class RecipeCreatorOverlay {
     private static void drawStageCode(GuiGraphics graphics, Font font, int x, int previewTop, int previewBottom) {
         if (stagedRecipes.isEmpty()) {
             int centerY = (previewTop + previewBottom) / 2;
-            int hintWidth = stageWidth() - 32;
+            int hintWidth = stageEmptyHintWidth(stageWidth());
             List<String> emptyLines = new ArrayList<>();
             emptyLines.add(tr("stage.empty"));
-            emptyLines.addAll(WorkshopWidgets.wrapped(font, tr("stage.empty_hint1"), hintWidth));
-            emptyLines.addAll(WorkshopWidgets.wrapped(font, tr("stage.empty_hint2"), hintWidth));
+            emptyLines.addAll(WorkshopWidgets.wrappedKeepingAmpersand(font, tr("stage.empty_hint1"), hintWidth));
+            emptyLines.addAll(WorkshopWidgets.wrappedKeepingAmpersand(font, tr("stage.empty_hint2"), hintWidth));
             int lineY = centerY - (emptyLines.size() * 11) / 2;
             for (int i = 0; i < emptyLines.size(); i++) {
                 int color = i == 0 ? COLOR_TEXT : WorkshopWidgets.HINT_ON_DARK;
@@ -1399,21 +1399,8 @@ public final class RecipeCreatorOverlay {
         List<String> selectedRecipes = filteredStagedRecipes();
         if (selectedRecipes.isEmpty()) return List.of(PlayerText.tr("当前筛选类型没有配方。"), PlayerText.tr("点击上方按钮切换筛选类型。"));
         String script = RecipeSnippetGenerator.wrapFragments(selectedRecipes, includeEventWrapper);
-        List<String> lines = new ArrayList<>();
-        int maxWidth = stageWidth() - 42;
-        for (String line : script.split("\\R", -1)) {
-            if (line.isEmpty()) {
-                lines.add("");
-                continue;
-            }
-            String remaining = line;
-            while (!remaining.isEmpty()) {
-                String part = font.plainSubstrByWidth(remaining, maxWidth);
-                if (part.isEmpty()) part = remaining.substring(0, remaining.offsetByCodePoints(0, 1));
-                lines.add(part);
-                remaining = remaining.substring(part.length());
-            }
-        }
+        int maxWidth = stageScriptPreviewWidth(stageWidth());
+        List<String> lines = WorkshopWidgets.wrappedScript(script, maxWidth, font::width);
         cachedStageFont = font;
         cachedStageLines = List.copyOf(lines);
         return cachedStageLines;
@@ -3708,7 +3695,7 @@ public final class RecipeCreatorOverlay {
         if (button == 0 && inside(mouseX, mouseY, dividerX() - 4, top + 42, 8, panelHeight - 44)) {
             long now = Util.getMillis();
             if (lastStageDividerClickMillis != 0 && now - lastStageDividerClickMillis <= 300) {
-                stageWidth = DEFAULT_STAGE_WIDTH;
+                setStageColumnWidth(DEFAULT_STAGE_WIDTH);
                 UiScaleConfig.setStageWidth(stageWidth);
                 stageDividerDragging = false;
                 lastStageDividerClickMillis = 0;
@@ -4425,7 +4412,7 @@ public final class RecipeCreatorOverlay {
         int targetWidth = STAGE_ON_LEFT ? dividerOffset : panelWidth - dividerOffset;
         int resized = Mth.clamp(targetWidth, UiScaleConfig.MIN_STAGE_WIDTH, UiScaleConfig.MAX_STAGE_WIDTH);
         if (resized == stageWidth) return;
-        stageWidth = resized;
+        setStageColumnWidth(resized);
         layout(owner);
     }
 
@@ -6785,6 +6772,21 @@ public final class RecipeCreatorOverlay {
         return stageWidth;
     }
 
+    /** Empty-staging hint width. The hint is drawn inset 16px from each side of the column. */
+    static int stageEmptyHintWidth(int stageColumnWidth) {
+        return Math.max(1, stageColumnWidth - 32);
+    }
+
+    /** Staged script preview width. The text is inset from the column and the scrollbar. */
+    static int stageScriptPreviewWidth(int stageColumnWidth) {
+        return Math.max(1, stageColumnWidth - 42);
+    }
+
+    private static void setStageColumnWidth(int width) {
+        if (stageWidth != width) cachedStageLines = null;
+        stageWidth = width;
+    }
+
     private static int minimumPanelWidth() {
         return FORM_MIN_WIDTH + stageWidth();
     }
@@ -7379,7 +7381,7 @@ public final class RecipeCreatorOverlay {
     static void stageBeginDividerDrag(float windowX) {
         long now = Util.getMillis();
         if (lastStageDividerClickMillis != 0 && now - lastStageDividerClickMillis <= 300) {
-            stageWidth = DEFAULT_STAGE_WIDTH;
+            setStageColumnWidth(DEFAULT_STAGE_WIDTH);
             UiScaleConfig.setStageWidth(stageWidth);
             stageDividerDragging = false;
             lastStageDividerClickMillis = 0;

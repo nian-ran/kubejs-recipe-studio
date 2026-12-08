@@ -182,6 +182,11 @@ final class WorkshopTypeListPanel {
         WorkshopWidgets.abs(footerPaint, 16, panelHeight - 42 - 31, Math.max(1, formWidth - 32), 22);
     }
 
+    /** Help text width beside the category count. Matches the 16px side insets and the 12px gap. */
+    static int footerHelpWidth(int formWidth, int countWidth) {
+        return Math.max(1, formWidth - 16 - 16 - countWidth - 12);
+    }
+
     private void paintFooter(GuiGraphics graphics) {
         var font = WorkshopWidgets.font();
         int formWidth = RecipeCreatorOverlay.uiFormWidth();
@@ -193,9 +198,9 @@ final class WorkshopTypeListPanel {
                 ? RecipeCreatorOverlay.chromeText("type.help_collapsed")
                 : RecipeCreatorOverlay.chromeText("type.help");
         int countW = font.width(countText);
-        int helpW = Math.max(1, formWidth - 16 - 16 - countW - 12);
+        int helpW = footerHelpWidth(formWidth, countW);
         int y = 0;
-        for (String line : WorkshopWidgets.wrapped(font, help, helpW)) {
+        for (String line : WorkshopWidgets.wrappedAtSeparators(font, help, helpW)) {
             graphics.drawString(font, line, 0, y, WorkshopWidgets.HINT_ON_DARK, false);
             y += 11;
         }
