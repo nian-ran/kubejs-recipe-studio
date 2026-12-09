@@ -197,8 +197,10 @@ public final class RecipeScriptInsertPanel {
         } else if (managingBlocks) {
             String selected = recipeBlocks.isEmpty() ? PlayerText.tr("未识别到配方代码块")
                     : PlayerText.tr("代码块 ") + (selectedBlock + 1) + " / " + recipeBlocks.size() + " · "
-                    + clipped(font, recipeBlocks.get(selectedBlock).title(), Math.max(40, width - 410));
-            graphics.drawString(font, clipped(font, selected, width - 150), left + 14, top + 106, ACCENT, false);
+                    + recipeBlocks.get(selectedBlock).title();
+            // The Back to insert button starts at width - 126. width - 150 leaves a 10px gap
+            // after the 14px left inset, and does not shrink the title to 40px at the default width.
+            graphics.drawString(font, clipped(font, selected, selectedBlockRowWidth(width)), left + 14, top + 106, ACCENT, false);
             drawButton(graphics, font, left + width - 126, top + 99, 112, 22,
                     tr("insert.back"), mouseX, mouseY, true);
             int rowY = top + 123;
@@ -1405,6 +1407,11 @@ public final class RecipeScriptInsertPanel {
 
     static int insertFooterReloadX(int left, int width) {
         return insertFooterActionX(left, width) - INSERT_FOOTER_GAP - INSERT_FOOTER_RELOAD_WIDTH;
+    }
+
+    /** Width available for the selected-block line before the Back to insert button. */
+    static int selectedBlockRowWidth(int width) {
+        return Math.max(40, width - 150);
     }
 
     private static void drawButton(GuiGraphics graphics, Font font, int x, int y, int width, int height,
