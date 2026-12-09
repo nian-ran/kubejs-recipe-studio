@@ -28,6 +28,21 @@ import java.util.Collection;
 
 /** File selection and insertion controls displayed inside the recipe editor. */
 public final class RecipeScriptInsertPanel {
+    /** Right inset of the insert-page footer buttons. */
+    static final int INSERT_FOOTER_RIGHT_MARGIN = 14;
+    static final int INSERT_FOOTER_GAP = 8;
+    /** Wide enough for "Reload scripts and recipes" plus the 6px button-text inset. */
+    static final int INSERT_FOOTER_RELOAD_WIDTH = 150;
+    /** Wide enough for "Insert at the selected position" plus the 6px button-text inset. */
+    static final int INSERT_FOOTER_ACTION_WIDTH = 170;
+    static final int MANAGE_DELETE_X = 136;
+    /** Wide enough for "Delete block" plus the 6px button-text inset. */
+    static final int MANAGE_DELETE_WIDTH = 74;
+    static final int MANAGE_JEI_DELETE_X = 214;
+    static final int MANAGE_JEI_DELETE_WIDTH = 84;
+    static final int MANAGE_STAGE_X = 302;
+    static final int MANAGE_STAGE_WIDTH = 96;
+
     private static boolean ldlibDecorations;
     private static RecipeScriptInsertPanel painting;
     private record PreviewLine(int sourceLine, int sourceColumnStart, String text, boolean firstPart, boolean endOfFile) {
@@ -194,11 +209,11 @@ public final class RecipeScriptInsertPanel {
             drawButton(graphics, font, left + 70, rowY, 62, 20,
                     editingBlock ? tr("insert.cancel_edit") : tr("insert.edit_block"), mouseX, mouseY,
                     !recipeBlocks.isEmpty());
-            drawButton(graphics, font, left + 136, rowY, 66, 20,
+            drawButton(graphics, font, left + MANAGE_DELETE_X, rowY, MANAGE_DELETE_WIDTH, 20,
                     tr("insert.delete_block"), mouseX, mouseY, !editingBlock && !recipeBlocks.isEmpty());
-            drawButton(graphics, font, left + 206, rowY, 84, 20,
+            drawButton(graphics, font, left + MANAGE_JEI_DELETE_X, rowY, MANAGE_JEI_DELETE_WIDTH, 20,
                     tr("insert.jei_delete"), mouseX, mouseY, !editingBlock && document != null);
-            drawButton(graphics, font, left + 294, rowY, 96, 20,
+            drawButton(graphics, font, left + MANAGE_STAGE_X, rowY, MANAGE_STAGE_WIDTH, 20,
                     tr("insert.stage_block"), mouseX, mouseY, !editingBlock && !recipeBlocks.isEmpty());
         } else {
             graphics.drawString(font, tr("insert.line_prefix"), left + 14, top + 106, TEXT, false);
@@ -252,10 +267,10 @@ public final class RecipeScriptInsertPanel {
                 : findOpen ? PlayerText.tr("Ctrl + F 关闭 · Enter 下一个 · Shift + Enter 上一个")
                 : PlayerText.tr("Ctrl + F 查找 · Ctrl + Enter 插入"), left + 14, top + height - 44, SECONDARY, false);
         if (!choosingFile) {
-            drawButton(graphics, font, left + width - 294, top + height - 32, 136, 23,
+            drawButton(graphics, font, insertFooterReloadX(left, width), top + height - 32, INSERT_FOOTER_RELOAD_WIDTH, 23,
                     PlayerText.tr("重载脚本与配方"), mouseX, mouseY, !editingBlock);
         }
-        drawButton(graphics, font, left + width - 150, top + height - 32, 136, 23,
+        drawButton(graphics, font, insertFooterActionX(left, width), top + height - 32, INSERT_FOOTER_ACTION_WIDTH, 23,
                 choosingFile ? PlayerText.tr("刷新文件列表") : managingBlocks
                         ? editingBlock ? PlayerText.tr("保存到暂存区") : PlayerText.tr("重新读取脚本")
                         : PlayerText.tr("插入到所选位置"), mouseX, mouseY,
@@ -622,7 +637,7 @@ public final class RecipeScriptInsertPanel {
             return;
         }
         clearFocus();
-        if (!choosingFile && inside(mouseX, mouseY, left + width - 294, top + height - 32, 136, 23)) {
+        if (!choosingFile && inside(mouseX, mouseY, insertFooterReloadX(left, width), top + height - 32, INSERT_FOOTER_RELOAD_WIDTH, 23)) {
             reloadScriptsAndRecipes();
             return;
         }
@@ -632,7 +647,7 @@ public final class RecipeScriptInsertPanel {
         }
         if (choosingFile) {
             if (inside(mouseX, mouseY, left + width - 80, top + 65, 66, 22)) readDocument();
-            else if (inside(mouseX, mouseY, left + width - 150, top + height - 32, 136, 23)) loadFileList();
+            else if (inside(mouseX, mouseY, insertFooterActionX(left, width), top + height - 32, INSERT_FOOTER_ACTION_WIDTH, 23)) loadFileList();
             else if (handlePreviewScrollerClick(mouseX, mouseY)) return;
             else if (inside(mouseX, mouseY, left + 14, previewTop() + 4,
                     width - 42, visibleFileRows() * FILE_ROW_HEIGHT)) {
@@ -681,16 +696,16 @@ public final class RecipeScriptInsertPanel {
                     blockEditor = null;
                     return;
                 }
-                if (inside(mouseX, mouseY, left + 136, rowY, 66, 20)) {
+                if (inside(mouseX, mouseY, left + MANAGE_DELETE_X, rowY, MANAGE_DELETE_WIDTH, 20)) {
                     deleteSelectedBlock();
                     return;
                 }
-                if (inside(mouseX, mouseY, left + 206, rowY, 84, 20)) {
+                if (inside(mouseX, mouseY, left + MANAGE_JEI_DELETE_X, rowY, MANAGE_JEI_DELETE_WIDTH, 20)) {
                     RecipeCreatorOverlay.beginScriptBlockDeleteSelection();
                     message =PlayerText.tr("JEI 选择已启动；在物品上按 R 打开配方，再点击配方卡片。");
                     return;
                 }
-                if (inside(mouseX, mouseY, left + 294, rowY, 96, 20)) {
+                if (inside(mouseX, mouseY, left + MANAGE_STAGE_X, rowY, MANAGE_STAGE_WIDTH, 20)) {
                     RecipeCreatorOverlay.importScriptBlock(recipeBlocks.get(selectedBlock));
                     message =PlayerText.tr("已将所选代码块加入暂存区；脚本原文保持不变。");
                     return;
@@ -709,7 +724,7 @@ public final class RecipeScriptInsertPanel {
             if (managingBlocks) return;
             if (document != null) selectLine(document.lines().size() + 1);
             else message =PlayerText.tr("请先读取目标文件。");
-        } else if (inside(mouseX, mouseY, left + width - 150, top + height - 32, 136, 23)) {
+        } else if (inside(mouseX, mouseY, insertFooterActionX(left, width), top + height - 32, INSERT_FOOTER_ACTION_WIDTH, 23)) {
             if (managingBlocks) {
                 if (editingBlock) saveSelectedBlock();
                 else readDocument();
@@ -1382,6 +1397,14 @@ public final class RecipeScriptInsertPanel {
 
     private static String tr(String key, Object... args) {
         return Component.translatable("screen.kubejs_hand_copy." + key, args).getString();
+    }
+
+    static int insertFooterActionX(int left, int width) {
+        return left + width - INSERT_FOOTER_RIGHT_MARGIN - INSERT_FOOTER_ACTION_WIDTH;
+    }
+
+    static int insertFooterReloadX(int left, int width) {
+        return insertFooterActionX(left, width) - INSERT_FOOTER_GAP - INSERT_FOOTER_RELOAD_WIDTH;
     }
 
     private static void drawButton(GuiGraphics graphics, Font font, int x, int y, int width, int height,
