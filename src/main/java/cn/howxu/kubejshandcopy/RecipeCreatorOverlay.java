@@ -55,6 +55,16 @@ public final class RecipeCreatorOverlay {
     private static final int DEFAULT_STAGE_WIDTH = 240;
     private static final int FORM_MIN_WIDTH = 410;
     private static final int MIN_WIDTH = FORM_MIN_WIDTH + DEFAULT_STAGE_WIDTH;
+    /** Form-local x where editor helper lines are drawn. */
+    static final int EDITOR_HINT_X = 16;
+    /**
+     * Pixels kept clear on the right of a helper line.
+     * The editor canvas clips to the form, and the window border sits on that edge.
+     * Wrapping to {@code formWidth - 32} still painted the last glyph of "tag." past
+     * the clip. 42px leaves room for that glyph and, at the minimum form width,
+     * wraps "a tag." as a whole phrase instead of breaking inside it.
+     */
+    static final int EDITOR_HINT_RIGHT_GUARD = 42;
     private static final int MIN_HEIGHT = 370;
     private static final int HEADER_BUTTON_HEIGHT = 26;
     private static final int CLOSE_BUTTON_WIDTH = 28;
@@ -343,7 +353,7 @@ public final class RecipeCreatorOverlay {
         loadRecipeTypeViewPreferences();
         restoreStagedState();
         owner = screen;
-        stageWidth = UiScaleConfig.stageWidth();
+        setStageColumnWidth(UiScaleConfig.stageWidth());
         stageDividerDragging = false;
         lastStageDividerClickMillis = 0;
         treeFullscreen = false;
@@ -821,11 +831,11 @@ public final class RecipeCreatorOverlay {
     private static void drawStageCode(GuiGraphics graphics, Font font, int x, int previewTop, int previewBottom) {
         if (stagedRecipes.isEmpty()) {
             int centerY = (previewTop + previewBottom) / 2;
-            int hintWidth = stageWidth() - 32;
+            int hintWidth = stageEmptyHintWidth(stageWidth());
             List<String> emptyLines = new ArrayList<>();
             emptyLines.add(tr("stage.empty"));
-            emptyLines.addAll(WorkshopWidgets.wrapped(font, tr("stage.empty_hint1"), hintWidth));
-            emptyLines.addAll(WorkshopWidgets.wrapped(font, tr("stage.empty_hint2"), hintWidth));
+            emptyLines.addAll(WorkshopWidgets.wrappedKeepingAmpersand(font, tr("stage.empty_hint1"), hintWidth));
+            emptyLines.addAll(WorkshopWidgets.wrappedKeepingAmpersand(font, tr("stage.empty_hint2"), hintWidth));
             int lineY = centerY - (emptyLines.size() * 11) / 2;
             for (int i = 0; i < emptyLines.size(); i++) {
                 int color = i == 0 ? COLOR_TEXT : WorkshopWidgets.HINT_ON_DARK;
@@ -1389,21 +1399,8 @@ public final class RecipeCreatorOverlay {
         List<String> selectedRecipes = filteredStagedRecipes();
         if (selectedRecipes.isEmpty()) return List.of(PlayerText.tr("当前筛选类型没有配方。"), PlayerText.tr("点击上方按钮切换筛选类型。"));
         String script = RecipeSnippetGenerator.wrapFragments(selectedRecipes, includeEventWrapper);
-        List<String> lines = new ArrayList<>();
-        int maxWidth = stageWidth() - 42;
-        for (String line : script.split("\\R", -1)) {
-            if (line.isEmpty()) {
-                lines.add("");
-                continue;
-            }
-            String remaining = line;
-            while (!remaining.isEmpty()) {
-                String part = font.plainSubstrByWidth(remaining, maxWidth);
-                if (part.isEmpty()) part = remaining.substring(0, remaining.offsetByCodePoints(0, 1));
-                lines.add(part);
-                remaining = remaining.substring(part.length());
-            }
-        }
+        int maxWidth = stageScriptPreviewWidth(stageWidth());
+        List<String> lines = WorkshopWidgets.wrappedScript(script, maxWidth, font::width);
         cachedStageFont = font;
         cachedStageLines = List.copyOf(lines);
         return cachedStageLines;
@@ -1866,6 +1863,22 @@ public final class RecipeCreatorOverlay {
         return lineY;
     }
 
+    /** Wrap width for editor helper text drawn at {@link #EDITOR_HINT_X}. */
+    static int editorHintWidth(int formWidth) {
+        return Math.max(1, formWidth - EDITOR_HINT_X - EDITOR_HINT_RIGHT_GUARD);
+    }
+
+    /**
+     * The slot hint and, when the editor has input slots, the multi-select hint.
+     * They are separate paragraphs so a wrap cannot split "Shift+click input" across lines.
+     */
+    static List<String> editorHintParagraphs(String primary, String multi) {
+        List<String> paragraphs = new ArrayList<>();
+        if (primary != null && !primary.isBlank()) paragraphs.add(primary.strip());
+        if (multi != null && !multi.isBlank()) paragraphs.add(multi.strip());
+        return paragraphs;
+    }
+
     private static void drawEditor(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
         boolean jeiRecipeAction = type == RecipeSnippetGenerator.Type.REMOVE;
         if (!jeiRecipeAction) {
@@ -1920,50 +1933,53 @@ public final class RecipeCreatorOverlay {
                         : tr("editor.hint.botania_items")
                         : usesFluidInput() ? tr("editor.hint.items_or_fluids")
                         : tr("editor.hint.items");
-                if (inputSlotCount() > 0) selectHint += tr("editor.hint.multi");
-                int hintWidth = Math.max(1, formWidth() - 32);
-                int hintLineY = drawHintLines(graphics, font, selectHint, left + 16, hintY, hintWidth, COLOR_SECONDARY);
+                int hintWidth = editorHintWidth(formWidth());
+                int hintLineY = hintY;
+                for (String paragraph : editorHintParagraphs(selectHint,
+                        inputSlotCount() > 0 ? tr("editor.hint.multi") : null)) {
+                    hintLineY = drawHintLines(graphics, font, paragraph, left + EDITOR_HINT_X, hintLineY, hintWidth, COLOR_SECONDARY);
+                }
                 if (LtxRecipeCompatibility.supports(type)) {
-                    hintLineY = drawHintLines(graphics, font, tr("editor.hint.ltx_amount"), left + 16, hintLineY, hintWidth, COLOR_SECONDARY);
-                    hintLineY = drawHintLines(graphics, font, tr("editor.hint.ltx_chance"), left + 16, hintLineY, hintWidth, COLOR_SECONDARY);
+                    hintLineY = drawHintLines(graphics, font, tr("editor.hint.ltx_amount"), left + EDITOR_HINT_X, hintLineY, hintWidth, COLOR_SECONDARY);
+                    hintLineY = drawHintLines(graphics, font, tr("editor.hint.ltx_chance"), left + EDITOR_HINT_X, hintLineY, hintWidth, COLOR_SECONDARY);
                 } else if (Ae2csRecipeCompatibility.supports(type) && !Ae2csRecipeCompatibility.special(type)) {
-                    hintLineY = drawHintLines(graphics, font, tr("editor.hint.scroll_both"), left + 16, hintLineY, hintWidth, COLOR_SECONDARY);
+                    hintLineY = drawHintLines(graphics, font, tr("editor.hint.scroll_both"), left + EDITOR_HINT_X, hintLineY, hintWidth, COLOR_SECONDARY);
                 } else if (BotaniaRecipeCompatibility.supports(type)) {
                     String botaniaHint = BotaniaRecipeCompatibility.stateType(type)
                             ? tr("editor.hint.botania_state")
                             : BotaniaRecipeCompatibility.info(type).inputSlots() == 0
                             ? tr("editor.hint.special_empty")
                             : tr("editor.hint.botania_unordered");
-                    hintLineY = drawHintLines(graphics, font, botaniaHint, left + 16, hintLineY, hintWidth, COLOR_SECONDARY);
+                    hintLineY = drawHintLines(graphics, font, botaniaHint, left + EDITOR_HINT_X, hintLineY, hintWidth, COLOR_SECONDARY);
                     if (type == RecipeSnippetGenerator.Type.BOTANIA_MANA_INFUSION) {
-                        hintLineY = drawHintLines(graphics, font, tr("editor.hint.botania_catalyst"), left + 16, hintLineY, hintWidth, COLOR_SECONDARY);
+                        hintLineY = drawHintLines(graphics, font, tr("editor.hint.botania_catalyst"), left + EDITOR_HINT_X, hintLineY, hintWidth, COLOR_SECONDARY);
                     }
                 } else if (isCreateProcessingType()) {
                     String countHint = supportsSizedItemInput()
                             ? tr("editor.hint.create_sized")
                             : tr("editor.hint.create_output");
-                    hintLineY = drawHintLines(graphics, font, countHint, left + 16, hintLineY, hintWidth, COLOR_SECONDARY);
+                    hintLineY = drawHintLines(graphics, font, countHint, left + EDITOR_HINT_X, hintLineY, hintWidth, COLOR_SECONDARY);
                 } else if (isMekanismType() && (inputSlotCount() > 0 || outputSlotCount() > 0)) {
-                    hintLineY = drawHintLines(graphics, font, tr("editor.hint.mek_scroll"), left + 16, hintLineY, hintWidth, COLOR_SECONDARY);
+                    hintLineY = drawHintLines(graphics, font, tr("editor.hint.mek_scroll"), left + EDITOR_HINT_X, hintLineY, hintWidth, COLOR_SECONDARY);
                 } else if (isLycheeType()) {
                     String quantityHint = Component.translatable(inputSlotCount() > 0
                             ? "screen.kubejs_hand_copy.lychee.hint.quantity_and_chance"
                             : "screen.kubejs_hand_copy.lychee.hint.chance_only").getString();
-                    hintLineY = drawHintLines(graphics, font, quantityHint, left + 16, hintLineY, hintWidth, COLOR_SECONDARY);
+                    hintLineY = drawHintLines(graphics, font, quantityHint, left + EDITOR_HINT_X, hintLineY, hintWidth, COLOR_SECONDARY);
                     if (hasLycheePredicateFields()) {
                         hintLineY = drawHintLines(graphics, font,
                                 Component.translatable("screen.kubejs_hand_copy.lychee.hint.predicate").getString(),
-                                left + 16, hintLineY, hintWidth, COLOR_SECONDARY);
+                                left + EDITOR_HINT_X, hintLineY, hintWidth, COLOR_SECONDARY);
                     }
                 }
                 if (!LtxRecipeCompatibility.supports(type)
                         && (supportsFluids() && !isMIMachineType() || isPneumaticType() && usesFluidInput()
                         || AdditionalRecipeCompatibility.supports(type) && (!AdditionalRecipeCompatibility.spec(type).fluidIn().isEmpty()
                         || !AdditionalRecipeCompatibility.spec(type).fluidOut().isEmpty()))) {
-                    hintLineY = drawHintLines(graphics, font, tr("editor.hint.fluid_scroll"), left + 16, hintLineY, hintWidth, COLOR_SECONDARY);
+                    hintLineY = drawHintLines(graphics, font, tr("editor.hint.fluid_scroll"), left + EDITOR_HINT_X, hintLineY, hintWidth, COLOR_SECONDARY);
                 }
                 if (type == RecipeSnippetGenerator.Type.APPLIED_TRANSFORM_FLUID) {
-                    hintLineY = drawHintLines(graphics, font, tr("editor.hint.transform_fluid"), left + 16, hintLineY, hintWidth, COLOR_SECONDARY);
+                    hintLineY = drawHintLines(graphics, font, tr("editor.hint.transform_fluid"), left + EDITOR_HINT_X, hintLineY, hintWidth, COLOR_SECONDARY);
                 }
             }
             drawOldRecipeControls(graphics, font, mouseX, mouseY);
@@ -2009,14 +2025,15 @@ public final class RecipeCreatorOverlay {
         graphics.drawString(font, tr("editor.remove.title"),
                 left + 32, top + 108, COLOR_TEXT, false);
         graphics.drawString(font, tr("editor.remove.step1"), left + 32, top + 132, COLOR_SECONDARY, false);
-        graphics.drawString(font, clipped(font, tr("editor.remove.step2"), formWidth() - 64),
-                left + 32, top + 148, COLOR_SECONDARY, false);
+        int removeTextWidth = Math.max(1, formWidth() - 64);
+        drawWrappedPanelText(graphics, font, tr("editor.remove.step2"), left + 32, top + 148,
+                removeTextWidth, COLOR_SECONDARY);
         String outcome = tr("editor.remove.outcome");
-        graphics.drawString(font, clipped(font, outcome, formWidth() - 64), left + 32, top + 174,
-                COLOR_ACCENT, false);
+        drawWrappedPanelText(graphics, font, outcome, left + 32, top + 174,
+                removeTextWidth, COLOR_ACCENT);
         if (jeiRecipeSelectionAction != JeiRecipeSelectionAction.NONE) {
-            graphics.drawString(font, clipped(font, tr("editor.remove.active"), formWidth() - 64),
-                    left + 32, top + 204, COLOR_ACCENT, false);
+            drawWrappedPanelText(graphics, font, tr("editor.remove.active"), left + 32, top + 204,
+                    removeTextWidth, COLOR_ACCENT);
         }
     }
 
@@ -3679,7 +3696,7 @@ public final class RecipeCreatorOverlay {
         if (button == 0 && inside(mouseX, mouseY, dividerX() - 4, top + 42, 8, panelHeight - 44)) {
             long now = Util.getMillis();
             if (lastStageDividerClickMillis != 0 && now - lastStageDividerClickMillis <= 300) {
-                stageWidth = DEFAULT_STAGE_WIDTH;
+                setStageColumnWidth(DEFAULT_STAGE_WIDTH);
                 UiScaleConfig.setStageWidth(stageWidth);
                 stageDividerDragging = false;
                 lastStageDividerClickMillis = 0;
@@ -4396,7 +4413,7 @@ public final class RecipeCreatorOverlay {
         int targetWidth = STAGE_ON_LEFT ? dividerOffset : panelWidth - dividerOffset;
         int resized = Mth.clamp(targetWidth, UiScaleConfig.MIN_STAGE_WIDTH, UiScaleConfig.MAX_STAGE_WIDTH);
         if (resized == stageWidth) return;
-        stageWidth = resized;
+        setStageColumnWidth(resized);
         layout(owner);
     }
 
@@ -5290,6 +5307,19 @@ public final class RecipeCreatorOverlay {
         return Math.min(8, inputTagOptions.size());
     }
 
+    /** False when that paging control cannot move, including a list that already fits on one page. */
+    static boolean inputTagPageButtonVisible(boolean next) {
+        int rows = inputTagVisibleRows();
+        return next ? inputTagScroll + rows < inputTagOptions.size() : inputTagScroll > 0;
+    }
+
+    static String inputTagPageLabel() {
+        int rows = inputTagVisibleRows();
+        if (inputTagOptions.isEmpty()) return "0–0/0";
+        return (inputTagScroll + 1) + "–" + Math.min(inputTagOptions.size(), inputTagScroll + rows)
+                + "/" + inputTagOptions.size();
+    }
+
     static int inputTagPickerWidth(Screen screen) {
         return Math.min(330, Math.max(180, screenWidth(screen) - 16));
     }
@@ -5367,13 +5397,12 @@ public final class RecipeCreatorOverlay {
             return true;
         }
         int footerY = y + height - 20;
-        if (inside(mouseX, mouseY, x + 5, footerY, 54, 17) && inputTagScroll > 0) {
-            inputTagScroll = Math.max(0, inputTagScroll - rows);
+        if (inputTagPageButtonVisible(false) && inside(mouseX, mouseY, x + 5, footerY, 54, 17)) {
+            inputTagPrevPage();
             return true;
         }
-        if (inside(mouseX, mouseY, x + width - 59, footerY, 54, 17)
-                && inputTagScroll + rows < inputTagOptions.size()) {
-            inputTagScroll = Math.min(inputTagOptions.size() - rows, inputTagScroll + rows);
+        if (inputTagPageButtonVisible(true) && inside(mouseX, mouseY, x + width - 59, footerY, 54, 17)) {
+            inputTagNextPage();
             return true;
         }
         return true;
@@ -5405,13 +5434,13 @@ public final class RecipeCreatorOverlay {
                     hovered ? COLOR_ACCENT : COLOR_TEXT, false);
         }
         int footerY = y + height - 20;
-        drawButton(graphics, font, x + 5, footerY, 54, 17, PlayerText.tr("← 上页"), mouseX, mouseY,
-                inputTagScroll > 0);
-        String page = (inputTagScroll + 1) + "–" + Math.min(inputTagOptions.size(), inputTagScroll + rows)
-                + "/" + inputTagOptions.size();
-        drawCentered(font, graphics, page, x + 62, footerY + 4, width - 124, COLOR_SECONDARY);
-        drawButton(graphics, font, x + width - 59, footerY, 54, 17, PlayerText.tr("下页 →"), mouseX, mouseY,
-                inputTagScroll + rows < inputTagOptions.size());
+        if (inputTagPageButtonVisible(false)) {
+            drawButton(graphics, font, x + 5, footerY, 54, 17, PlayerText.tr("← 上页"), mouseX, mouseY, true);
+        }
+        drawCentered(font, graphics, inputTagPageLabel(), x + 62, footerY + 4, width - 124, COLOR_SECONDARY);
+        if (inputTagPageButtonVisible(true)) {
+            drawButton(graphics, font, x + width - 59, footerY, 54, 17, PlayerText.tr("下页 →"), mouseX, mouseY, true);
+        }
         graphics.pose().popPose();
     }
 
@@ -5445,6 +5474,12 @@ public final class RecipeCreatorOverlay {
     private static void toggleMultiSlotSelection(boolean output, int index) {
         Set<Integer> selected = multiSelection(output);
         boolean wasEmpty = selected.isEmpty();
+        // A normal click only sets pickingInput/pickingOutput. The first Shift-click
+        // has to keep that slot, or "click A, Shift-click B" fills only B.
+        if (wasEmpty && conflictsWithPendingPick(output, index)) {
+            status =PlayerText.tr("多选槽位必须都是同一种类型：物品或流体。");
+            return;
+        }
         if (output) multiSelectedInputs.clear();
         else multiSelectedOutputs.clear();
         if (!selected.isEmpty()) {
@@ -5454,6 +5489,10 @@ public final class RecipeCreatorOverlay {
                 return;
             }
         }
+        if (wasEmpty) {
+            int pending = output ? pickingOutput : pickingInput;
+            if (pending != index && isSelectableSlot(output, pending)) selected.add(pending);
+        }
         if (!selected.add(index)) selected.remove(index);
         pickingInput = pickingOutput = pickingAssemblyStep = pickingLycheePredicate = -1;
         if (output && wasEmpty) chooseOldRecipeTargetSlot(index);
@@ -5462,6 +5501,18 @@ public final class RecipeCreatorOverlay {
         } else {
             status =PlayerText.tr("已选 %s%s；点击 JEI 中的同类物品/流体即可批量填入。Shift+点击可继续多选。", selected.size(), (output ? PlayerText.tr(" 个输出槽") : PlayerText.tr(" 个输入槽")));
         }
+    }
+
+    private static boolean isSelectableSlot(boolean output, int index) {
+        int count = output ? outputSlotCount() : inputSlotCount();
+        return index >= 0 && index < count && isSupportedMiSlot(output, index);
+    }
+
+    /** The slot a normal click already chose, when it cannot share a multi-select with {@code index}. */
+    private static boolean conflictsWithPendingPick(boolean output, int index) {
+        int pending = output ? pickingOutput : pickingInput;
+        if (pending == index || !isSelectableSlot(output, pending)) return false;
+        return isFluidSlot(output, pending) != isFluidSlot(output, index);
     }
 
     private static boolean applyMultiSlotIngredient(Optional<ItemStack> item, Optional<FluidStack> fluid) {
@@ -6722,6 +6773,26 @@ public final class RecipeCreatorOverlay {
         return stageWidth;
     }
 
+    /** Staging status label width. The label is inset 10px from each side of the column. */
+    static int stageCountLabelWidth(int stageColumnWidth) {
+        return Math.max(1, stageColumnWidth - 20);
+    }
+
+    /** Empty-staging hint width. The hint is drawn inset 16px from each side of the column. */
+    static int stageEmptyHintWidth(int stageColumnWidth) {
+        return Math.max(1, stageColumnWidth - 32);
+    }
+
+    /** Staged script preview width. The text is inset from the column and the scrollbar. */
+    static int stageScriptPreviewWidth(int stageColumnWidth) {
+        return Math.max(1, stageColumnWidth - 42);
+    }
+
+    private static void setStageColumnWidth(int width) {
+        if (stageWidth != width) cachedStageLines = null;
+        stageWidth = width;
+    }
+
     private static int minimumPanelWidth() {
         return FORM_MIN_WIDTH + stageWidth();
     }
@@ -6937,6 +7008,16 @@ public final class RecipeCreatorOverlay {
 
     private static String tr(String key, Object... args) {
         return Component.translatable("screen.kubejs_hand_copy." + key, args).getString();
+    }
+
+    /** Draw wrapped lines downward. A line that already fits stays a single line. */
+    private static void drawWrappedPanelText(GuiGraphics graphics, Font font, String text,
+                                             int x, int y, int width, int color) {
+        int lineY = y;
+        for (String line : WorkshopWidgets.wrapped(font, text == null ? "" : text, width)) {
+            graphics.drawString(font, line, x, lineY, color, false);
+            lineY += 11;
+        }
     }
 
     private static String clipped(Font font, String text, int maxWidth) {
@@ -7316,7 +7397,7 @@ public final class RecipeCreatorOverlay {
     static void stageBeginDividerDrag(float windowX) {
         long now = Util.getMillis();
         if (lastStageDividerClickMillis != 0 && now - lastStageDividerClickMillis <= 300) {
-            stageWidth = DEFAULT_STAGE_WIDTH;
+            setStageColumnWidth(DEFAULT_STAGE_WIDTH);
             UiScaleConfig.setStageWidth(stageWidth);
             stageDividerDragging = false;
             lastStageDividerClickMillis = 0;
@@ -7491,15 +7572,14 @@ public final class RecipeCreatorOverlay {
     static int inputTagScroll() { return inputTagScroll; }
 
     static void inputTagPrevPage() {
-        int rows = inputTagVisibleRows();
-        if (inputTagScroll > 0) inputTagScroll = Math.max(0, inputTagScroll - rows);
+        if (!inputTagPageButtonVisible(false)) return;
+        inputTagScroll = Math.max(0, inputTagScroll - inputTagVisibleRows());
     }
 
     static void inputTagNextPage() {
+        if (!inputTagPageButtonVisible(true)) return;
         int rows = inputTagVisibleRows();
-        if (inputTagScroll + rows < inputTagOptions.size()) {
-            inputTagScroll = Math.min(inputTagOptions.size() - rows, inputTagScroll + rows);
-        }
+        inputTagScroll = Math.min(inputTagOptions.size() - rows, inputTagScroll + rows);
     }
 
     static String jeiHintTitle() {

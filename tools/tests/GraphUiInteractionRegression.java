@@ -34,6 +34,12 @@ public final class GraphUiInteractionRegression {
     }
     public static void main(String[] args) throws Exception {
         AeRecipeGraphCanvas canvas = new AeRecipeGraphCanvas();
+        check((double) get(canvas, "zoom") == 1.0, "default graph zoom is 1");
+        ((List<Object>) get(canvas, "positioned")).addAll(java.util.Collections.nCopies(800, null));
+        Method lowDetail = AeRecipeGraphCanvas.class.getDeclaredMethod("lowDetailOverview");
+        lowDetail.setAccessible(true);
+        check(!(boolean) lowDetail.invoke(canvas), "default zoom draws full titled cards");
+        ((List<Object>) get(canvas, "positioned")).clear();
         set(canvas, "x", 20); set(canvas, "y", 30); set(canvas, "width", 640); set(canvas, "height", 360);
         set(canvas, "graphWidth", 12000d); set(canvas, "graphHeight", 10000d);
         set(canvas, "allRootsMode", true);

@@ -815,16 +815,13 @@ public final class AeRecipeGraphCanvas {
                 drawZoomScale(graphics, font, x, y, width);
             }
             String title = allRootsMode ? PlayerText.tr("当前筛选没有配方树") : PlayerText.tr("选择一个配方查看材料关系");
-            String subtitle = allRootsMode ? PlayerText.tr("调整搜索条件，或切换配方来源。")
-                    : PlayerText.tr("从上方选择根配方，或搜索目标物品。");
+            String subtitle = emptySubtitle(canvasOnly, allRootsMode);
             int textMaxWidth = Math.max(1, width - 24);
             int titleWidth = Math.min(textMaxWidth, font.width(title));
-            int subtitleWidth = Math.min(textMaxWidth, font.width(subtitle));
             int centerY = y + height / 2;
             graphics.drawString(font, clipped(font, title, textMaxWidth),
                     x + (width - titleWidth) / 2, centerY - 9, TEXT, false);
-            graphics.drawString(font, clipped(font, subtitle, textMaxWidth),
-                    x + (width - subtitleWidth) / 2, centerY + 8, SECONDARY, false);
+            drawCenteredLines(graphics, font, subtitle, x, width, textMaxWidth, centerY + 8);
             return;
         }
 
@@ -1107,7 +1104,7 @@ public final class AeRecipeGraphCanvas {
         boolean rootOverview = allRootsMode && overviewRoots.size() >= MINIMAP_MIN_ROOTS;
         List<Positioned> mapNodes = rootOverview ? overviewRoots : positioned;
         String mapLabel = PlayerText.tr("导航 · ") + (rootOverview ? overviewRoots.size() : positioned.size());
-        graphics.drawString(font, clipped(font, mapLabel, mapWidth - 26),
+        graphics.drawString(font, clipped(font, mapLabel, RecipeGraphView.miniMapLabelBudget(miniMapBounds())),
                 mapX + 6, mapY + 5, TEXT, false);
         graphics.drawString(font, miniMapCollapsed ? "+" : "−", mapX + mapWidth - 14, mapY + 5, ACCENT, false);
         if (miniMapCollapsed) return;
@@ -1698,6 +1695,40 @@ public final class AeRecipeGraphCanvas {
         return RecipeGraphView.modeAt(x, y, mouseX, mouseY) >= 0;
     }
 
+    /**
+     * Empty-canvas subtitle. Fullscreen draws the canvas only, so the root selector,
+     * search field, and source tabs are not on screen. The corner hint "Esc exits full screen" stays.
+     */
+    static String emptySubtitle(boolean canvasOnly, boolean allRoots) {
+        if (canvasOnly) {
+            return allRoots
+                    ? PlayerText.tr("按 Esc 退出全屏后，再调整搜索条件或切换配方来源。")
+                    : PlayerText.tr("按 Esc 退出全屏后，再选择根配方或搜索目标物品。");
+        }
+        return allRoots
+                ? PlayerText.tr("调整搜索条件，或切换配方来源。")
+                : PlayerText.tr("从上方选择根配方，或搜索目标物品。");
+    }
+
+    /** Center each line. A line that already fits is drawn once, in the same place as a single clipped line. */
+    private void drawCenteredLines(GuiGraphics graphics, Font font, String text, int x, int width,
+                                   int textMaxWidth, int y) {
+        List<String> lines = font.width(text) <= textMaxWidth
+                ? List.of(text) : WorkshopWidgets.wrapped(font, text, textMaxWidth);
+        for (int i = 0; i < lines.size(); i++) {
+            String line = lines.get(i);
+            int lineWidth = font.width(line);
+            String drawn = lineWidth <= textMaxWidth ? line : clipped(font, line, textMaxWidth);
+            int drawnWidth = Math.min(textMaxWidth, lineWidth);
+            graphics.drawString(font, drawn, x + (width - drawnWidth) / 2, y + i * 10, SECONDARY, false);
+        }
+    }
+
+    /** Text width inside the mode tooltip. The panel keeps 12px of chrome on each side. */
+    static int connectionTooltipTextWidth(int canvasWidth) {
+        return Math.max(1, canvasWidth - 24);
+    }
+
     private void drawConnectionTooltip(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
         int index = RecipeGraphView.modeAt(x, y, mouseX, mouseY);
         String text = switch (index) {
@@ -1707,13 +1738,22 @@ public final class AeRecipeGraphCanvas {
                     ? PlayerText.tr("全部：显示所有连接；大型配方树放大后查看更清晰")
                     : PlayerText.tr("全部：远景自动简化为主线；放大到 52% 后显示全部连接，悬停可查看共享原料");
         };
-        int tooltipWidth = Math.min(width - 12, font.width(text) + 12);
-        int tooltipX = Math.min(x + 6, x + width - tooltipWidth - 6);
+        int textWidth = connectionTooltipTextWidth(width);
+        List<String> lines = WorkshopWidgets.wrapped(font, text, textWidth);
+        if (lines.isEmpty()) return;
+        int tooltipWidth = Math.min(Math.max(1, width - 12), lines.stream().mapToInt(font::width).max().orElse(40) + 12);
+        int tooltipHeight = lines.size() * 10 + 8;
+        int tooltipX = Math.min(x + 6, Math.max(x + 4, x + width - tooltipWidth - 6));
         int tooltipY = y + 27;
+        if (tooltipY + tooltipHeight > y + height - 4) {
+            tooltipY = Math.max(y + 4, y + height - tooltipHeight - 4);
+        }
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, 800);
-        LdlibUiStyle.drawPanelBackground(graphics, tooltipX, tooltipY, tooltipWidth, 18);
-        graphics.drawString(font, clipped(font, text, tooltipWidth - 12), tooltipX + 6, tooltipY + 5, TEXT, false);
+        LdlibUiStyle.drawPanelBackground(graphics, tooltipX, tooltipY, tooltipWidth, tooltipHeight);
+        for (int line = 0; line < lines.size(); line++) {
+            graphics.drawString(font, lines.get(line), tooltipX + 6, tooltipY + 4 + line * 10, line == 0 ? TEXT : SECONDARY, false);
+        }
         graphics.pose().popPose();
     }
 
