@@ -2025,14 +2025,15 @@ public final class RecipeCreatorOverlay {
         graphics.drawString(font, tr("editor.remove.title"),
                 left + 32, top + 108, COLOR_TEXT, false);
         graphics.drawString(font, tr("editor.remove.step1"), left + 32, top + 132, COLOR_SECONDARY, false);
-        graphics.drawString(font, clipped(font, tr("editor.remove.step2"), formWidth() - 64),
-                left + 32, top + 148, COLOR_SECONDARY, false);
+        int removeTextWidth = Math.max(1, formWidth() - 64);
+        drawWrappedPanelText(graphics, font, tr("editor.remove.step2"), left + 32, top + 148,
+                removeTextWidth, COLOR_SECONDARY);
         String outcome = tr("editor.remove.outcome");
-        graphics.drawString(font, clipped(font, outcome, formWidth() - 64), left + 32, top + 174,
-                COLOR_ACCENT, false);
+        drawWrappedPanelText(graphics, font, outcome, left + 32, top + 174,
+                removeTextWidth, COLOR_ACCENT);
         if (jeiRecipeSelectionAction != JeiRecipeSelectionAction.NONE) {
-            graphics.drawString(font, clipped(font, tr("editor.remove.active"), formWidth() - 64),
-                    left + 32, top + 204, COLOR_ACCENT, false);
+            drawWrappedPanelText(graphics, font, tr("editor.remove.active"), left + 32, top + 204,
+                    removeTextWidth, COLOR_ACCENT);
         }
     }
 
@@ -7007,6 +7008,16 @@ public final class RecipeCreatorOverlay {
 
     private static String tr(String key, Object... args) {
         return Component.translatable("screen.kubejs_hand_copy." + key, args).getString();
+    }
+
+    /** Draw wrapped lines downward. A line that already fits stays a single line. */
+    private static void drawWrappedPanelText(GuiGraphics graphics, Font font, String text,
+                                             int x, int y, int width, int color) {
+        int lineY = y;
+        for (String line : WorkshopWidgets.wrapped(font, text == null ? "" : text, width)) {
+            graphics.drawString(font, line, x, lineY, color, false);
+            lineY += 11;
+        }
     }
 
     private static String clipped(Font font, String text, int maxWidth) {

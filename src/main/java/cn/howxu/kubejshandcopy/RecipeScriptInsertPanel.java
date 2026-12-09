@@ -108,6 +108,14 @@ public final class RecipeScriptInsertPanel {
     private RecipeScriptFiles.Document wrappedDocument;
     private Font wrappedFont;
     private int wrappedWidth = -1;
+    private List<String> footerPositionLines = List.of();
+    private List<String> footerHintLines = List.of();
+    private List<String> footerStatusLines = List.of();
+    /** Distance from the panel bottom to the preview bottom. Grows when footer text wraps. */
+    private int previewBottomInset = 87;
+    private int positionFirstOffset = 84;
+    private int hintFirstOffset = 74;
+    private int statusFirstOffset = 60;
 
     public boolean isOpen() {
         return open;
@@ -246,24 +254,30 @@ public final class RecipeScriptInsertPanel {
             graphics.drawString(font, clipped(font, summary, width - 28), left + 14, top + 130, ACCENT, false);
         }
         if (managingBlocks) {
-            graphics.drawString(font, editingBlock ? PlayerText.tr("编辑后保存到左侧暂存区；原脚本文件保持不变。")
-                    : PlayerText.tr("选择代码块后可编辑、删除，或加入暂存区作为独立模块。"),
-                    left + 14, top + 151, SECONDARY, false);
+            String manageHint = editingBlock ? PlayerText.tr("编辑后保存到左侧暂存区；原脚本文件保持不变。")
+                    : PlayerText.tr("选择代码块后可编辑、删除，或加入暂存区作为独立模块。");
+            List<String> manageHintLines = WorkshopWidgets.wrapped(font, manageHint, Math.max(1, width - 28));
+            // One line stays at top + 151. Two English lines start a little higher so the
+            // second line ends before the preview, which starts at top + 170.
+            int manageHintY = manageHintLines.size() > 1 ? top + 146 : top + 151;
+            for (String line : manageHintLines) {
+                graphics.drawString(font, line, left + 14, manageHintY, SECONDARY, false);
+                manageHintY += 10;
+            }
         } else if (!findOpen) {
             graphics.drawString(font, choosingFile ? PlayerText.tr("点击文件载入预览；支持子文件夹和搜索。")
                 : tr("insert.click_line"), left + 14, top + 144, SECONDARY, false);
         }
+        layoutInsertFooter(font, includeWrapper);
         if (choosingFile) drawFilePicker(graphics, font, mouseX, mouseY);
         else if (managingBlocks && editingBlock) drawBlockEditor(graphics, font, mouseX, mouseY);
         else drawFilePreview(graphics, font);
 
-        String hint = choosingFile ? PlayerText.tr("文件来源：kubejs/server_scripts（包含子文件夹）")
-                : managingBlocks ? PlayerText.tr("保存编辑会将代码块放入左侧暂存区；删除只移除配方语句，空事件外壳会自动清理。")
-                : includeWrapper ? tr("insert.hint_wrapped") : tr("insert.hint_bare");
-        // Keep the three footer text rows above the action buttons. The preview
-        // ends at height - 87, leaving a dedicated footer band below it.
-        graphics.drawString(font, clipped(font, hint, width - 28), left + 14, top + height - 74, SECONDARY, false);
-        graphics.drawString(font, clipped(font, choosingFile ? fileListMessage : message, width - 28), left + 14, top + height - 60, ACCENT, false);
+        // Footer text sits above the action buttons. Extra wrapped lines move up
+        // into the preview instead of being cut with an ellipsis.
+        drawFooterLines(graphics, font, footerPositionLines, positionFirstOffset, SECONDARY);
+        drawFooterLines(graphics, font, footerHintLines, hintFirstOffset, SECONDARY);
+        drawFooterLines(graphics, font, footerStatusLines, statusFirstOffset, ACCENT);
         graphics.drawString(font, choosingFile ? PlayerText.tr("Esc 返回预览") : managingBlocks
                 ? editingBlock ? PlayerText.tr("Ctrl + Enter 放入左侧暂存区") : PlayerText.tr("点击预览行选择代码块")
                 : findOpen ? PlayerText.tr("Ctrl + F 关闭 · Enter 下一个 · Shift + Enter 上一个")
@@ -419,8 +433,6 @@ public final class RecipeScriptInsertPanel {
                     left + 23, rowY + 6, TEXT, false);
         }
         drawPreviewScroller(graphics, visibleFiles.size() - visibleFileRows(), fileScroll);
-        String position = PlayerText.tr("%s–%s / %s  滚轮或拖动滚动条", (fileScroll + 1), Math.min(visibleFiles.size(), fileScroll + visibleFileRows()), visibleFiles.size());
-        graphics.drawString(font, clipped(font, position, width - 28), left + 14, bottom + 3, SECONDARY, false);
     }
 
     private void drawFilePreview(GuiGraphics graphics, Font font) {
@@ -472,8 +484,6 @@ public final class RecipeScriptInsertPanel {
                     previewLine.endOfFile() ? ACCENT : TEXT, false);
         }
         drawPreviewScroller(graphics, total - visibleRows(), scroll);
-        String position = PlayerText.tr("%s / 共 %s 行  ·  长代码按语法边界换行 · 滚轮或拖动滚动条", previewRange(lines, scroll, visibleRows()), document.lines().size());
-        graphics.drawString(font, clipped(font, position, width - 28), left + 14, bottom + 3, SECONDARY, false);
     }
 
     private List<PreviewLine> wrappedPreview(Font font) {
@@ -1223,7 +1233,60 @@ public final class RecipeScriptInsertPanel {
     }
 
     private int previewBottom() {
-        return top + height - 87;
+        return top + height - previewBottomInset;
+    }
+
+    private static final int FOOTER_LINE = 11;
+
+    private void layoutInsertFooter(Font font, boolean includeWrapper) {
+        // visibleRows depends on previewBottomInset, and the position line includes that
+        // range. Two passes settle the inset if wrapping changes the preview height.
+        layoutInsertFooterPass(font, includeWrapper);
+        layoutInsertFooterPass(font, includeWrapper);
+    }
+
+    private void layoutInsertFooterPass(Font font, boolean includeWrapper) {
+        int textWidth = Math.max(1, width - 28);
+        footerPositionLines = WorkshopWidgets.wrapped(font, previewPositionText(font), textWidth);
+        String hint = choosingFile ? PlayerText.tr("文件来源：kubejs/server_scripts（包含子文件夹）")
+                : managingBlocks ? PlayerText.tr("保存编辑会将代码块放入左侧暂存区；删除只移除配方语句，空事件外壳会自动清理。")
+                : includeWrapper ? tr("insert.hint_wrapped") : tr("insert.hint_bare");
+        footerHintLines = WorkshopWidgets.wrapped(font, hint, textWidth);
+        String status = choosingFile ? fileListMessage : message;
+        footerStatusLines = WorkshopWidgets.wrapped(font, status == null ? "" : status, textWidth);
+
+        int statusLines = Math.max(1, footerStatusLines.size());
+        int hintLines = Math.max(1, footerHintLines.size());
+        int positionLines = Math.max(1, footerPositionLines.size());
+
+        int statusLastOffset = 60;
+        statusFirstOffset = statusLastOffset + (statusLines - 1) * FOOTER_LINE;
+        int hintLastOffset = statusFirstOffset + 14;
+        hintFirstOffset = hintLastOffset + (hintLines - 1) * FOOTER_LINE;
+        int positionLastOffset = hintFirstOffset + 10;
+        positionFirstOffset = positionLastOffset + (positionLines - 1) * FOOTER_LINE;
+        previewBottomInset = positionFirstOffset + 3;
+    }
+
+    private String previewPositionText(Font font) {
+        if (choosingFile) {
+            if (visibleFiles.isEmpty()) return "";
+            return PlayerText.tr("%s–%s / %s  滚轮或拖动滚动条", (fileScroll + 1),
+                    Math.min(visibleFiles.size(), fileScroll + visibleFileRows()), visibleFiles.size());
+        }
+        if (managingBlocks && editingBlock) return "";
+        if (document == null) return "";
+        List<PreviewLine> lines = wrappedPreview(font);
+        return PlayerText.tr("%s / 共 %s 行  ·  长代码按语法边界换行 · 滚轮或拖动滚动条",
+                previewRange(lines, scroll, visibleRows()), document.lines().size());
+    }
+
+    private void drawFooterLines(GuiGraphics graphics, Font font, List<String> lines, int firstOffset, int color) {
+        int y = top + height - firstOffset;
+        for (String line : lines) {
+            graphics.drawString(font, line, left + 14, y, color, false);
+            y += FOOTER_LINE;
+        }
     }
 
     private int visibleRows() {
